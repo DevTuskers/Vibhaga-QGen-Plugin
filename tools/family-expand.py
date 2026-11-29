@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """Expand a reviewed family to content.yaml and a private variants ledger.
 
-    family-expand.py FAMILY --contexts run.yaml --published published.json --count 12 --seed 5 --out content.yaml --ledger variants.yaml
+    family-expand.py FAMILY --contexts run.yaml --published published.json --signals signals.md --count 12 --seed 5 --out content.yaml --ledger variants.yaml
 
 The spec declares `id`, `cell_id`, `id_seed`, `difficulty`, `lessons`, `params`,
 `constraints`, `solver` and a normal `question` without `n` (see the fixture).
 The run file's `contexts` list supplies bilingual stems, a signal ID, source URL
 and topic key, optional part text by dotted label and optional strings in `slots`.
 Use --grade for an early depth check; supply --band only if difficulty is
-missing. Use --signals to verify context anchors against the kept signal table.
+missing. Pass --signals to verify context anchors against the kept signal table.
 Use sql-proof.py family-stems to obtain the comparison snapshot.
 Solver entries are ordered exact arithmetic expressions over parameters and
 earlier entries. Constraints use the existing answers-as-code whitelist.
@@ -244,7 +244,7 @@ def read_signal_sources(table):
     return sources
 
 
-def context_bank(raw, question, givens, kept_signals=None):
+def context_bank(raw, question, givens, kept_signals):
     if not isinstance(raw, list) or not raw:
         raise ValueError("contexts must be a nonempty list")
     bank = {}
@@ -262,13 +262,13 @@ def context_bank(raw, question, givens, kept_signals=None):
             raise ValueError("context ids must be unique lowercase keys")
         if not isinstance(signal, str) or not re.fullmatch(r"S[1-9][0-9]*", signal):
             raise ValueError(f"context {key}: signal must be a kept S# ID")
-        if kept_signals is not None and signal not in kept_signals:
+        if signal not in kept_signals:
             raise ValueError(f"context {key}: signal {signal} is not in the kept signal table")
         try:
             provenance = signal_metadata(context)
         except ValueError as exc:
             raise ValueError(f"context {key}: {exc}") from exc
-        if kept_signals is not None and provenance["signal_source_url"] != kept_signals[signal]:
+        if provenance["signal_source_url"] != kept_signals[signal]:
             raise ValueError(f"context {key}: signal_source_url does not match the source URL for {signal}")
         topic = provenance["signal_key"]
         if topic in used_signals:
@@ -377,8 +377,8 @@ def published_questions(snapshot, family, lesson):
     return rows
 
 
-def expand(spec, count, seed, first, history=(), *, contexts, published, grade=None, band=None,
-           kept_signals=None):
+def expand(spec, count, seed, first, history=(), *, contexts, published, kept_signals, grade=None,
+           band=None):
     if not isinstance(spec, dict):
         raise ValueError("expected a family mapping")
     if "contexts" in spec:
@@ -521,7 +521,7 @@ def main():
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--ledger", type=Path, required=True)
     parser.add_argument("--prior-ledger", type=Path, action="append", default=[])
-    parser.add_argument("--signals", type=Path, help="kept signals.md table used by the family plan")
+    parser.add_argument("--signals", type=Path, required=True, help="kept signals.md table used by the family plan")
     parser.add_argument("--grade", type=int, choices=GRADES)
     parser.add_argument("--band", choices=BANDS, help="difficulty when it is not set in the family spec")
     parser.add_argument("--figures-out", type=Path)
@@ -534,8 +534,7 @@ def main():
         published = json.loads(args.published.read_text(encoding="utf-8"))
         history = [row for path in args.prior_ledger
                    for row in yaml.safe_load(path.read_text(encoding="utf-8"))["variants"]]
-        kept_signals = (read_signal_sources(args.signals.read_text(encoding="utf-8"))
-                        if args.signals is not None else None)
+        kept_signals = read_signal_sources(args.signals.read_text(encoding="utf-8"))
         content, ledger, figures = expand(spec, args.count, args.seed, args.first, history,
                                           contexts=run["contexts"], published=published, grade=args.grade,
                                           band=args.band, kept_signals=kept_signals)

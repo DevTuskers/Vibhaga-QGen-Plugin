@@ -35,9 +35,22 @@ class FamilyExpandTests(unittest.TestCase):
                                     "questions": list(questions)}))
         return path
 
+    def write_signals(self, contexts):
+        path = self.work / "kept-signals.md"
+        sources = {}
+        for row in contexts or []:
+            url = row.get("signal_source_url")
+            sources[row["signal"]] = (url if isinstance(url, str) and url.startswith(("http://", "https://"))
+                                      and url.partition("://")[2] else "https://news.example.test/placeholder")
+        path.write_text("".join(f"| {signal} | example | synthetic fact | {url} | L01 | G6 | yes |\n"
+                                for signal, url in sources.items()))
+        return path
+
     def run_tool(self, spec=FIXTURE, count=8, extra=(), contexts=CONTEXTS, published=None):
         if published is None:
             published = self.snapshot(spec)
+        if "--signals" not in extra:
+            extra = (*extra, "--signals", self.write_signals(yaml.safe_load(contexts.read_text())["contexts"]))
         return subprocess.run(
             [sys.executable, SCRIPT, spec, "--contexts", contexts, "--published", published,
              "--count", str(count), "--seed", "123", "--out", self.content,
@@ -78,11 +91,13 @@ class FamilyExpandTests(unittest.TestCase):
         self.assertEqual(answer_result.returncode, 0, answer_result.stdout + answer_result.stderr)
         self.assertIn("8 checked · 0 false · 0 warn", answer_result.stdout)
 
-    def test_cli_requires_contexts_and_published_snapshot(self):
+    def test_cli_requires_contexts_published_snapshot_and_signals(self):
         args = [sys.executable, SCRIPT, FIXTURE, "--count", "1", "--seed", "123",
                 "--out", self.content, "--ledger", self.ledger]
-        for supplied, missing in ((["--contexts", CONTEXTS], "--published"),
-                                  (["--published", self.snapshot()], "--contexts")):
+        required = {"--contexts": CONTEXTS, "--published": self.snapshot(),
+                    "--signals": self.write_signals(yaml.safe_load(CONTEXTS.read_text())["contexts"])}
+        for missing in required:
+            supplied = [arg for key, path in required.items() if key != missing for arg in (key, path)]
             result = subprocess.run(args + supplied, capture_output=True, text=True)
             self.assertEqual(result.returncode, 2, result.stderr)
             self.assertIn(f"required: {missing}", result.stderr)
@@ -503,7 +518,7 @@ class FamilyExpandTests(unittest.TestCase):
             self.assertIn(f"WARN context seedbeds / context puppet-stage: repeated capitalised token {token!r}",
                           result.stderr)
 
-    def test_optional_signal_table_checks_all_contexts(self):
+    def test_signal_table_checks_all_contexts(self):
         path = self.work / "signals.md"
         contexts = yaml.safe_load(CONTEXTS.read_text())["contexts"]
         rows = [f"| {row['signal']} | example | synthetic fact | {row['signal_source_url']} · 2026-01-01 | L01 | G6 | yes |\n"
