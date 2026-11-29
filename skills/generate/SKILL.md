@@ -108,18 +108,20 @@ per-row build, visual, validation, flagged publish and SQL proof gates remain in
    against prior and planned rows before expansion.
 3. **Expand.** Write exact solver expressions, a separate check for every answer leaf, and shared bilingual
    answer templates. In the family spec, supply each approved context's `id`, `signal` and complete
-   `stem`/`stem_si`; optionally override `text`/`text_si` in `parts` by label (`a`, `a.i`) or supply strings
-   in `slots` for `{ctx.name}`-style references in prose (see [synthetic spec](../../tests/fixtures/scaled-family.yaml)).
-   Run `python3 tools/family-expand.py <family.yaml> --count <N> --seed <seed> --first <first-Q> --grade <g> --out <content.yaml> --ledger <variants.yaml>`.
+   `stem`/`stem_si`. Both languages must include every parameter used by the solver or check in
+   the stem or part text. Override `text`/`text_si` in `parts` by label (`a`, `a.i`) for anything
+   longer than a short task phrase (eight or more prose tokens). Supply strings in `slots` for
+   `{ctx.name}`-style references (see [synthetic spec](../../tests/fixtures/scaled-family.yaml)).
+   Run `python3 tools/family-expand.py <family.yaml> --count <N> --seed <seed> --first <first-Q> --grade <g> --signals <signals.md> --out <content.yaml> --ledger <variants.yaml>`.
    `--grade` is optional for the tool; provide it to check bilingual depth on all emitted contexts before
    writing outputs. The spec's `difficulty` sets the band; only use `--band` if it is absent.
    The entire raw bank must contain at least eight entries and at least `--count` distinct contexts.
-   Use unique `slots.name` values and context slots rather than hard-coded names in shared part and answer prose.
+   Use unique names, including across families in the batch, and context slots rather than hard-coded names
+   in shared part and answer prose.
    Pass `--prior-ledger` for each available prior or pending ledger: expansion requires enough contexts
    for both prior uses and this request, never repeats one within an expansion, and checks exact repeats
-   and the family cap. Grow the bank when it runs out. An explicit `--allow-context-reuse` permits
-   reuse across runs only, preferring unused then least-used contexts. The ledger records the reuse
-   flag and each variant's context ID and signal. For a VDD template, also pass
+   and the family cap. Grow the bank to cover the variant cap without reusing contexts. The ledger records
+   each variant's context ID and signal. For a VDD template, also pass
    `--figures-out <specs/figures.json>`. Use one `id_seed` and disjoint
    question-number ranges for the session; merge the family outputs' questions and figure maps and
    concatenate their figure spec lists. Keep each ledger and sample list in private run files. Apply the

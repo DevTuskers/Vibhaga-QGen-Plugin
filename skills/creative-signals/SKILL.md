@@ -115,6 +115,7 @@ Use equivalent depth in Sinhala and English; lay out one idea per paragraph.
 
 `run-gates.py build --grade N` checks both languages; `--exam ol|al` uses the G11 rules.
 Hard questions add 8 to the [English floor](../../tools/description-depth.yaml).
+These numbers are minimums, not writing targets.
 Sinhala uses whitespace tokens and needs at least 60% of the adjusted floor and 50% of the English
 token count, rounded up. In each language at least 60% of its floor must be distinct words, and
 no single word may account for more than 20% of prose tokens. Maths, numerals, tables, list items,
@@ -122,7 +123,8 @@ and inline code do not count. Write Sri Lankan prices as `Rs. 50`, not bare doll
 dollar signs delimit maths.
 
 For each language, the gate compares stems alone and stems with nested part text. It fails at ≥0.85
-ordered prose-token similarity or a shared run of at least eight tokens. The family expander also
-checks every raw context stem after replacing all template slots with the same token. These checks
+ordered prose-token similarity or a shared run of at least eight tokens in the setup. Final task
+paragraphs, part text and standard instructions are not checked for shared runs. The family expander
+also checks every raw context stem and its part text after replacing all template slots with the same token. These checks
 catch reskins, not every paraphrase. A critic checks grade fit and genuine differences in setting,
 purpose and characters. An Easy question can have a short reasoning chain without being context-free.

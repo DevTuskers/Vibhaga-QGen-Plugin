@@ -34,7 +34,6 @@ class FamilyExpandTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual((content, ledger), (self.content.read_bytes(), self.ledger.read_bytes()))
         data = yaml.safe_load(ledger)
-        self.assertFalse(data["allow_context_reuse"])
         self.assertEqual(len(set(data["sample"])), 3)
         self.assertEqual(len({tuple(row["number_key"]) for row in data["variants"]}), 8)
         self.assertEqual(len({row["context_id"] for row in data["variants"]}), 8)
@@ -176,26 +175,15 @@ class FamilyExpandTests(unittest.TestCase):
         self.assertEqual(result.returncode, 2)
         self.assertIn("exceed limit 30", result.stderr)
 
-    def test_context_reuse_favors_least_used_after_unused(self):
+    def test_exhausted_context_bank_requires_growth(self):
         result = self.run_tool(count=8)
         self.assertEqual(result.returncode, 0, result.stderr)
         prior = self.work / "prior.yaml"
         self.ledger.rename(prior)
-        ledger = yaml.safe_load(prior.read_text())
-        common = ledger["variants"][0]
-        ledger["variants"].append(common)
-        prior.write_text(yaml.safe_dump(ledger))
         result = self.run_tool(count=8, extra=("--prior-ledger", prior, "--first", "9"))
         self.assertEqual(result.returncode, 2, result.stderr)
-        self.assertIn("grow the bank or pass --allow-context-reuse", result.stderr)
-        result = self.run_tool(count=8, extra=("--prior-ledger", prior, "--first", "9", "--allow-context-reuse"))
-        self.assertEqual(result.returncode, 0, result.stderr)
-        reused = yaml.safe_load(self.ledger.read_text())
-        self.assertTrue(reused["allow_context_reuse"])
-        rows = reused["variants"]
-        self.assertEqual(len({row["context_id"] for row in rows}), 8)
-        self.assertNotIn(common["context_id"], {row["context_id"] for row in rows})
-        self.assertNotIn(rows[0]["context_id"], {row["context_id"] for row in ledger["variants"]})
+        self.assertIn("grow the bank to cover the family's variant cap (30)", result.stderr)
+        self.assertFalse(self.ledger.exists())
 
     def test_context_validation_and_reskins_block_expansion(self):
         spec = yaml.safe_load(FIXTURE.read_text())
@@ -227,7 +215,8 @@ class FamilyExpandTests(unittest.TestCase):
         original = spec["contexts"][0]
         lookalike = {**original, "id": "lookalike", "slots": {"person": "Nila", "person_si": "නිලා"}}
         for field in ("stem", "stem_si"):
-            lookalike[field] = original[field].replace("ctx.name", "ctx.person").replace("{span}", "{width}")
+            lookalike[field] = original[field].replace("ctx.name", "ctx.person")
+            lookalike[field] = lookalike[field].replace("{span}", "{swap}").replace("{gaps}", "{span}").replace("{swap}", "{gaps}")
         spec["contexts"].append(lookalike)
         path = self.work / "raw.yaml"
         path.write_text(yaml.safe_dump(spec))
@@ -236,6 +225,73 @@ class FamilyExpandTests(unittest.TestCase):
         self.assertIn("raw context bank", result.stderr)
         self.assertIn("English scenario similarity 1.000", result.stderr)
         self.assertIn("Sinhala scenario similarity 1.000", result.stderr)
+
+    def test_every_context_covers_solver_givens_in_both_languages(self):
+        spec = yaml.safe_load(FIXTURE.read_text())
+        canoe, cloth = spec["contexts"][2:4]
+        canoe["stem"] = canoe["stem"].replace("${span}$ units long", "quite long")
+        cloth["stem_si"] = cloth["stem_si"].replace("${gaps}$", "කිහිපයක")
+        path = self.work / "givens.yaml"
+        path.write_text(yaml.safe_dump(spec))
+        result = self.run_tool(path, count=1)
+        self.assertEqual(result.returncode, 2, result.stderr)
+        self.assertIn("context canoe-dock: English givens missing span", result.stderr)
+        self.assertIn("context weaving: Sinhala givens missing gaps", result.stderr)
+        self.assertFalse(self.content.exists())
+
+        question = spec["question"]
+        answer = {key: question.pop(key) for key in
+                  ("approach", "approach_si", "final", "final_si", "check", "level")}
+        question["parts"] = [{"label": "a", "text": "Find the width.", "text_si": "පළල සොයන්න.", **answer}]
+        canoe["parts"] = {"a": {"text": "The pier measures ${span}$ units.", "text_si": "පළල සොයන්න."}}
+        cloth["parts"] = {"a": {"text": "Find the width.", "text_si": "ඉරි ගණන ${gaps}$ කි."}}
+        path.write_text(yaml.safe_dump(spec))
+        result = self.run_tool(path, count=9)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_long_shared_parts_need_overrides_and_raw_check_includes_them(self):
+        spec = yaml.safe_load(FIXTURE.read_text())
+        question = spec["question"]
+        answer = {key: question.pop(key) for key in
+                  ("approach", "approach_si", "final", "final_si", "check", "level")}
+        task = "Describe how the length of one piece can be found using your calculations."
+        question["parts"] = [{"label": "a", "text": task, "text_si": "පළල සොයන්න.", **answer}]
+        path = self.work / "parts.yaml"
+        path.write_text(yaml.safe_dump(spec))
+        result = self.run_tool(path, count=1)
+        self.assertEqual(result.returncode, 2, result.stderr)
+        self.assertIn("context seedbeds: shared a.text is longer than a short task phrase", result.stderr)
+
+        question["parts"][0]["text"] = "Find the width."
+        for context, stem in zip(spec["contexts"][:2], (
+            "Split ${span}$ seeds among ${gaps}$ trays.", "Share ${span}$ flags between ${gaps}$ doors.",
+        )):
+            context["stem"] = stem
+            context["parts"] = {"a": {"text": " ".join([task] * 3), "text_si": "පළල සොයන්න."}}
+        path.write_text(yaml.safe_dump(spec))
+        result = self.run_tool(path, count=1)
+        self.assertEqual(result.returncode, 2, result.stderr)
+        self.assertIn("raw context bank: FAIL context seedbeds / context puppet-stage:", result.stderr)
+
+    def test_repeated_hardcoded_name_is_refused(self):
+        spec = yaml.safe_load(FIXTURE.read_text())
+        for context in spec["contexts"][:2]:
+            context["stem"] = "Nila notes this. " + context["stem"].replace("{ctx.name}", "Nila")
+        path = self.work / "names.yaml"
+        path.write_text(yaml.safe_dump(spec))
+        result = self.run_tool(path, count=1)
+        self.assertEqual(result.returncode, 2, result.stderr)
+        self.assertIn("possible repeated name 'nila' also used by seedbeds", result.stderr)
+
+    def test_optional_signal_table_checks_all_contexts(self):
+        path = self.work / "signals.md"
+        path.write_text("".join(f"| S{n} | example |\n" for n in range(1, 9)))
+        result = self.run_tool(count=1, extra=("--signals", path))
+        self.assertEqual(result.returncode, 2, result.stderr)
+        self.assertIn("context canal: signal S9 is not in the kept signal table", result.stderr)
+        path.write_text(path.read_text() + "| S9 | example |\n")
+        result = self.run_tool(count=1, extra=("--signals", path))
+        self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_shared_capitalised_tokens_are_blocked_but_slots_and_overrides_are_allowed(self):
         spec = yaml.safe_load(FIXTURE.read_text())
@@ -260,6 +316,18 @@ class FamilyExpandTests(unittest.TestCase):
         question["parts"][0]["text"] = "Help Nila find the width."
         for context in spec["contexts"]:
             context["parts"] = {"a": {"text": "Help Nila find the width.", "text_si": "පළල සොයන්න."}}
+        path.write_text(yaml.safe_dump(spec))
+        result = self.run_tool(path, count=1)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_shared_prose_accepts_standard_capitals_and_sentence_boundaries(self):
+        spec = yaml.safe_load(FIXTURE.read_text())
+        spec["question"]["approach"] = (
+            "Step one: Use a Venn diagram or the LCM first.\n"
+            "Then compare Rs. ${width}$ with the total.\n\n"
+            "Apply Pythagoras if needed.\n\n${span} \\div {gaps} = {width}$"
+        )
+        path = self.work / "capitals.yaml"
         path.write_text(yaml.safe_dump(spec))
         result = self.run_tool(path, count=1)
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -302,7 +370,7 @@ class FamilyExpandTests(unittest.TestCase):
 
     def test_optional_grade_checks_bilingual_depth_before_any_output(self):
         spec = yaml.safe_load(FIXTURE.read_text())
-        spec["contexts"][0]["stem_si"] = "හිඩැස මනින්න."
+        spec["contexts"][0]["stem_si"] = "${span}$ සහ ${gaps}$ දී ඇත. හිඩැස මනින්න."
         thin_path = self.work / "thin.yaml"
         thin_path.write_text(yaml.safe_dump(spec))
         result = self.run_tool(thin_path, count=9, extra=("--grade", "11"))

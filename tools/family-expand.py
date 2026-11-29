@@ -8,7 +8,8 @@ The spec declares `id`, `cell_id`, `id_seed`, `difficulty`, `lessons`, `params`,
 the fixture). Each context supplies bilingual stems, a signal ID, optional
 bilingual part text by dotted label and optional strings in `slots`.
 Use --grade for an early depth check; supply --band only if difficulty is
-missing. Prior ledger uses cannot exhaust the bank without --allow-context-reuse.
+missing. Use --signals to verify context anchors against the kept signal table.
+Prior ledger contexts cannot be reused.
 Solver entries are ordered exact arithmetic expressions over parameters and
 earlier entries. Constraints use the existing answers-as-code whitelist.
 Optional `figure` is an existing VDD builder template; pass `--figures-out` for
@@ -29,13 +30,13 @@ import random
 import re
 import sys
 import unicodedata
-from collections import Counter
 from fractions import Fraction
 from pathlib import Path
 
 import yaml
 
-from stem_quality import BANDS, GRADES, depth_findings, mask_math, scenario_findings, stems
+from stem_quality import (BANDS, GRADES, MIN_COMMON_RUN, capitalized_tokens,
+                          depth_findings, prose_paragraphs, scenario_findings, stems)
 
 TOOLS = Path(__file__).resolve().parent
 loader = importlib.util.spec_from_file_location("question_blueprint", TOOLS / "blueprint.py")
@@ -47,7 +48,7 @@ MAX_SPACE = 100_000
 IDENTIFIER = re.compile(r"\b[A-Za-z_][A-Za-z0-9_]*\b")
 FAMILY_SLOT_RE = re.compile(r"\{((?:ctx\.)?[A-Za-z][A-Za-z0-9_]*)\}")
 SKELETON_SLOT_RE = re.compile(r"\$\{[A-Za-z][A-Za-z0-9_]*\}\$?|" + FAMILY_SLOT_RE.pattern)
-SENTENCE_TOKENS = re.compile(r"[^\W\d_]+|[.!?]+|\n[^\S\n]*\n")
+SIGNAL_ROW = re.compile(r"^\s*\|\s*(S[1-9][0-9]*)\s*\|", re.M)
 
 
 def positive_int(value, name):
@@ -172,19 +173,16 @@ def check_shared_prose(node, override, label):
     for key in ("text", "text_si", "approach", "approach_si", "final", "final_si"):
         if key in override or key not in node:
             continue
-        prose = mask_math(FAMILY_SLOT_RE.sub("slot", node[key]))
-        initial = True
-        for token in SENTENCE_TOKENS.findall(prose):
-            if token[0] in ".!?\n":
-                initial = True
-                continue
-            if token[0].isupper() and not initial:
-                raise ValueError(f"shared {label or 'question'}.{key}: capitalised token {token!r}; "
-                                 "use a {ctx.*} slot for context-specific names")
-            initial = False
+        prose = FAMILY_SLOT_RE.sub("slot", node[key])
+        if token := next(capitalized_tokens(prose), None):
+            raise ValueError(f"shared {label or 'question'}.{key}: capitalised token {token!r}; "
+                             "use a {ctx.*} slot for context-specific names")
+        if label and key in ("text", "text_si") and sum(
+                map(len, prose_paragraphs(prose, sinhala=key.endswith("_si")))) >= MIN_COMMON_RUN:
+            raise ValueError(f"shared {label}.{key} is longer than a short task phrase; override the part text")
 
 
-def contextualize(node, overrides, prefix=""):
+def contextualize(node, overrides, context_id, prefix=""):
     parts = node.get("parts")
     if not parts:
         return node
@@ -192,17 +190,46 @@ def contextualize(node, overrides, prefix=""):
     for part in parts:
         label = prefix + str(part.get("label", ""))
         override = overrides.pop(label, {})
-        check_shared_prose(part, override, label)
+        try:
+            check_shared_prose(part, override, label)
+        except ValueError as exc:
+            raise ValueError(f"context {context_id}: {exc}") from exc
         updated = {**part, **override}
-        children.append(contextualize(updated, overrides, f"{label}."))
+        children.append(contextualize(updated, overrides, context_id, f"{label}."))
     return {**node, "parts": children}
 
 
-def context_bank(raw, question):
+def part_nodes(question):
+    for part in question.get("parts", []):
+        yield part
+        yield from part_nodes(part)
+
+
+def required_givens(params, solver, question):
+    used = {name for expr in solver.values() if isinstance(expr, str)
+            for name in IDENTIFIER.findall(expr)}
+    for node in (question, *part_nodes(question)):
+        used.update(bp.SLOT_RE.findall(node.get("check", "")))
+    return params.keys() & used
+
+
+def skeleton(node):
+    result = {key: SKELETON_SLOT_RE.sub(" slot ", node[key])
+              for key in ("stem", "stem_si", "text", "text_si") if key in node}
+    result["parts"] = [skeleton(part) for part in node.get("parts", [])]
+    return result
+
+
+def normalize_name(name):
+    return " ".join(unicodedata.normalize("NFKC", name).casefold().split())
+
+
+def context_bank(raw, question, givens, kept_signals=None):
     if not isinstance(raw, list) or not raw:
         raise ValueError("contexts must be a nonempty list")
     bank = {}
-    names = set()
+    names = {}
+    missing_givens = []
     check_shared_prose(question, {}, "")
     for context in raw:
         if not isinstance(context, dict) or set(context) - {
@@ -213,6 +240,8 @@ def context_bank(raw, question):
             raise ValueError("context ids must be unique lowercase keys")
         if not isinstance(signal, str) or not re.fullmatch(r"S[1-9][0-9]*", signal):
             raise ValueError(f"context {key}: signal must be a kept S# ID")
+        if kept_signals is not None and signal not in kept_signals:
+            raise ValueError(f"context {key}: signal {signal} is not in the kept signal table")
         fields = ("stem", "stem_si")
         if any(not isinstance(context.get(f), str) or not context[f].strip() for f in fields):
             raise ValueError(f"context {key}: stem and stem_si must be nonempty")
@@ -221,11 +250,10 @@ def context_bank(raw, question):
                 not isinstance(k, str) or not bp.NAME_RE.fullmatch(k) or not isinstance(v, str)
                 for k, v in slots.items()):
             raise ValueError(f"context {key}: slots must map names to strings")
-        if "name" in slots:
-            name = " ".join(unicodedata.normalize("NFKC", slots["name"]).casefold().split())
-            if not name or name in names:
-                raise ValueError(f"context {key}: name slot values must be nonempty and unique")
-            names.add(name)
+        slot_names = {normalize_name(value) for slot, value in slots.items()
+                      if slot == "name" or slot.startswith("name_")}
+        if "" in slot_names or slot_names & names.keys():
+            raise ValueError(f"context {key}: name slot values must be nonempty and unique")
         parts = context.get("parts", {})
         if not isinstance(parts, dict) or any(
                 not isinstance(v, dict) or set(v) != {"text", "text_si"}
@@ -233,14 +261,24 @@ def context_bank(raw, question):
                 for v in parts.values()):
             raise ValueError(f"context {key}: part overrides need nonempty text and text_si")
         remaining = dict(parts)
-        template = contextualize({**question, **{f: context[f] for f in fields}}, remaining)
+        template = contextualize({**question, **{f: context[f] for f in fields}}, remaining, key)
         if remaining:
             raise ValueError(f"context {key}: unknown part labels {', '.join(map(str, remaining))}")
+        for stem_key, part_key, language in (("stem", "text", "English"), ("stem_si", "text_si", "Sinhala")):
+            fields = [template[stem_key], *(part[part_key] for part in part_nodes(template))]
+            included = {param for text in fields for param in bp.SLOT_RE.findall(text)}
+            if missing := givens - included:
+                missing_givens.append(f"context {key}: {language} givens missing {', '.join(sorted(missing))}")
+        for name in sorted(slot_names | {normalize_name(token) for token in capitalized_tokens(
+                FAMILY_SLOT_RE.sub("slot", context["stem"]), include_actor_names=True)}):
+            if name in names:
+                raise ValueError(f"context {key}: possible repeated name {name!r} also used by {names[name]}")
+            names[name] = key
         bank[key] = signal, slots, template
-    skeletons = {"questions": [{"n": key, **{
-        field: SKELETON_SLOT_RE.sub(" slot ", template[field]) for field in ("stem", "stem_si")
-    }} for key, (_, _, template) in bank.items()]}
-    if findings := scenario_findings(stems(skeletons)):
+    if missing_givens:
+        raise ValueError("\n".join(missing_givens))
+    skeletons = {"questions": [{"n": key, **skeleton(template)} for key, (_, _, template) in bank.items()]}
+    if findings := scenario_findings(stems(skeletons), label="context "):
         raise ValueError("raw context bank: " + "\n".join(findings))
     return bank
 
@@ -282,7 +320,7 @@ def bind_figure_refs(question, alias, figure_id):
             ref["figure"] = figure_id
 
 
-def expand(spec, count, seed, first, history=(), *, grade=None, band=None, allow_context_reuse=False):
+def expand(spec, count, seed, first, history=(), *, grade=None, band=None, kept_signals=None):
     if not isinstance(spec, dict):
         raise ValueError("expected a family mapping")
     family, cell = spec.get("id"), spec.get("cell_id")
@@ -321,14 +359,15 @@ def expand(spec, count, seed, first, history=(), *, grade=None, band=None, allow
     if not isinstance(constraints, list) or not all(isinstance(x, str) for x in constraints):
         raise ValueError("constraints must be expression strings")
     validate_template(question, set(solver))
-    bank = context_bank(spec.get("contexts"), question)
+    bank = context_bank(spec.get("contexts"), question, required_givens(values, solver, question), kept_signals)
+    grow = f"grow the bank to cover the family's variant cap ({limit})"
     if count > len(bank):
-        raise ValueError(f"{family}: requested {count} variants but only {len(bank)} distinct contexts")
+        raise ValueError(f"{family}: requested {count} variants but only {len(bank)} distinct contexts; {grow}")
     if len(bank) < 8:
         raise ValueError(f"{family}: context bank needs at least 8 entries")
-    if not allow_context_reuse and count + len(colliding) > len(bank):
+    if count + len(colliding) > len(bank):
         raise ValueError(f"{family}: requested {count} variants plus {len(colliding)} prior uses exceed "
-                         f"the {len(bank)} contexts; grow the bank or pass --allow-context-reuse")
+                         f"the {len(bank)} contexts; {grow}")
     max_den = positive_int(spec.get("max_denominator", 100), "max_denominator")
     max_abs = positive_int(spec.get("max_abs", 10_000), "max_abs")
 
@@ -338,10 +377,9 @@ def expand(spec, count, seed, first, history=(), *, grade=None, band=None, allow
     draws = list(itertools.product(*values.values()))
     rng = random.Random(seed)
     rng.shuffle(draws)
-    uses = Counter(row.get("context_id") for row in colliding)
-    context_ids = list(bank)
+    used = {row.get("context_id") for row in colliding}
+    context_ids = [key for key in bank if key not in used]
     rng.shuffle(context_ids)
-    context_ids.sort(key=uses.__getitem__)
     for draw in draws:
         number_key = tuple(sorted(draw))
         if number_key in seen_numbers or any(abs(x) > max_abs for x in draw):
@@ -398,7 +436,7 @@ def expand(spec, count, seed, first, history=(), *, grade=None, band=None, allow
     if figures:
         content["figures"] = {fig["figure_id"]: f"figures/{fig['figure_id']}.json" for fig in figures}
     sample_size = min(count, max(3, (count + 9) // 10))
-    return content, {"allow_context_reuse": allow_context_reuse, "variants": ledger,
+    return content, {"variants": ledger,
                      "sample": sorted(rng.sample(range(first, first + count), sample_size))}, figures
 
 
@@ -411,7 +449,7 @@ def main():
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--ledger", type=Path, required=True)
     parser.add_argument("--prior-ledger", type=Path, action="append", default=[])
-    parser.add_argument("--allow-context-reuse", action="store_true")
+    parser.add_argument("--signals", type=Path, help="kept signals.md table used by the family plan")
     parser.add_argument("--grade", type=int, choices=GRADES)
     parser.add_argument("--band", choices=BANDS, help="difficulty when it is not set in the family spec")
     parser.add_argument("--figures-out", type=Path)
@@ -420,9 +458,10 @@ def main():
         spec = yaml.safe_load(args.family.read_text(encoding="utf-8"))
         history = [row for path in args.prior_ledger
                    for row in yaml.safe_load(path.read_text(encoding="utf-8"))["variants"]]
+        kept_signals = (set(SIGNAL_ROW.findall(args.signals.read_text(encoding="utf-8")))
+                        if args.signals is not None else None)
         content, ledger, figures = expand(spec, args.count, args.seed, args.first, history,
-                                          grade=args.grade, band=args.band,
-                                          allow_context_reuse=args.allow_context_reuse)
+                                          grade=args.grade, band=args.band, kept_signals=kept_signals)
         if figures and args.figures_out is None:
             raise ValueError("a family with a VDD template requires --figures-out")
         for path, data in ((args.out, content), (args.ledger, ledger)):

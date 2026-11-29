@@ -25,6 +25,26 @@ class StemQualityTests(unittest.TestCase):
         self.assertEqual(sq.scenario_findings(sq.stems({"questions": [{"stem": first}, {"stem": second}]})), [])
         self.assertEqual(sq.scenario_findings([]), [])
 
+    def test_distinct_stories_can_share_standard_exam_instructions(self):
+        phrase = "Give your answer correct to two decimal places."
+        sinhala = "පිළිතුර දශමස්ථාන දෙකකට නිවැරදිව දෙන්න."
+        first = {"stem": "Garden workers measure the length of a path through a large field.",
+                 "stem_si": "ගෙවත්තේ සේවකයෝ මාවතක දිග මනිති."}
+        second = {"stem": "A swim coach compares the quickest training times over several weeks.",
+                  "stem_si": "පිහිනුම් පුහුණුකරු සති කිහිපයක වේලාවන් සසඳයි."}
+        for separator in ("\n\n", " "):
+            with self.subTest(separator=separator):
+                questions = [{**q, "stem": q["stem"] + separator + phrase,
+                              "stem_si": q["stem_si"] + separator + sinhala} for q in (first, second)]
+                self.assertEqual(sq.scenario_findings(sq.stems({"questions": questions})), [])
+
+    def test_repeated_proper_names_warn_across_families(self):
+        rows = sq.stems({"questions": [
+            {"stem": "Nila records distances for a school trip.", "family_key": "trip"},
+            {"stem": "Help Nila price a display of crafts.", "family_key": "market"},
+        ]})
+        self.assertEqual(sq.repeated_name_findings(rows), ["WARN Q1 / Q2: possible repeated name 'Nila'"])
+
     def test_depth_floor_increases_every_grade_and_applies_at_boundary(self):
         floors = sq.minimums(Path(__file__).resolve().parents[1] / "tools" / "description-depth.yaml")
         self.assertEqual(set(floors), set(range(6, 12)))
@@ -109,6 +129,10 @@ class StemQualityTests(unittest.TestCase):
         nested = {"parts": [{"parts": [{"text": "Record how the rows differ and justify your conclusion using the chart.",
                                         "text_si": "රූපය භාවිත කර වෙනස සොයා ඔබගේ නිගමනයට අදාළ හේතු පැහැදිලි කරන්න."}]}]}
         self.assertFalse(sq.scenario_findings(sq.stems({"questions": [first, second]})))
+        self.assertFalse(sq.scenario_findings(sq.stems({"questions": [first | nested, second | nested]})))
+        part = nested["parts"][0]["parts"][0]
+        for key, value in part.items():
+            part[key] = " ".join([value] * 4)
         finding = sq.scenario_findings(sq.stems({"questions": [first | nested, second | nested]}))[0]
         self.assertIn("English scenario similarity", finding)
         self.assertIn("Sinhala scenario similarity", finding)
