@@ -73,6 +73,8 @@ import sys
 import uuid
 from pathlib import Path
 
+from signal_metadata import SIGNAL_FIELDS, signal_metadata
+
 # uuid4 generated once for this tool — a fixed namespace makes every output id deterministic.
 NAMESPACE = uuid.UUID("6b1c9c6e-3d5e-4f2a-9b8c-7d0e1f2a3b4c")
 UUID_RE = re.compile(r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
@@ -129,7 +131,8 @@ def check_bilingual(en, si, where, si_key):
 
 
 Q_KEYS = {"n", "lessons", "stem", "stem_si", "figure", "figure_refs", "figure_asks", "approach", "approach_si", "final",
-          "final_si", "parts", "check", "level", "blueprint_id", "blueprint_seed", "difficulty", "family_key"}
+          "final_si", "parts", "check", "level", "blueprint_id", "blueprint_seed", "difficulty", "family_key",
+          *SIGNAL_FIELDS}
 P_KEYS = {"label", "text", "text_si", "figure", "figure_refs", "figure_asks", "approach", "approach_si", "final", "final_si",
           "parts", "check", "level"}
 TOP_KEYS = {"id_seed", "difficulty", "lessons", "figures", "figure_features", "questions"}
@@ -348,6 +351,15 @@ def build_question(node, index, figures, lessons, base, seed, default_difficulty
         if not isinstance(key, str) or not re.fullmatch(r"[a-z0-9][a-z0-9_-]{0,79}", key):
             die(f"{where} (q{n}): invalid family_key")
         out["family_key"] = key
+        if any(node.get(field) is None for field in SIGNAL_FIELDS):
+            die(f"{where} (q{n}): family_key requires both signal_source_url and signal_key")
+    if any(field in node for field in SIGNAL_FIELDS):
+        if "family_key" not in out:
+            die(f"{where} (q{n}): signal metadata requires a family reference")
+        try:
+            out.update(signal_metadata(node))
+        except ValueError as exc:
+            die(f"{where} (q{n}): {exc}")
     if has_answer:
         out["answers"] = [{"answer_id": q_id(seed_q, "+answer"),
                            "approach": node["approach"],

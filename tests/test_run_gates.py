@@ -87,7 +87,7 @@ class StubRunner:
 def build_args(run, **over):
     import argparse
     base = {"run": str(run), "medium": "sinhala", "vc_out": None, "card": [],
-            "grade": None, "cards_dir": None, "rubric": None}
+            "grade": 6, "exam": None, "cards_dir": None, "rubric": None}
     base.update(over)
     return argparse.Namespace(**base)
 
@@ -147,6 +147,7 @@ class BuildTest(unittest.TestCase):
             self.assertIn("--claims", vdd_calls[0])
             self.assertIn("L07=7", stages[i_lint])
             self.assertIn("--grade 6", stages[i_lint])
+            self.assertIn("--grade 6", next(c for c in stages if "check-si-terms.py" in c))
             o = out.getvalue()
             self.assertIn("Q1 audit ok · vdd-check ok · vc PASS 375×131", o)
             self.assertIn("Q2 audit ok · vdd-check ok · vc PASS 375×96", o)
@@ -177,7 +178,7 @@ class BuildTest(unittest.TestCase):
             self.assertFalse(any("visual-check" in c for c in joined))
             gates = json.loads((run / "gates.json").read_text())
             self.assertEqual(gates, {
-                "si-style": 0, "si-terms": 0, "unit-notation": 0, "templates": 0,
+                "si-style": 0, "si-terms": 0, "unit-notation": 0, "stem-quality": 0, "templates": 0,
                 "audit:Q1": 1,
             })
 
@@ -202,6 +203,39 @@ class BuildTest(unittest.TestCase):
             self.assertFalse(any("build-staged.py" in c for c in commands))
             self.assertEqual(json.loads((run / "gates.json").read_text()),
                              {"si-style": 0, "si-terms": 0, "unit-notation": 1})
+
+    def test_stem_quality_failure_stops_build_without_cards(self):
+        with tempfile.TemporaryDirectory() as td:
+            run = make_run(Path(td))
+            stub = StubRunner()
+            stub.canned.append((lambda j: "stem_quality.py" in j, 1, "FAIL Q1: thin stem"))
+            out = io.StringIO()
+            with redirect_stdout(out):
+                rc = rg.cmd_build(build_args(run, grade=11), runner=stub)
+            self.assertEqual(rc, 1)
+            self.assertIn("stage stem-quality: exit 1 — stopping", out.getvalue())
+            self.assertEqual(stub.calls[-1][-2:], ["--grade", "11"])
+            self.assertEqual(json.loads((run / "gates.json").read_text())["stem-quality"], 1)
+
+    def test_cardless_build_forwards_real_grade_to_si_terms_but_not_precritic(self):
+        with tempfile.TemporaryDirectory() as td:
+            run = make_run(Path(td))
+            for grade, exam, expected in ((6, None, "6"), (None, "ol", "11"), (None, "al", "11")):
+                with self.subTest(grade=grade, exam=exam):
+                    stub = StubRunner()
+                    with redirect_stdout(io.StringIO()):
+                        rc = rg.cmd_build(build_args(run, grade=grade, exam=exam, rubric="easy"), runner=stub)
+                    self.assertEqual(rc, 0)
+                    for command in stub.calls:
+                        if any(Path(arg).name == "check-si-terms.py" for arg in command):
+                            if grade is None:
+                                self.assertNotIn("--grade", command)
+                            else:
+                                self.assertEqual(command[-2:], ["--grade", str(grade)])
+                        if any(Path(arg).name == "precritic-lint.py" for arg in command):
+                            self.assertNotIn("--grade", command)
+                        if any(Path(arg).name == "stem_quality.py" for arg in command):
+                            self.assertEqual(command[-2:], ["--grade", expected])
 
     def test_precritic_checks_figures_without_cards(self):
         with tempfile.TemporaryDirectory() as td:
@@ -589,7 +623,7 @@ class BuildTest(unittest.TestCase):
             run = make_run(Path(td))
             stub = StubRunner()
             with self.assertRaises(SystemExit) as e:
-                rg.cmd_build(build_args(run, card=["L07=7"]), runner=stub)
+                rg.cmd_build(build_args(run, card=["L07=7"], grade=None), runner=stub)
             self.assertEqual(e.exception.code, 2)
             self.assertEqual(stub.calls, [])          # refused before any stage ran
 
@@ -618,7 +652,7 @@ class ShipTest(unittest.TestCase):
                  "published 2/2\nread-back 1: staged doc confirms 2 published + flagged\n"
                  "t77: 2 question(s) · 40 comparisons · 0 mismatch(es)\n"
                  "provenance: 2 id(s) · OK\nq3: PENDING — no DB URL source"),
-                (lambda j: "sql-proof" in j and " q2 " in " " + j, 0, "q2: ok"),
+                (lambda j: "sql-proof" in j and " q2 " in " " + j, 0, "q2: ok\nq2b: ok\nq2c: ok"),
             ]
             out = io.StringIO()
             with redirect_stdout(out):
@@ -639,6 +673,9 @@ class ShipTest(unittest.TestCase):
             # --expected defaulted to len(ids.json)
             q2call = next(c for c in stages if "sql-proof" in c)
             self.assertIn("--expected 2", q2call)
+            self.assertIn("--staged ", q2call)
+            self.assertIn(f"--ids-file {run / 'ids.json'}", q2call)
+            self.assertIn("q2c: ok", o)
             gates = json.loads((run / "gates.json").read_text())
             self.assertEqual(gates["publish"], 0)
 

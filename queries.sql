@@ -144,6 +144,22 @@ SELECT r.*,
         AND r.part_approach_no_english = 0 AND r.part_approach_no_sinhala = 0 AND r.part_final_no_english = 0) AS ok
 FROM r;
 
+-- Q2c — staged family provenance persisted in the published batch
+WITH expected AS (
+  SELECT *
+  FROM jsonb_to_recordset(convert_from(decode(:'expected_signals_b64', 'base64'), 'UTF8')::jsonb)
+       AS e(question_id uuid, signal_source_url text, signal_key text)
+), counts AS (
+  SELECT count(*) AS signal_questions,
+         count(*) FILTER (WHERE q.question_id IS NULL
+                           OR q.signal_source_url IS DISTINCT FROM e.signal_source_url
+                           OR q.signal_key IS DISTINCT FROM e.signal_key) AS signal_mismatches
+  FROM expected e
+  LEFT JOIN public.questions q
+    ON q.question_id = e.question_id AND q.source_batch_id = :'batch_id'::uuid
+)
+SELECT *, (signal_mismatches = 0) AS ok FROM counts;
+
 -- ============================================================================================
 -- Q3 — Admin sign-out revocation proof for the actor             DATABASE: content
 -- Variables: actor_id (uuid — the user id the tool signed in as; it prints it on logout).
@@ -298,3 +314,27 @@ CROSS JOIN LATERAL (
     AND l.action IN ('lesson_note.created', 'lesson_note.updated')
 ) a
 WHERE n.lesson_id = :'lesson_id'::uuid AND n.note_id = :'note_id'::uuid;
+
+-- QF — all stored family stems and signal provenance, including drafts
+WITH family AS (
+  SELECT family_id, family_key, lesson_id
+  FROM public.question_families
+  WHERE family_id = NULLIF(:'family_id', '')::uuid
+     OR (family_key = :'family_key' AND lesson_id = NULLIF(:'lesson_id', '')::uuid)
+)
+SELECT jsonb_build_object(
+  'family_id', (SELECT family_id FROM family),
+  'family_key', COALESCE((SELECT family_key FROM family), NULLIF(:'family_key', '')),
+  'lesson_id', COALESCE((SELECT lesson_id FROM family), NULLIF(:'lesson_id', '')::uuid),
+  'questions', COALESCE((
+    SELECT jsonb_agg(jsonb_build_object(
+      'question_id', q.question_id,
+      'stem', q.question_text_english,
+      'stem_si', q.question_text_sinhala,
+      'signal_source_url', q.signal_source_url,
+      'signal_key', q.signal_key
+    ) ORDER BY q.question_id)
+    FROM public.questions q
+    JOIN family f ON q.family_id = f.family_id
+  ), '[]'::jsonb)
+) AS snapshot;

@@ -10,6 +10,7 @@
 
 All ids are synthetic (00000000-0000-4000-8000-0000000000NN); the URLs are *.invalid.test.
 """
+import base64
 import contextlib
 import importlib.util
 import io
@@ -46,6 +47,7 @@ case "$data" in
   *) echo "read-only prefix missing" >&2; exit 9;;
 esac
 case "$data" in
+  *"-- QF"*) case "$data" in *"set row_security=off;"*) ;; *) exit 7;; esac ;;
   *"-- Q2"*|*"-- Q3"*) ;;
   *) echo "no Q marker in stdin" >&2; exit 8;;
 esac
@@ -54,6 +56,11 @@ if [ -n "$FAKE_PSQL_EXIT" ]; then
   exit "$FAKE_PSQL_EXIT"
 fi
 case "$data" in
+  *"-- Q2c"*)
+    if [ -n "$FAKE_Q2C_ERROR" ]; then echo "$FAKE_Q2C_ERROR" >&2; exit 3; fi
+    payload=$(printf '%s\\n' "$data" | sed -n 's/^\\\\set expected_signals_b64 //p')
+    [ "$payload" = "$(cat "$FAKE_EXPECTED_SIGNALS_FILE")" ] || exit 6
+    printf '%s\\n' "$FAKE_PSQL_OUT_C";;
   *"-- Q2b"*) printf '%s\\n' "${FAKE_PSQL_OUT_B:-$FAKE_PSQL_OUT}";;
   *)          printf '%s\\n' "$FAKE_PSQL_OUT";;
 esac
@@ -143,7 +150,7 @@ class FailingTests(unittest.TestCase):
 
 
 class EndToEnd(unittest.TestCase):
-    """A fake `psql` executable on PATH; synthetic URLs arrive via env vars only."""
+    """A fake `psql` executable on PATH checks DB credentials and signal transport."""
 
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -154,6 +161,11 @@ class EndToEnd(unittest.TestCase):
         psql.write_text(FAKE_PSQL, encoding="utf-8")
         psql.chmod(0o755)
         self.argv_log = root / "argv.log"
+        self.staged = root / "staged.json"
+        self.staged.write_text(json.dumps({"questions": [{"question_id": SID}]}))
+        self.ids = root / "ids.json"
+        self.ids.write_text(json.dumps([SID]))
+        self.expected_signals_file = root / "expected-signals.b64"
         self.env = {
             "PATH": f"{self.bindir}{os.pathsep}{os.environ.get('PATH', '')}",
             "FAKE_PSQL_ARGV": str(self.argv_log),
@@ -163,6 +175,9 @@ class EndToEnd(unittest.TestCase):
             # empty defaults: the stub treats "" as unset and ambient leakage can't reach a test
             "FAKE_PSQL_OUT": "",
             "FAKE_PSQL_OUT_B": "",
+            "FAKE_PSQL_OUT_C": out_line(["signal_questions", "signal_mismatches", "ok"], [0, 0, "t"]),
+            "FAKE_EXPECTED_SIGNALS_FILE": str(self.expected_signals_file),
+            "FAKE_Q2C_ERROR": "",
             "FAKE_PSQL_EXIT": "",
             "FAKE_PSQL_ERR": "",
         }
@@ -170,7 +185,12 @@ class EndToEnd(unittest.TestCase):
     def tearDown(self):
         self.tmp.cleanup()
 
-    def run_main(self, *args, drop=(), extra=None):
+    def run_main(self, *args, drop=(), extra=None, expected_signals=()):
+        if args[0] == "q2" and "--staged" not in args:
+            args += ("--staged", str(self.staged))
+        if args[0] == "q2" and "--ids-file" not in args:
+            args += ("--ids-file", str(self.ids))
+        self.expected_signals_file.write_bytes(base64.b64encode(json.dumps(expected_signals).encode("utf-8")))
         env = {**self.env, **(extra or {})}
         out, err = io.StringIO(), io.StringIO()
         with patch.dict(os.environ, env), \
@@ -182,6 +202,54 @@ class EndToEnd(unittest.TestCase):
             except SystemExit as e:
                 rc = e.code
         return rc, out.getvalue(), err.getvalue()
+
+    def test_family_stems_writes_all_statuses_snapshot_by_scoped_key_or_id(self):
+        path = Path(self.tmp.name) / "published.json"
+        snapshot = {"family_id": SID, "family_key": "synthetic-family", "lesson_id": ACTOR,
+                    "questions": [{"question_id": ACTOR, "stem": "Line one\n\nLine two.",
+                                   "stem_si": "සිංහල පෙළ.", "signal_key": "river-cleanup",
+                                   "signal_source_url": "https://news.example.test/river"}]}
+        block = sp.slice_proof(QUERIES.read_text(), "QF")
+        self.assertIn("JOIN family f ON q.family_id = f.family_id", block)
+        self.assertNotIn("status =", block)
+        for selector, argv_entry in (
+            (("--family-key", "synthetic-family", "--lesson-id", ACTOR), f"lesson_id={ACTOR}"),
+            (("--family-id", SID), f"family_id={SID}"),
+        ):
+            rc, out, err = self.run_main("family-stems", *selector, "--out", str(path),
+                                         extra={"FAKE_PSQL_OUT": out_line(["snapshot"], [json.dumps(snapshot)])})
+            self.assertEqual(rc, 0, err)
+            self.assertEqual(snapshot, json.loads(path.read_text()))
+            self.assertIn("1 existing question(s)", out)
+            self.assertNotIn("Line one", out)
+            argv = self.argv_log.read_text()
+            self.assertIn(argv_entry, argv)
+            self.assertNotIn("s3cret", argv)
+            self.assertNotIn("db.invalid.test", argv)
+
+    def test_family_stems_new_family_is_distinct_from_a_failed_query(self):
+        path = Path(self.tmp.name) / "published.json"
+        snapshot = {"family_id": None, "family_key": "synthetic-family", "lesson_id": ACTOR,
+                    "questions": []}
+        args = ("family-stems", "--family-key", "synthetic-family", "--lesson-id", ACTOR, "--out", str(path))
+        rc, _, err = self.run_main(*args, extra={"FAKE_PSQL_EXIT": "1"})
+        self.assertEqual(rc, 1, err)
+        self.assertFalse(path.exists())
+        payload = {"FAKE_PSQL_OUT": out_line(["snapshot"], [json.dumps(snapshot)])}
+        rc, _, err = self.run_main("family-stems", "--family-id", SID, "--out", str(path), extra=payload)
+        self.assertEqual(rc, 1, err)
+        self.assertFalse(path.exists())
+        rc, out, err = self.run_main(*args, extra=payload)
+        self.assertEqual(rc, 0, err)
+        self.assertIn("new family", out)
+        self.assertEqual(snapshot, json.loads(path.read_text()))
+
+    def test_family_stems_refuses_unscoped_key(self):
+        path = Path(self.tmp.name) / "published.json"
+        rc, _, err = self.run_main("family-stems", "--family-key", "synthetic-family", "--out", str(path))
+        self.assertEqual(rc, 2, err)
+        self.assertIn("--lesson-id UUID", err)
+        self.assertFalse(path.exists())
 
     # ---- q2 -----------------------------------------------------------------
     def test_q2_ok_t_exits_0(self):
@@ -323,6 +391,74 @@ class EndToEnd(unittest.TestCase):
         self.assertTrue(payload["ok"])
         self.assertEqual(payload["counts"]["questions"], 4)
         self.assertNotIn("ok", payload["counts"])
+        self.assertEqual(payload["counts"]["q2c"], {"signal_questions": 0, "signal_mismatches": 0})
+
+    def test_q2c_checks_expected_signals_and_fails_on_mismatch_or_missing_columns(self):
+        signal = {"question_id": ACTOR, "signal_source_url": "https://news.example.test/river",
+                  "signal_key": "river-tour"}
+        self.staged.write_text(json.dumps({"questions": [{"question_id": SID}, signal]}))
+        self.ids.write_text(json.dumps([SID, ACTOR]))
+        vals = [1, 4, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, "t"]
+        env = {"FAKE_PSQL_OUT": out_line(Q2_COLS, vals)}
+        block = sp.slice_proof(QUERIES.read_text(), "Q2c")
+        self.assertIn("q.source_batch_id = :'batch_id'::uuid", block)
+        for field in ("signal_source_url", "signal_key"):
+            self.assertIn(f"q.{field} IS DISTINCT FROM e.{field}", block)
+        for mismatches in (0, 1):
+            result = out_line(["signal_questions", "signal_mismatches", "ok"],
+                              [1, mismatches, "f" if mismatches else "t"])
+            rc, out, err = self.run_main("q2", SID, "--expected", "4",
+                                         extra={**env, "FAKE_PSQL_OUT_C": result}, expected_signals=[signal])
+            self.assertEqual(rc, mismatches, err)
+            self.assertIn("q2c: NOT ok" if mismatches else "q2c: ok", out)
+            self.assertNotIn(signal["signal_source_url"], self.argv_log.read_text())
+        rc, out, err = self.run_main("q2", SID, "--expected", "4",
+                                     extra={**env, "FAKE_Q2C_ERROR": "ERROR: column q.signal_key does not exist"},
+                                     expected_signals=[signal])
+        self.assertEqual(rc, 1)
+        self.assertNotIn("q2c: ok", out)
+        self.assertIn("column q.signal_key does not exist", err)
+
+    def test_q2c_ignores_signals_on_unselected_staged_drafts(self):
+        chosen = {"question_id": SID, "signal_source_url": "https://news.example.test/river",
+                  "signal_key": "river-plan"}
+        draft = {"question_id": ACTOR, "signal_source_url": "https://news.example.test/parks",
+                 "signal_key": "park-plan"}
+        self.staged.write_text(json.dumps({"questions": [chosen, draft]}))
+        self.ids.write_text(json.dumps([SID.upper()]))
+        vals = [1, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, "t"]
+        rc, out, err = self.run_main("q2", SID, "--expected", "1", extra={
+            "FAKE_PSQL_OUT": out_line(Q2_COLS, vals),
+            "FAKE_PSQL_OUT_C": out_line(["signal_questions", "signal_mismatches", "ok"], [1, 0, "t"]),
+        }, expected_signals=[chosen])
+        self.assertEqual(rc, 0, err)
+        self.assertIn("q2c: ok", out)
+
+    def test_q2c_refuses_empty_duplicate_or_unmatched_publish_ids(self):
+        for ids, message in (([], "unique question UUIDs"), ([SID, SID.upper()], "unique question UUIDs"),
+                             ([ACTOR], "--staged is missing question IDs")):
+            with self.subTest(ids=ids):
+                self.ids.write_text(json.dumps(ids))
+                rc, _, err = self.run_main("q2", SID, "--expected", "1")
+                self.assertEqual(rc, 2)
+                self.assertIn(message, err)
+
+    def test_q2c_streams_a_signal_payload_larger_than_the_exec_entry_limit(self):
+        url = "https://news.example.test/" + "a" * 1900 + "?q=';/\\data"
+        signals = [{"question_id": f"00000000-0000-4000-8000-{i:012x}",
+                    "signal_source_url": url, "signal_key": f"topic-{i}"}
+                   for i in range(100)]
+        self.assertGreater(len(json.dumps(signals)), 128 * 1024)
+        self.staged.write_text(json.dumps({"questions": signals}))
+        self.ids.write_text(json.dumps([signal["question_id"] for signal in signals]))
+        vals = [1, 100, 0, 0, 0, 0, 0, 0, 100, 0, 0, 0, 0, "t"]
+        rc, out, err = self.run_main("q2", SID, "--expected", "100", extra={
+            "FAKE_PSQL_OUT": out_line(Q2_COLS, vals),
+            "FAKE_PSQL_OUT_C": out_line(["signal_questions", "signal_mismatches", "ok"], [100, 0, "t"]),
+        }, expected_signals=signals)
+        self.assertEqual(rc, 0, err)
+        self.assertIn("q2c: ok", out)
+        self.assertNotIn(self.expected_signals_file.read_text(), self.argv_log.read_text())
 
     # ---- q3 -----------------------------------------------------------------
     def test_q3_ok_t_exits_0(self):

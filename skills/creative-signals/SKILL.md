@@ -20,6 +20,12 @@ Never paste card examples, exercises or live rows into a search.
 
 ## 1. Budget (lean runs)
 
+These per-question chain rules are for Quick runs. On the [scaled path](../generate/SKILL.md#scaled-run-families),
+filter fresh signals for every run context before the family plan critique. Capture the source URL and
+a stable lowercase topic key (2–80 characters; lowercase letters, digits and hyphens, starting with a
+letter or digit). S# labels are only local to a run. Do not reuse a family's topic key, even with a
+different source URL. The approved reasoning chain is shared, not the story.
+
 - About **6 web searches and 4 page reads** for a 10-question batch, one pass, no re-searching later rounds.
 - Collect **12–15 candidates**, keep **at least one per planned question** (a signal may feed two questions
   only if their task chains differ).
@@ -94,3 +100,34 @@ Then a line `searches: N · page reads: M · kept: K of C`.
 The plan critic reads `signals.md` with the plan ([`qgen-critic` §8](../../agents/qgen-critic.md)): every line
 cites a kept signal, the plan uses the fact honestly (§4), the signal is school-appropriate (§3.3) and in scope
 (§3.2). A missing, misused or unsafe signal is a REPLACE, like a copied chain.
+
+## 8. Description depth by grade
+
+Use the story to make the student identify the givens and their relationship, not to pad a bare calculation.
+Use equivalent depth in Sinhala and English; lay out one idea per paragraph.
+
+| Grade | English prose floor | What the student should read and model |
+|---|---:|---|
+| 6 | 21 | Two or three short sentences about a familiar activity, with concrete givens and one clear goal. |
+| 7 | 24 | A slightly fuller everyday situation: who needs the answer and one condition that matters. |
+| 8 | 27 | A recognisable setting with linked givens or a small data display to interpret. |
+| 9 | 30 | A developed situation with a clear purpose and linked conditions; the student selects relevant givens. |
+| 10 | 33 | At least two prose paragraphs; relate multiple facts or representations before deciding what to calculate. |
+| 11 | 36 | At least two prose paragraphs in an O/L Paper II-style setup: establish a purpose, explain how the givens or a constraint arise, then pose a task that requires modelling the situation. |
+
+`run-gates.py build --grade N` checks both languages; `--exam ol|al` uses the G11 rules.
+Hard questions add 8 to the [English floor](../../tools/description-depth.yaml).
+These numbers are minimums, not writing targets.
+Sinhala uses whitespace tokens and needs at least 60% of the adjusted floor and 50% of the English
+token count, rounded up. In each language at least 60% of its floor must be distinct words, and
+no single word may account for more than 20% of prose tokens. Maths, numerals, tables, list items,
+and inline code do not count. Write Sri Lankan prices as `Rs. 50`, not bare dollar-prefixed amounts;
+dollar signs delimit maths.
+
+For each language, the gate compares stems alone and stems with nested part text. It fails at ≥0.85
+ordered prose-token similarity or a shared run of at least eight tokens in the setup. Final task
+paragraphs, part text and standard instructions are not checked for shared runs. The family expander
+also checks the per-run raw contexts and part text after masking math and normalizing slots, then
+compares new stems with the family's stored stems in both languages. These checks
+catch reskins, not every paraphrase. A critic checks grade fit and genuine differences in setting,
+purpose and characters. An Easy question can have a short reasoning chain without being context-free.

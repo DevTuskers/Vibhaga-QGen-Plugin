@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """run-gates.py — the two mechanical chains of generate §2 as ONE command each (W9 item E).
 
-    run-gates.py build <run> --medium M [--vc-out DIR] [--card KEY=NN …] --grade N
+    run-gates.py build <run> --medium M [--vc-out DIR] [--card KEY=NN …] (--grade N | --exam ol|al)
                        [--rubric easy|medium|medium-hard]
     run-gates.py ship  <run> --sid SID --scope K=V,… [--session-check]
                        [--vc-session-out DIR] [--accept-signatures N] [--expected N]
@@ -16,6 +16,7 @@ forked or re-implemented and no gate is lowered:
           0a. check-si-terms.py content.yaml — blocking: every Sinhala maths term
              must match the corpus-cited dictionary terms/si-maths-terms.yaml
           0b. unit-notation.py content.yaml — blocking Sinhala unit-notation check
+          0c. stem_quality.py content.yaml --grade N — blocking scenario variety and depth
           1. vdd_templates.py build specs/figures.json → figures/ (skipped when the file is
              absent or [] — every figure is then hand-drawn)
           2. per figure id — ids from specs/figures.json ∪ the basenames of every file in
@@ -36,7 +37,7 @@ forked or re-implemented and no gate is lowered:
           4. visual-check --session --staged staged.json --claims-dir figures
              (only with --session-check) ·
              5. publish --dry-run --accept-signatures N · 6. publish --accept-signatures N ·
-             7. sql-proof.py q2 --expected (default: len(ids.json))
+             7. sql-proof.py q2 --staged staged.json --ids-file ids.json --expected (default: len(ids.json))
 
 Each chain STOPS at the first failing stage, prints that stage's exit code plus its last
 ~15 output lines, and propagates the exit code (so a NOT-ok Q3 inside publish exits 5
@@ -44,8 +45,7 @@ here too). On success build prints one line per figure (`Q1 audit ok · vdd-chec
 vc PASS 375×131`) then `gates: ok — N figures, M questions, contact sheet <path>`; ship
 quotes the key lines (validate summary, published k/n, read-back 1, t77, provenance, every
 q3: line, the q2 line) then `ship: ok`. Every run that reaches stage 1 writes
-<run>/gates.json — {stage: rc} (a die before stage 1 — missing inputs, `--card` sans
-`--grade` — exits 2 without one).
+<run>/gates.json — {stage: rc} (invalid or missing inputs exit 2).
 
 Exit: 0 ok · the first failing stage's code otherwise · 2 usage/missing input.
 """
@@ -207,8 +207,14 @@ def staged_fields(staged: dict) -> list[dict]:
 # ----------------------------------------------------------------------------- build
 def cmd_build(args, runner=run_cmd, log=print) -> int:
     run = Path(args.run)
-    if args.card and args.grade is None:
-        die("--card needs --grade N (cards resolve under maths/grade-NN/scope-cards/)")
+    exam = getattr(args, "exam", None)
+    grade_scope = args.grade in range(6, 12) and exam is None
+    exam_scope = args.grade is None and exam in ("ol", "al")
+    if not (grade_scope or exam_scope):
+        die("build needs either --grade N (6–11) or --exam ol|al for the stem depth gate")
+    if args.card and args.grade is None and not args.cards_dir:
+        die("build with --exam and --card needs --cards-dir")
+    depth_grade = args.grade if args.grade is not None else 11
     if not run.is_dir():
         die(f"no run dir {run}")
     specs_path = run / "specs" / "figures.json"
@@ -254,6 +260,14 @@ def cmd_build(args, runner=run_cmd, log=print) -> int:
         log(unit_out.rstrip())
     if rc:
         return fail(gates, run, "unit-notation", rc, unit_out)
+    rc, out = runner([sys.executable, str(TOOLS / "stem_quality.py"), str(content),
+                      "--grade", str(depth_grade)])
+    gates["stem-quality"] = rc
+    if rc:
+        shown = quote(out, r"FAIL|stem-quality:", log=log)
+        return fail(gates, run, "stem-quality", rc, out, shown)
+    if out.strip():
+        log(out.rstrip())
     hand_by_id = {fid: (fig, claims) for fid, fig, claims in hand}
     per_fig: dict[str, dict] = {f: {} for f in fig_ids}
 
@@ -366,7 +380,7 @@ def cmd_build(args, runner=run_cmd, log=print) -> int:
         argv = [sys.executable, str(TOOLS / "precritic-lint.py"), str(run)]
         for c in args.card:
             argv += ["--card", c]
-        if args.grade is not None:
+        if args.card and args.grade is not None:
             argv += ["--grade", str(args.grade)]
         if args.cards_dir:
             argv += ["--cards-dir", args.cards_dir]
@@ -524,9 +538,9 @@ def cmd_ship(args, runner=run_cmd, log=print) -> int:
 
     # 7. the Q2 proof
     rc, out = runner([sys.executable, str(SQLPROOF), "q2", sid,
-                      "--expected", str(expected)])
+                      "--expected", str(expected), "--staged", str(staged), "--ids-file", str(ids)])
     gates["q2"] = rc
-    shown = quote(out, r"^q2:", log=log)
+    shown = quote(out, r"^q2[bc]?:", log=log)
     if rc:
         return fail(gates, run, "q2", rc, out, shown)
 
@@ -545,7 +559,9 @@ def main(argv: list[str] | None = None) -> int:
     b.add_argument("--medium", required=True, choices=["sinhala", "english", "tamil"])
     b.add_argument("--vc-out", help="visual-check output dir (default: <run>/../vc)")
     b.add_argument("--card", action="append", default=[], help="KEY=NN for precritic-lint")
-    b.add_argument("--grade", type=int, help="required with --card")
+    scope = b.add_mutually_exclusive_group(required=True)
+    scope.add_argument("--grade", type=int, choices=range(6, 12), help="grade for stem depth and scope checks")
+    scope.add_argument("--exam", choices=("ol", "al"), help="exam pool; use G11 stem depth")
     b.add_argument("--cards-dir", help="passed through to precritic-lint")
     b.add_argument("--rubric", choices=["easy", "medium", "medium-hard", "by-band"], default=None,
                    help="override the rubric inferred from content.yaml difficulty")

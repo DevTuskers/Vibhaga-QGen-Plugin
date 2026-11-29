@@ -310,6 +310,20 @@ class PlaygroundTests(unittest.TestCase):
                 self.assertIn("/generate", out.getvalue())
 
     # ---------- 14. doc put's staged-doc guards ----------
+    def test_doc_put_forwards_family_signal_metadata(self):
+        fields = {"family_key": "routes", "signal_key": "river-cleanup",
+                  "signal_source_url": "https://news.example.test/river"}
+        self.staged_path.write_text(json.dumps({"questions": [question(ID1, 1, 0, **fields)]}))
+        fake = self.fake()
+        api = self.api(fake)
+        rc = tool.cmd_doc_put(api, SID, self.staged_path, self.ledger_path, False, False,
+                              log=self.logs.append)
+        self.assertEqual(rc, 0)
+        doc = api.get_doc(SID)
+        saved = next(q for q in doc["questions"] if q["question_id"] == ID1)
+        self.assertEqual({field: saved[field] for field in fields}, fields)
+        self.assertTrue(saved["ingestion_metadata"]["needs_human_review"])
+
     def test_doc_put_refusals(self):
         qs = questions3(); qs[0]["ingestion_metadata"] = {"needs_human_review": False}
         self.staged_path.write_text(json.dumps({"questions": qs}))

@@ -213,15 +213,22 @@ notes or a transcript, and do not access the DB/API in these modes.
 - **Mode: family plan.** Use the Plan mode inputs and report format plus the approved blueprint and
   reviewed live family index. Check the family fits its approved cell, compare the chain to the mapped
   live families and any unmapped rows, and use the same strict Copy check against the card. The fact
-  that the variants share that approved chain does not count against the plan. Verify the family
-  signal, but a clearly fictional “suppose” context is not a factual claim. The room test is uncovered
+  that the variants share that approved chain does not count against the plan. Verify the family signal
+  and each proposed run context against the fresh kept signals. REPLACE thin, repetitive or missing
+  contexts; require at least one per proposed variant with distinct topic keys;
+  compare settings, characters, and purposes, and check the [grade depth guide](../skills/creative-signals/SKILL.md#8-description-depth-by-grade).
+  A clearly fictional “suppose” context is not a factual claim. The room test is uncovered
   approved cells by band, not whether hooks have been used. Identify the closest chain and propose a
   concrete change of unknown, representation or student operation without quoting source text.
-- **Mode: family sample.** Use the family specs, ledgers, prepared content, scope card and visual
+- **Mode: family sample.** Use the family specs, run contexts, published snapshots, ledgers, signals, prepared content, scope card and visual
   evidence paths. Verify the sample IDs against the ledgers and independently derive each sampled
   answer from its stem, parts and diagram data before reading the answer or solver; then check the
   solver's general derivation and constraints (including edge cases). Check age, band, layout, both
-  languages, and surface duplicates, not chain identity inside one family. Do not claim to have seen
+  languages, and surface duplicates, not chain identity inside one family. Check each ledger's context
+  IDs and stable signal metadata against the run file and kept signals. Compare rendered scenarios
+  across variants and against the family's stored stems; reject reused topic keys. A repeated
+  situation with different numbers or names, or a thin description that fails grade depth in either
+  language, is MAJOR. Do not claim to have seen
   PNGs. A solver, scope or template error is a finding against the whole family. Give the sample IDs,
   per-family findings, and a SATISFIED or NOT SATISFIED verdict; unresolved required checks prevent
   SATISFIED. The report never changes the review flag or replaces all-row mechanical verification.

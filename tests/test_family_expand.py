@@ -12,6 +12,7 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "tools/family-expand.py"
 FIXTURE = ROOT / "tests/fixtures/scaled-family.yaml"
+CONTEXTS = ROOT / "tests/fixtures/scaled-run-contexts.yaml"
 
 
 class FamilyExpandTests(unittest.TestCase):
@@ -21,9 +22,38 @@ class FamilyExpandTests(unittest.TestCase):
         self.work = Path(temp.name)
         self.content, self.ledger = self.work / "content.yaml", self.work / "ledger.yaml"
 
-    def run_tool(self, spec=FIXTURE, count=8, extra=()):
+    def write_contexts(self, contexts):
+        path = self.work / "contexts.yaml"
+        path.write_text(yaml.safe_dump({"contexts": contexts}))
+        return path
+
+    def snapshot(self, spec=FIXTURE, *, family_id=None, questions=()):
+        family = yaml.safe_load(spec.read_text())
+        path = self.work / "published.json"
+        path.write_text(json.dumps({"family_id": family_id, "family_key": family["id"],
+                                    "lesson_id": next(iter(family["lessons"].values())),
+                                    "questions": list(questions)}))
+        return path
+
+    def write_signals(self, contexts):
+        path = self.work / "kept-signals.md"
+        sources = {}
+        for row in contexts or []:
+            url = row.get("signal_source_url")
+            sources[row["signal"]] = (url if isinstance(url, str) and url.startswith(("http://", "https://"))
+                                      and url.partition("://")[2] else "https://news.example.test/placeholder")
+        path.write_text("".join(f"| {signal} | example | synthetic fact | {url} | L01 | G6 | yes |\n"
+                                for signal, url in sources.items()))
+        return path
+
+    def run_tool(self, spec=FIXTURE, count=8, extra=(), contexts=CONTEXTS, published=None):
+        if published is None:
+            published = self.snapshot(spec)
+        if "--signals" not in extra:
+            extra = (*extra, "--signals", self.write_signals(yaml.safe_load(contexts.read_text())["contexts"]))
         return subprocess.run(
-            [sys.executable, SCRIPT, spec, "--count", str(count), "--seed", "123", "--out", self.content,
+            [sys.executable, SCRIPT, spec, "--contexts", contexts, "--published", published,
+             "--count", str(count), "--seed", "123", "--out", self.content,
              "--ledger", self.ledger, *extra], capture_output=True, text=True)
 
     def test_exact_reproducible_variants_and_build_staged(self):
@@ -36,8 +66,12 @@ class FamilyExpandTests(unittest.TestCase):
         data = yaml.safe_load(ledger)
         self.assertEqual(len(set(data["sample"])), 3)
         self.assertEqual(len({tuple(row["number_key"]) for row in data["variants"]}), 8)
+        self.assertEqual(len({row["context_id"] for row in data["variants"]}), 8)
+        signals = {c["id"]: c for c in yaml.safe_load(CONTEXTS.read_text())["contexts"]}
         for row in data["variants"]:
             self.assertEqual(row["family_id"], "block-span-synthetic")
+            for field in ("signal", "signal_source_url", "signal_key"):
+                self.assertEqual(row[field], signals[row["context_id"]][field])
             self.assertEqual(Fraction(row["answers"]["width"]), Fraction(row["params"]["span"], row["params"]["gaps"]))
         staged = self.work / "staged.json"
         subprocess_result = subprocess.run(
@@ -48,11 +82,174 @@ class FamilyExpandTests(unittest.TestCase):
         staged_ids = [q["question_id"] for q in staged_rows]
         self.assertEqual(staged_ids, [row["question_id"] for row in data["variants"]])
         self.assertEqual([q["family_key"] for q in staged_rows], [row["family_id"] for row in data["variants"]])
+        for staged_row, ledger_row in zip(staged_rows, data["variants"]):
+            for field in ("signal_source_url", "signal_key"):
+                self.assertEqual(staged_row[field], ledger_row[field])
         self.assertEqual({row["variant_cap"] for row in data["variants"]}, {30})
         answer_result = subprocess.run([sys.executable, ROOT / "tools/check-answers.py", self.content],
                                        capture_output=True, text=True)
         self.assertEqual(answer_result.returncode, 0, answer_result.stdout + answer_result.stderr)
         self.assertIn("8 checked · 0 false · 0 warn", answer_result.stdout)
+
+    def test_cli_requires_contexts_published_snapshot_and_signals(self):
+        args = [sys.executable, SCRIPT, FIXTURE, "--count", "1", "--seed", "123",
+                "--out", self.content, "--ledger", self.ledger]
+        required = {"--contexts": CONTEXTS, "--published": self.snapshot(),
+                    "--signals": self.write_signals(yaml.safe_load(CONTEXTS.read_text())["contexts"])}
+        for missing in required:
+            supplied = [arg for key, path in required.items() if key != missing for arg in (key, path)]
+            result = subprocess.run(args + supplied, capture_output=True, text=True)
+            self.assertEqual(result.returncode, 2, result.stderr)
+            self.assertIn(f"required: {missing}", result.stderr)
+        self.assertFalse(self.content.exists())
+
+    def test_family_spec_rejects_embedded_contexts(self):
+        spec = yaml.safe_load(FIXTURE.read_text())
+        spec["contexts"] = []
+        path = self.work / "old-spec.yaml"
+        path.write_text(yaml.safe_dump(spec))
+        result = self.run_tool(path, count=1)
+        self.assertEqual(result.returncode, 2, result.stderr)
+        self.assertIn("family spec may not contain contexts", result.stderr)
+
+    def test_run_signal_metadata_validation(self):
+        contexts = yaml.safe_load(CONTEXTS.read_text())["contexts"]
+        first, second = contexts[:2]
+        cases = [
+            ([{**first, "signal_key": None}], "signal_key must match"),
+            ([{**first, "signal_key": "a"}], "signal_key must match"),
+            ([{**first, "signal_key": "a" * 81}], "signal_key must match"),
+            ([{**first, "signal_key": "Mixed_key"}], "signal_key must match"),
+            ([{**first, "signal_source_url": None}], "HTTP(S) URL"),
+            ([{**first, "signal_source_url": "ftp://news.example.test"}], "HTTP(S) URL"),
+            ([{**first, "signal_source_url": "https://"}], "HTTP(S) URL"),
+            ([{**first, "signal_source_url": "https://news.example.test/" + "a" * 2048}], "HTTP(S) URL"),
+            ([first, {**second, "signal_key": first["signal_key"]}], "duplicate signal_key"),
+        ]
+        for entries, expected in cases:
+            with self.subTest(expected=expected):
+                result = self.run_tool(count=1, contexts=self.write_contexts(entries))
+                self.assertEqual(result.returncode, 2, result.stderr)
+                self.assertIn(expected, result.stderr)
+                self.assertFalse(self.content.exists())
+        result = self.run_tool(count=1, contexts=self.write_contexts([
+            {**first, "signal_source_url": "http://news.example.test", "signal_key": "a" * 80}]))
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_published_similarity_compares_both_languages(self):
+        contexts = yaml.safe_load(CONTEXTS.read_text())["contexts"][:1]
+        run = self.write_contexts(contexts)
+        family_id = "00000000-0000-4000-8000-000000000012"
+        question_id = "00000000-0000-4000-8000-000000000013"
+        result = self.run_tool(count=1, contexts=run, published=self.snapshot(family_id=family_id))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        [question] = yaml.safe_load(self.content.read_text())["questions"]
+        self.content.unlink()
+        self.ledger.unlink()
+        previous = {"question_id": question_id, "stem": None, "stem_si": None,
+                    "signal_source_url": None, "signal_key": None}
+        for field, language in (("stem", "English"), ("stem_si", "Sinhala")):
+            published = self.snapshot(family_id=family_id,
+                                      questions=[{**previous, field: question[field]}])
+            result = self.run_tool(count=1, contexts=run, published=published)
+            self.assertEqual(result.returncode, 2, result.stderr)
+            self.assertIn(f"existing question {question_id}: {language} scenario similarity", result.stderr)
+            self.assertFalse(self.content.exists())
+        published = self.snapshot(family_id=family_id, questions=[
+            {**previous, "stem": "A boat rocks at its mooring.", "stem_si": "ඔරුවක් රැල්ලට සෙලවෙයි."},
+            {**previous, "question_id": "00000000-0000-4000-8000-000000000014",
+             "stem": "A boat rocks at its mooring.", "stem_si": "ඔරුවක් රැල්ලට සෙලවෙයි."},
+        ])
+        result = self.run_tool(count=1, contexts=run, published=published)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_published_key_reuse_is_refused_even_with_a_different_url(self):
+        contexts = yaml.safe_load(CONTEXTS.read_text())["contexts"][:2]
+        other = contexts[1]
+        for url in (other["signal_source_url"], "https://news.example.test/other"):
+            published = self.snapshot(family_id="00000000-0000-4000-8000-000000000012", questions=[{
+                "question_id": "00000000-0000-4000-8000-000000000013", "stem": None, "stem_si": None,
+                "signal_source_url": url, "signal_key": other["signal_key"],
+            }])
+            result = self.run_tool(count=1, contexts=self.write_contexts(contexts), published=published)
+            self.assertEqual(result.returncode, 2, result.stderr)
+            self.assertIn(f"context {other['id']}: signal_key '{other['signal_key']}' already used", result.stderr)
+
+    def test_missing_malformed_or_wrong_scope_snapshot_is_refused(self):
+        path = self.work / "missing.json"
+        result = self.run_tool(count=1, published=path)
+        self.assertEqual(result.returncode, 2, result.stderr)
+        self.assertIn("missing.json", result.stderr)
+        path = self.snapshot()
+        snapshot = json.loads(path.read_text())
+        for replacement, error in (
+            ({"family_key": "wrong-family"}, "must match"),
+            ({"lesson_id": "00000000-0000-4000-8000-000000000012"}, "must match"),
+            ({"questions": [{}]}, "invalid published snapshot"),
+            ({"family_id": "00000000-0000-4000-8000-000000000012", "questions": [{}]},
+             "invalid question in published snapshot"),
+        ):
+            path.write_text(json.dumps({**snapshot, **replacement}))
+            result = self.run_tool(count=1, published=path)
+            self.assertEqual(result.returncode, 2, result.stderr)
+            self.assertIn(error, result.stderr)
+        self.assertFalse(self.content.exists())
+
+    def test_context_id_can_repeat_in_a_later_run_with_a_new_signal(self):
+        first, second = yaml.safe_load(CONTEXTS.read_text())["contexts"][:2]
+        result = self.run_tool(count=1, contexts=self.write_contexts([first]))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        prior = self.work / "prior.yaml"
+        self.ledger.rename(prior)
+        run = self.write_contexts([{**second, "id": first["id"]}])
+        result = self.run_tool(count=1, contexts=run, extra=("--prior-ledger", prior, "--first", "2"))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        [row] = yaml.safe_load(self.ledger.read_text())["variants"]
+        self.assertEqual(row["context_id"], first["id"])
+        self.assertEqual(row["signal_key"], second["signal_key"])
+
+    def test_pending_ledger_refuses_reused_signal_key_with_a_new_story_and_url(self):
+        first, second = yaml.safe_load(CONTEXTS.read_text())["contexts"][:2]
+        result = self.run_tool(count=1, contexts=self.write_contexts([first]))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        prior = self.work / "prior.yaml"
+        self.ledger.rename(prior)
+        self.content.unlink()
+        run = self.write_contexts([{**second, "signal_key": first["signal_key"]}])
+        result = self.run_tool(count=1, contexts=run, extra=("--prior-ledger", prior, "--first", "2"))
+        self.assertEqual(result.returncode, 2, result.stderr)
+        self.assertIn("already used", result.stderr)
+        self.assertFalse(self.content.exists())
+
+    def test_pending_ledger_refuses_similar_stems_in_either_language_with_a_new_signal(self):
+        first, second = yaml.safe_load(CONTEXTS.read_text())["contexts"][:2]
+        result = self.run_tool(count=1, contexts=self.write_contexts([first]))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        prior = self.work / "prior.yaml"
+        self.ledger.rename(prior)
+        self.content.unlink()
+        for field, language in (("stem", "English"), ("stem_si", "Sinhala")):
+            with self.subTest(language=language):
+                run = self.write_contexts([{**second, field: first[field], "slots": first["slots"]}])
+                result = self.run_tool(count=1, contexts=run, extra=("--prior-ledger", prior, "--first", "2"))
+                self.assertEqual(result.returncode, 2, result.stderr)
+                self.assertIn(f"{language} scenario similarity", result.stderr)
+                self.assertFalse(self.content.exists())
+
+    def test_reused_source_url_under_a_different_key_warns_but_does_not_refuse(self):
+        first, second = yaml.safe_load(CONTEXTS.read_text())["contexts"][:2]
+        result = self.run_tool(count=1, contexts=self.write_contexts([first]))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        prior = self.work / "prior.yaml"
+        self.ledger.rename(prior)
+        [previous] = yaml.safe_load(prior.read_text())["variants"]
+        snapshot = self.snapshot(family_id="00000000-0000-4000-8000-000000000012", questions=[previous])
+        run = self.write_contexts([{**second, "signal_source_url": first["signal_source_url"]}])
+        for published, extra in ((snapshot, ()), (None, ("--prior-ledger", prior))):
+            with self.subTest(published=published):
+                result = self.run_tool(count=1, contexts=run, published=published, extra=("--first", "2", *extra))
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertIn(f"WARN context {second['id']}: source URL already used", result.stderr)
 
     def test_mixed_families_keep_their_bands_when_merged(self):
         result = self.run_tool(count=1)
@@ -121,35 +318,100 @@ class FamilyExpandTests(unittest.TestCase):
 
     def test_figure_only_changes_count_as_distinct_surfaces(self):
         spec = yaml.safe_load(FIXTURE.read_text())
+        contexts = yaml.safe_load(CONTEXTS.read_text())["contexts"]
         spec["params"] = {"wide": {"choices": [3, 4]}}
         spec["constraints"] = []
         spec["solver"] = {"corners": "4"}
         spec["question"].update(
-            stem="How many corners does the rectangle have?",
-            stem_si="සෘජුකෝණාස්‍රයට කොන් කීයක් තිබේ ද?",
             approach="Count the corners.", approach_si="කොන් ගණන් කරන්න.",
             final="${corners}$", final_si="${corners}$", check="2 + 2 == {corners}",
         )
+        for context in contexts:
+            for field in ("stem", "stem_si"):
+                context[field] = context[field].replace("${span}$", "$12$").replace("${gaps}$", "$3$")
+        contexts[0].update(stem="How many corners does the rectangle have?",
+                                   stem_si="සෘජුකෝණාස්‍රයට කොන් කීයක් තිබේ ද?")
         spec["figure"] = {"template": "rectangle_points", "aspect": ["{wide}", 2]}
         path, figures = self.work / "family.yaml", self.work / "figures.json"
         path.write_text(yaml.safe_dump(spec))
-        result = self.run_tool(path, count=2, extra=("--figures-out", figures))
-        self.assertEqual(result.returncode, 0, result.stderr)
-        rows = yaml.safe_load(self.ledger.read_text())["variants"]
-        self.assertEqual(len({row["surface_sha256"] for row in rows}), 2)
-
-        spec["figure"]["aspect"] = [3, 2]
-        path.write_text(yaml.safe_dump(spec))
-        result = self.run_tool(path, count=2, extra=("--figures-out", figures))
-        self.assertEqual(result.returncode, 2, result.stderr)
-        self.assertIn("only 1 distinct friendly variants", result.stderr)
-
-    def test_history_excludes_previous_number_tuples_and_enforces_cap(self):
-        result = self.run_tool(count=4)
+        result = self.run_tool(path, count=1, extra=("--figures-out", figures), contexts=self.write_contexts(contexts))
         self.assertEqual(result.returncode, 0, result.stderr)
         prior = self.work / "prior.yaml"
         self.ledger.rename(prior)
-        result = self.run_tool(count=4, extra=("--prior-ledger", prior, "--first", "5"))
+        [previous] = yaml.safe_load(prior.read_text())["variants"]
+        spec["id"] = "other-synthetic-family"
+        path.write_text(yaml.safe_dump(spec))
+        extra = ("--figures-out", figures, "--prior-ledger", prior)
+        result = self.run_tool(path, count=1, extra=extra, contexts=self.write_contexts(contexts))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        rows = [previous, *yaml.safe_load(self.ledger.read_text())["variants"]]
+        self.assertEqual(len({row["surface_sha256"] for row in rows}), 2)
+
+        spec["figure"]["aspect"] = [previous["params"]["wide"], 2]
+        path.write_text(yaml.safe_dump(spec))
+        result = self.run_tool(path, count=1, extra=extra,
+                               contexts=self.write_contexts([next(c for c in contexts
+                                                                  if c["id"] == previous["context_id"])]))
+        self.assertEqual(result.returncode, 2, result.stderr)
+        self.assertIn("only 0 distinct friendly variants", result.stderr)
+
+    def test_prior_surface_collision_retries_another_context_with_the_same_draw(self):
+        spec = yaml.safe_load(FIXTURE.read_text())
+        spec["params"] = {"span": {"choices": [12]}, "gaps": {"choices": [3]}}
+        path = self.work / "family.yaml"
+        path.write_text(yaml.safe_dump(spec))
+        result = self.run_tool(path, count=1)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        [previous] = yaml.safe_load(self.ledger.read_text())["variants"]
+        prior = self.work / "prior.yaml"
+        self.ledger.rename(prior)
+        spec["id"] = "other-synthetic-family"
+        path.write_text(yaml.safe_dump(spec))
+        result = self.run_tool(path, count=1, extra=("--prior-ledger", prior, "--first", "2"))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        [row] = yaml.safe_load(self.ledger.read_text())["variants"]
+        self.assertEqual(row["params"], previous["params"])
+        self.assertNotEqual(row["context_id"], previous["context_id"])
+        self.assertNotEqual(row["surface_sha256"], previous["surface_sha256"])
+
+    def test_raw_skeleton_keeps_story_between_formulas_starting_with_slots(self):
+        spec = yaml.safe_load(FIXTURE.read_text())
+        contexts = yaml.safe_load(CONTEXTS.read_text())["contexts"]
+        for context, story in zip(contexts, (
+            "bakery workers shape pastry before sunrise",
+            "harbour staff mark moorings before sailing",
+        )):
+            context["stem"] = "Length ${span} + 0$ " + story + " ${gaps} + 0$ equal groups."
+        path = self.work / "formulas.yaml"
+        path.write_text(yaml.safe_dump(spec))
+        result = self.run_tool(path, count=1, contexts=self.write_contexts(contexts))
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_math_groups_do_not_extend_a_seven_word_setup_run(self):
+        spec = yaml.safe_load(FIXTURE.read_text())
+        contexts = yaml.safe_load(CONTEXTS.read_text())["contexts"]
+        first, second = contexts[:2]
+        first["stem"] = (
+            r"Bakery workers knead fresh dough before sunrise beside the tubs that hold $3\,\mathrm{L}$ of water. "
+            "Divide ${span}$ trays into ${gaps}$ racks."
+        )
+        second["stem"] = (
+            r"Harbour staff unload a cargo ship at dusk beside the tubs that hold $9\,\mathrm{L}$ of water. "
+            "Mark ${span}$ flags across ${gaps}$ boats."
+        )
+        path = self.work / "math-groups.yaml"
+        path.write_text(yaml.safe_dump(spec))
+        result = self.run_tool(path, count=9, contexts=self.write_contexts(contexts))
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_history_excludes_previous_number_tuples_and_enforces_cap(self):
+        contexts = yaml.safe_load(CONTEXTS.read_text())["contexts"]
+        result = self.run_tool(count=4, contexts=self.write_contexts(contexts[:4]))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        prior = self.work / "prior.yaml"
+        self.ledger.rename(prior)
+        result = self.run_tool(count=4, contexts=self.write_contexts(contexts[4:8]),
+                               extra=("--prior-ledger", prior, "--first", "5"))
         self.assertEqual(result.returncode, 0, result.stderr)
         keys = [{tuple(row["number_key"]) for row in yaml.safe_load(path.read_text())["variants"]}
                 for path in (prior, self.ledger)]
@@ -157,6 +419,251 @@ class FamilyExpandTests(unittest.TestCase):
         result = self.run_tool(count=27, extra=("--prior-ledger", prior))
         self.assertEqual(result.returncode, 2)
         self.assertIn("exceed limit 30", result.stderr)
+
+    def test_context_validation_and_reskins_block_expansion(self):
+        spec = yaml.safe_load(FIXTURE.read_text())
+        contexts = yaml.safe_load(CONTEXTS.read_text())["contexts"]
+        path = self.work / "family.yaml"
+        for case, bank, count, error in (
+            ("missing", None, 1, "contexts must be a nonempty list"),
+            ("empty", [], 1, "contexts must be a nonempty list"),
+            ("count", contexts, 10, "only 9 distinct contexts"),
+            ("duplicate id", [contexts[0]] * 2, 1, "unique lowercase keys"),
+            ("reskin", contexts + [{**contexts[0], "id": "lookalike", "signal": "S10",
+                                    "signal_key": "lookalike", "slots": {"name": "Nila", "name_si": "නිලා"}}],
+             1, "raw context bank"),
+            ("duplicate name", contexts[:-1] + [{**contexts[-1], "slots": {"name": " SAMAN "}}],
+             1, "name slot values must be nonempty and unique"),
+        ):
+            with self.subTest(case=case):
+                path.write_text(yaml.safe_dump(spec))
+                result = self.run_tool(path, count=count, contexts=self.write_contexts(bank))
+                self.assertEqual(result.returncode, 2, result.stderr)
+                self.assertIn(error, result.stderr)
+                self.assertFalse(self.content.exists())
+
+    def test_raw_bank_normalises_different_slot_keys_in_both_languages(self):
+        spec = yaml.safe_load(FIXTURE.read_text())
+        contexts = yaml.safe_load(CONTEXTS.read_text())["contexts"]
+        original = contexts[0]
+        lookalike = {**original, "id": "lookalike", "signal_key": "lookalike", "slots": {"person": "Nila", "person_si": "නිලා"}}
+        for field in ("stem", "stem_si"):
+            lookalike[field] = original[field].replace("ctx.name", "ctx.person")
+            lookalike[field] = lookalike[field].replace("{span}", "{swap}").replace("{gaps}", "{span}").replace("{swap}", "{gaps}")
+        contexts.append(lookalike)
+        path = self.work / "raw.yaml"
+        path.write_text(yaml.safe_dump(spec))
+        result = self.run_tool(path, count=1, contexts=self.write_contexts(contexts))
+        self.assertEqual(result.returncode, 2, result.stderr)
+        self.assertIn("raw context bank", result.stderr)
+        self.assertIn("English scenario similarity 1.000", result.stderr)
+        self.assertIn("Sinhala scenario similarity 1.000", result.stderr)
+
+    def test_every_context_covers_solver_givens_in_both_languages(self):
+        spec = yaml.safe_load(FIXTURE.read_text())
+        contexts = yaml.safe_load(CONTEXTS.read_text())["contexts"]
+        canoe, cloth = contexts[2:4]
+        canoe["stem"] = canoe["stem"].replace("${span}$ units long", "quite long")
+        cloth["stem_si"] = cloth["stem_si"].replace("${gaps}$", "කිහිපයක")
+        path = self.work / "givens.yaml"
+        path.write_text(yaml.safe_dump(spec))
+        result = self.run_tool(path, count=1, contexts=self.write_contexts(contexts))
+        self.assertEqual(result.returncode, 2, result.stderr)
+        self.assertIn("context canoe-dock: English givens missing span", result.stderr)
+        self.assertIn("context weaving: Sinhala givens missing gaps", result.stderr)
+        self.assertFalse(self.content.exists())
+
+        question = spec["question"]
+        answer = {key: question.pop(key) for key in
+                  ("approach", "approach_si", "final", "final_si", "check", "level")}
+        question["parts"] = [{"label": "a", "text": "Find the width.", "text_si": "පළල සොයන්න.", **answer}]
+        canoe["parts"] = {"a": {"text": "The pier measures ${span}$ units.", "text_si": "පළල සොයන්න."}}
+        cloth["parts"] = {"a": {"text": "Find the width.", "text_si": "ඉරි ගණන ${gaps}$ කි."}}
+        path.write_text(yaml.safe_dump(spec))
+        result = self.run_tool(path, count=9, contexts=self.write_contexts(contexts))
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_long_shared_parts_need_overrides_and_raw_check_includes_them(self):
+        spec = yaml.safe_load(FIXTURE.read_text())
+        contexts = yaml.safe_load(CONTEXTS.read_text())["contexts"]
+        question = spec["question"]
+        answer = {key: question.pop(key) for key in
+                  ("approach", "approach_si", "final", "final_si", "check", "level")}
+        task = "Describe how the length of one piece can be found using your calculations."
+        question["parts"] = [{"label": "a", "text": task, "text_si": "පළල සොයන්න.", **answer}]
+        path = self.work / "parts.yaml"
+        path.write_text(yaml.safe_dump(spec))
+        result = self.run_tool(path, count=1, contexts=self.write_contexts(contexts))
+        self.assertEqual(result.returncode, 2, result.stderr)
+        self.assertIn("context seedbeds: shared a.text is longer than a short task phrase", result.stderr)
+
+        question["parts"][0]["text"] = "Find the width."
+        for context, stem in zip(contexts[:2], (
+            "Split ${span}$ seeds among ${gaps}$ trays.", "Share ${span}$ flags between ${gaps}$ doors.",
+        )):
+            context["stem"] = stem
+            context["parts"] = {"a": {"text": " ".join([task] * 3), "text_si": "පළල සොයන්න."}}
+        path.write_text(yaml.safe_dump(spec))
+        result = self.run_tool(path, count=1, contexts=self.write_contexts(contexts))
+        self.assertEqual(result.returncode, 2, result.stderr)
+        self.assertIn("raw context bank: FAIL context seedbeds / context puppet-stage:", result.stderr)
+
+    def test_repeated_hardcoded_name_is_refused(self):
+        spec = yaml.safe_load(FIXTURE.read_text())
+        contexts = yaml.safe_load(CONTEXTS.read_text())["contexts"]
+        for context in contexts[:2]:
+            context["stem"] = "Nila helps here. " + context["stem"].replace("{ctx.name}", "Nila")
+        path = self.work / "names.yaml"
+        path.write_text(yaml.safe_dump(spec))
+        result = self.run_tool(path, count=1, contexts=self.write_contexts(contexts))
+        self.assertEqual(result.returncode, 2, result.stderr)
+        self.assertIn("possible repeated name 'nila' also used by seedbeds", result.stderr)
+
+    def test_repeated_non_actor_capitals_warn_without_refusing_the_bank(self):
+        spec = yaml.safe_load(FIXTURE.read_text())
+        contexts = yaml.safe_load(CONTEXTS.read_text())["contexts"]
+        first, second = contexts[:2]
+        first["stem"] = first["stem"].replace("behind the school", "behind a Grade 6 classroom on Monday")
+        second["stem"] = second["stem"].replace("of the stage", "of the stage for a Grade 7 play on Monday")
+        path = self.work / "capitals.yaml"
+        path.write_text(yaml.safe_dump(spec))
+        result = self.run_tool(path, count=1, contexts=self.write_contexts(contexts))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        for token in ("grade", "monday"):
+            self.assertIn(f"WARN context seedbeds / context puppet-stage: repeated capitalised token {token!r}",
+                          result.stderr)
+
+    def test_signal_table_checks_all_contexts(self):
+        path = self.work / "signals.md"
+        contexts = yaml.safe_load(CONTEXTS.read_text())["contexts"]
+        rows = [f"| {row['signal']} | example | synthetic fact | {row['signal_source_url']} · 2026-01-01 | L01 | G6 | yes |\n"
+                for row in contexts]
+        path.write_text("".join(rows[:-1]))
+        result = self.run_tool(count=1, extra=("--signals", path))
+        self.assertEqual(result.returncode, 2, result.stderr)
+        self.assertIn("context canal: signal S9 is not in the kept signal table", result.stderr)
+        path.write_text("".join(rows))
+        result = self.run_tool(count=1, extra=("--signals", path))
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_signal_table_refuses_mismatched_source_url(self):
+        path = self.work / "signals.md"
+        first = yaml.safe_load(CONTEXTS.read_text())["contexts"][0]
+        first["signal_source_url"] += "·update"
+        run = self.write_contexts([first])
+        url = first["signal_source_url"]
+
+        def expand_with_source(source):
+            path.write_text(f"| S1 | environment | synthetic fact | {source} · 2026-01-01 | L01 | G6 | yes |\n")
+            return self.run_tool(count=1, contexts=run, extra=("--signals", path))
+
+        result = expand_with_source("https://news.example.test/different")
+        self.assertEqual(result.returncode, 2, result.stderr)
+        self.assertIn("signal_source_url does not match the source URL for S1", result.stderr)
+        self.assertFalse(self.content.exists())
+
+        result = expand_with_source("no URL")
+        self.assertEqual(result.returncode, 2, result.stderr)
+        self.assertIn("S1: expected a source URL", result.stderr)
+
+        for source in (url, f"<{url}>", f"[source]({url})"):
+            with self.subTest(source=source):
+                result = expand_with_source(source)
+                self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_shared_capitalised_tokens_are_blocked_but_slots_and_overrides_are_allowed(self):
+        spec = yaml.safe_load(FIXTURE.read_text())
+        contexts = yaml.safe_load(CONTEXTS.read_text())["contexts"]
+        question = spec["question"]
+        answer = {key: question.pop(key) for key in
+                  ("approach", "approach_si", "final", "final_si", "check", "level")}
+        question["parts"] = [{"label": "a", "text": "Help Nila find the width.",
+                              "text_si": "පළල සොයන්න.", **answer}]
+        path = self.work / "shared.yaml"
+        for field in ("text", "approach", "final"):
+            with self.subTest(field=field):
+                part = question["parts"][0]
+                if field != "text":
+                    part["text"] = "Find the width."
+                    part[field] = "Help Nila find the width. " + answer[field]
+                path.write_text(yaml.safe_dump(spec))
+                result = self.run_tool(path, count=1, contexts=self.write_contexts(contexts))
+                self.assertEqual(result.returncode, 2, result.stderr)
+                self.assertIn(f"shared a.{field}: capitalised token 'Nila'", result.stderr)
+                if field != "text":
+                    part[field] = answer[field]
+        question["parts"][0]["text"] = "Help Nila find the width."
+        for context in contexts:
+            context["parts"] = {"a": {"text": "Help Nila find the width.", "text_si": "පළල සොයන්න."}}
+        path.write_text(yaml.safe_dump(spec))
+        result = self.run_tool(path, count=1, contexts=self.write_contexts(contexts))
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_shared_prose_accepts_standard_capitals_and_sentence_boundaries(self):
+        spec = yaml.safe_load(FIXTURE.read_text())
+        spec["question"]["approach"] = (
+            "Step one: Use a Venn diagram or the LCM first.\n"
+            "Then compare Rs. ${width}$ with the total.\n\n"
+            "Apply Pythagoras if needed.\n\n${span} \\div {gaps} = {width}$"
+        )
+        path = self.work / "capitals.yaml"
+        path.write_text(yaml.safe_dump(spec))
+        result = self.run_tool(path, count=1)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_context_slots_in_working_and_nested_part_overrides(self):
+        spec = yaml.safe_load(FIXTURE.read_text())
+        contexts = yaml.safe_load(CONTEXTS.read_text())["contexts"]
+        question = spec["question"]
+        answer = {key: question.pop(key) for key in
+                  ("approach", "approach_si", "final", "final_si", "check", "level")}
+        answer["approach"] = "{ctx.name} divides the span.\n\n${span} \\div {gaps} = {width}$"
+        answer["final_si"] = "{ctx.name_si} සලකුණු කළ එක් පරතරයක් ඒකක ${width}$ කි."
+        question["parts"] = [{"label": "a", "text": "Use the cord.", "text_si": "නූල භාවිත කරන්න.",
+                              "parts": [{"label": "i", "text": "Find the width.",
+                                         "text_si": "පළල සොයන්න.", **answer}]}]
+        contexts[0]["parts"] = {
+            "a.i": {"text": "Find the width marked by {ctx.name}.",
+                    "text_si": "{ctx.name_si} සලකුණු කළ පළල සොයන්න."}}
+        path = self.work / "family.yaml"
+        contexts = contexts[:1]
+        path.write_text(yaml.safe_dump(spec))
+        result = self.run_tool(path, count=1, contexts=self.write_contexts(contexts))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        [item] = yaml.safe_load(self.content.read_text())["questions"]
+        part = item["parts"][0]["parts"][0]
+        self.assertEqual(part["text"], "Find the width marked by Saman.")
+        self.assertTrue(part["approach"].startswith("Saman divides"))
+        self.assertIn("සමන්", part["final_si"])
+        self.assertNotIn("{ctx.", part["final_si"])
+
+        contexts[0]["parts"]["a.ii"] = contexts[0]["parts"]["a.i"]
+        path.write_text(yaml.safe_dump(spec))
+        result = self.run_tool(path, count=1, contexts=self.write_contexts(contexts))
+        self.assertEqual(result.returncode, 2, result.stderr)
+        self.assertIn("unknown part labels a.ii", result.stderr)
+
+    def test_optional_grade_checks_bilingual_depth_before_any_output(self):
+        spec = yaml.safe_load(FIXTURE.read_text())
+        contexts = yaml.safe_load(CONTEXTS.read_text())["contexts"]
+        contexts[0]["stem_si"] = "${span}$ සහ ${gaps}$ දී ඇත. හිඩැස මනින්න."
+        thin_path = self.work / "thin.yaml"
+        thin_path.write_text(yaml.safe_dump(spec))
+        result = self.run_tool(thin_path, count=9, extra=("--grade", "11"), contexts=self.write_contexts(contexts))
+        self.assertEqual(result.returncode, 2, result.stderr)
+        self.assertIn("G11 English stem", result.stderr)
+        self.assertIn("Sinhala stem", result.stderr)
+        self.assertIn("FAIL Q9", result.stderr)
+        self.assertFalse(self.content.exists())
+        self.assertFalse(self.ledger.exists())
+
+        spec = yaml.safe_load(FIXTURE.read_text())
+        spec.pop("difficulty")
+        path = self.work / "band.yaml"
+        path.write_text(yaml.safe_dump(spec))
+        result = self.run_tool(path, count=1, extra=("--grade", "6", "--band", "easy"))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(yaml.safe_load(self.content.read_text())["difficulty"], "easy")
 
     def test_exact_fraction_check_passes_expansion_and_answer_gate(self):
         spec = yaml.safe_load(FIXTURE.read_text())
