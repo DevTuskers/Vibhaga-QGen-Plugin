@@ -192,6 +192,22 @@ class FamilyExpandTests(unittest.TestCase):
         result = self.run_tool(path, count=1)
         self.assertEqual(result.returncode, 0, result.stderr)
 
+    def test_math_groups_do_not_extend_a_seven_word_setup_run(self):
+        spec = yaml.safe_load(FIXTURE.read_text())
+        first, second = spec["contexts"][:2]
+        first["stem"] = (
+            r"Bakery workers knead fresh dough before sunrise beside the tubs that hold $3\,\mathrm{L}$ of water. "
+            "Divide ${span}$ trays into ${gaps}$ racks."
+        )
+        second["stem"] = (
+            r"Harbour staff unload a cargo ship at dusk beside the tubs that hold $9\,\mathrm{L}$ of water. "
+            "Mark ${span}$ flags across ${gaps}$ boats."
+        )
+        path = self.work / "math-groups.yaml"
+        path.write_text(yaml.safe_dump(spec))
+        result = self.run_tool(path, count=9)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_history_excludes_previous_number_tuples_and_enforces_cap(self):
         result = self.run_tool(count=4)
         self.assertEqual(result.returncode, 0, result.stderr)

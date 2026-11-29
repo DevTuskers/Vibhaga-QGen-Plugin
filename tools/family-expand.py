@@ -35,7 +35,7 @@ from pathlib import Path
 
 import yaml
 
-from stem_quality import (BANDS, GRADES, MATH, MIN_COMMON_RUN, capitalized_tokens, depth_findings,
+from stem_quality import (BANDS, GRADES, MIN_COMMON_RUN, capitalized_tokens, depth_findings, mask_math,
                           prose_paragraphs, scenario_capitals, scenario_findings, stems)
 
 TOOLS = Path(__file__).resolve().parent
@@ -47,7 +47,6 @@ bs = bp.ca._bs()
 MAX_SPACE = 100_000
 IDENTIFIER = re.compile(r"\b[A-Za-z_][A-Za-z0-9_]*\b")
 FAMILY_SLOT_RE = re.compile(r"\{((?:ctx\.)?[A-Za-z][A-Za-z0-9_]*)\}")
-SKELETON_TOKEN_RE = re.compile(MATH.pattern + "|" + FAMILY_SLOT_RE.pattern, MATH.flags)
 SIGNAL_ROW = re.compile(r"^\s*\|\s*(S[1-9][0-9]*)\s*\|", re.M)
 
 
@@ -213,15 +212,8 @@ def required_givens(params, solver, question):
     return params.keys() & used
 
 
-def skeleton_token(match):
-    token = match[0]
-    if FAMILY_SLOT_RE.search(token):
-        return " slot " + "\n" * token.count("\n")
-    return token
-
-
 def skeleton(node):
-    result = {key: SKELETON_TOKEN_RE.sub(skeleton_token, node[key])
+    result = {key: FAMILY_SLOT_RE.sub(" slot ", mask_math(node[key]))
               for key in ("stem", "stem_si", "text", "text_si") if key in node}
     result["parts"] = [skeleton(part) for part in node.get("parts", [])]
     return result
