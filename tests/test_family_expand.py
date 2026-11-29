@@ -154,9 +154,31 @@ class FamilyExpandTests(unittest.TestCase):
 
         spec["figure"]["aspect"] = [previous["params"]["wide"], 2]
         path.write_text(yaml.safe_dump(spec))
+        reserved = [{**previous, "context_id": context["id"], "family_id": spec["id"], "number_key": [0]}
+                    for context in spec["contexts"] if context["id"] != previous["context_id"]]
+        prior.write_text(yaml.safe_dump({"variants": [previous, *reserved]}))
         result = self.run_tool(path, count=1, extra=extra)
         self.assertEqual(result.returncode, 2, result.stderr)
         self.assertIn("only 0 distinct friendly variants", result.stderr)
+
+    def test_prior_surface_collision_retries_another_context_with_the_same_draw(self):
+        spec = yaml.safe_load(FIXTURE.read_text())
+        spec["params"] = {"span": {"choices": [12]}, "gaps": {"choices": [3]}}
+        path = self.work / "family.yaml"
+        path.write_text(yaml.safe_dump(spec))
+        result = self.run_tool(path, count=1)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        [previous] = yaml.safe_load(self.ledger.read_text())["variants"]
+        prior = self.work / "prior.yaml"
+        self.ledger.rename(prior)
+        spec["id"] = "other-synthetic-family"
+        path.write_text(yaml.safe_dump(spec))
+        result = self.run_tool(path, count=1, extra=("--prior-ledger", prior, "--first", "2"))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        [row] = yaml.safe_load(self.ledger.read_text())["variants"]
+        self.assertEqual(row["params"], previous["params"])
+        self.assertNotEqual(row["context_id"], previous["context_id"])
+        self.assertNotEqual(row["surface_sha256"], previous["surface_sha256"])
 
     def test_raw_skeleton_keeps_story_between_formulas_starting_with_slots(self):
         spec = yaml.safe_load(FIXTURE.read_text())

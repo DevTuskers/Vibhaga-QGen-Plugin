@@ -403,12 +403,14 @@ def expand(spec, count, seed, first, history=(), *, grade=None, band=None, kept_
         answers = {name: env[name] for name in solver}
         if any(x.denominator > max_den or abs(x) > max_abs for x in answers.values()):
             continue
-        context_id = context_ids[len(questions)]
-        signal, slots, template = bank[context_id]
-        item = render(template, env, context=slots)
         fig = render(figure, env, typed=True) if figure is not None else None
-        surface = surface_key(item, fig)
-        if surface in seen_surface:
+        for i, context_id in enumerate(context_ids):
+            signal, slots, template = bank[context_id]
+            item = render(template, env, context=slots)
+            surface = surface_key(item, fig)
+            if surface not in seen_surface:
+                break
+        else:
             continue
         n = first + len(questions)
         for label, leaf in bp.question_leaves(item):
@@ -427,6 +429,7 @@ def expand(spec, count, seed, first, history=(), *, grade=None, band=None, kept_
                        "params": params, "number_key": list(number_key), "surface_sha256": surface,
                        "answers": {name: str(value) for name, value in answers.items()}})
         questions.append({"n": n, "difficulty": difficulty, "family_key": ledger[-1]["family_id"], **item})
+        context_ids.pop(i)
         seen_numbers.add(number_key)
         seen_surface.add(surface)
         if len(questions) == count:
