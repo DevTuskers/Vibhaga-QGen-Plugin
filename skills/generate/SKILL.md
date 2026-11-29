@@ -109,7 +109,8 @@ per-row build, visual, validation, flagged publish and SQL proof gates remain in
    answer templates. Keep scenario entries out of the [family spec](../../tests/fixtures/scaled-family.yaml).
    Gather fresh creative signals for this run and write a [per-run contexts file](../../tests/fixtures/scaled-run-contexts.yaml)
    with a top-level `contexts` list: one entry per variant, each with a run-local `id`, kept `signal` (S#),
-   stable lowercase `signal_key`, HTTP(S) `signal_source_url`, and complete `stem`/`stem_si`. Use the
+   stable lowercase `signal_key`, HTTP(S) `signal_source_url` matching that S# row in `signals.md`,
+   and complete `stem`/`stem_si`. Use the
    same topic key for the same signal even when a different URL covers it; keys must be distinct within
    the file. Both languages must include every parameter used by the solver or check in
    the stem or part text. Override `text`/`text_si` in `parts` by label (`a`, `a.i`) for anything

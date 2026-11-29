@@ -48,7 +48,7 @@ bs = bp.ca._bs()
 MAX_SPACE = 100_000
 IDENTIFIER = re.compile(r"\b[A-Za-z_][A-Za-z0-9_]*\b")
 FAMILY_SLOT_RE = re.compile(r"\{((?:ctx\.)?[A-Za-z][A-Za-z0-9_]*)\}")
-SIGNAL_ROW = re.compile(r"^\s*\|\s*(S[1-9][0-9]*)\s*\|", re.M)
+SIGNAL_ROW = re.compile(r"^\s*\|\s*(S[1-9][0-9]*)\s*\|")
 
 
 def positive_int(value, name):
@@ -224,6 +224,26 @@ def normalize_name(name):
     return " ".join(unicodedata.normalize("NFKC", name).casefold().split())
 
 
+def read_signal_sources(table):
+    sources = {}
+    for line in table.splitlines():
+        if not (match := SIGNAL_ROW.match(line)):
+            continue
+        signal = match[1]
+        if signal in sources:
+            raise ValueError(f"duplicate signal {signal} in the kept signal table")
+        columns = re.split(r"(?<!\\)\|", line)
+        source = re.split(r"\s+·\s+", columns[4], maxsplit=1)[0].strip() if len(columns) > 4 else ""
+        if link := re.fullmatch(r"\[[^\]]*\]\((.*)\)", source):
+            source = link[1].strip()
+        if source.startswith("<") and source.endswith(">"):
+            source = source[1:-1]
+        if not re.fullmatch(r"https?://\S+", source, re.I):
+            raise ValueError(f"{signal}: expected a source URL in the kept signal table")
+        sources[signal] = source
+    return sources
+
+
 def context_bank(raw, question, givens, kept_signals=None):
     if not isinstance(raw, list) or not raw:
         raise ValueError("contexts must be a nonempty list")
@@ -248,6 +268,8 @@ def context_bank(raw, question, givens, kept_signals=None):
             provenance = signal_metadata(context)
         except ValueError as exc:
             raise ValueError(f"context {key}: {exc}") from exc
+        if kept_signals is not None and provenance["signal_source_url"] != kept_signals[signal]:
+            raise ValueError(f"context {key}: signal_source_url does not match the source URL for {signal}")
         topic = provenance["signal_key"]
         if topic in used_signals:
             raise ValueError(f"context {key}: duplicate signal_key {topic!r}")
@@ -512,7 +534,7 @@ def main():
         published = json.loads(args.published.read_text(encoding="utf-8"))
         history = [row for path in args.prior_ledger
                    for row in yaml.safe_load(path.read_text(encoding="utf-8"))["variants"]]
-        kept_signals = (set(SIGNAL_ROW.findall(args.signals.read_text(encoding="utf-8")))
+        kept_signals = (read_signal_sources(args.signals.read_text(encoding="utf-8"))
                         if args.signals is not None else None)
         content, ledger, figures = expand(spec, args.count, args.seed, args.first, history,
                                           contexts=run["contexts"], published=published, grade=args.grade,

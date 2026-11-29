@@ -505,13 +505,41 @@ class FamilyExpandTests(unittest.TestCase):
 
     def test_optional_signal_table_checks_all_contexts(self):
         path = self.work / "signals.md"
-        path.write_text("".join(f"| S{n} | example |\n" for n in range(1, 9)))
+        contexts = yaml.safe_load(CONTEXTS.read_text())["contexts"]
+        rows = [f"| {row['signal']} | example | synthetic fact | {row['signal_source_url']} · 2026-01-01 | L01 | G6 | yes |\n"
+                for row in contexts]
+        path.write_text("".join(rows[:-1]))
         result = self.run_tool(count=1, extra=("--signals", path))
         self.assertEqual(result.returncode, 2, result.stderr)
         self.assertIn("context canal: signal S9 is not in the kept signal table", result.stderr)
-        path.write_text(path.read_text() + "| S9 | example |\n")
+        path.write_text("".join(rows))
         result = self.run_tool(count=1, extra=("--signals", path))
         self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_signal_table_refuses_mismatched_source_url(self):
+        path = self.work / "signals.md"
+        first = yaml.safe_load(CONTEXTS.read_text())["contexts"][0]
+        first["signal_source_url"] += "·update"
+        run = self.write_contexts([first])
+        url = first["signal_source_url"]
+
+        def expand_with_source(source):
+            path.write_text(f"| S1 | environment | synthetic fact | {source} · 2026-01-01 | L01 | G6 | yes |\n")
+            return self.run_tool(count=1, contexts=run, extra=("--signals", path))
+
+        result = expand_with_source("https://news.example.test/different")
+        self.assertEqual(result.returncode, 2, result.stderr)
+        self.assertIn("signal_source_url does not match the source URL for S1", result.stderr)
+        self.assertFalse(self.content.exists())
+
+        result = expand_with_source("no URL")
+        self.assertEqual(result.returncode, 2, result.stderr)
+        self.assertIn("S1: expected a source URL", result.stderr)
+
+        for source in (url, f"<{url}>", f"[source]({url})"):
+            with self.subTest(source=source):
+                result = expand_with_source(source)
+                self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_shared_capitalised_tokens_are_blocked_but_slots_and_overrides_are_allowed(self):
         spec = yaml.safe_load(FIXTURE.read_text())
