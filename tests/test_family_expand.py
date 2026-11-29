@@ -483,6 +483,53 @@ class FamilyExpandTests(unittest.TestCase):
         result = self.run_tool(path, count=9, contexts=self.write_contexts(contexts))
         self.assertEqual(result.returncode, 0, result.stderr)
 
+    def test_declared_givens_use_rendered_slot_in_both_languages(self):
+        spec = yaml.safe_load(FIXTURE.read_text())
+        spec["solver"] = {"full_span": "2 * span", "width": "full_span / gaps"}
+        spec["student_givens"] = ["full_span", "gaps"]
+        for key in ("approach", "approach_si", "check"):
+            spec["question"][key] = spec["question"][key].replace("{span}", "{full_span}")
+        path = self.work / "declared.yaml"
+        path.write_text(yaml.safe_dump(spec, sort_keys=False))
+        contexts = yaml.safe_load(CONTEXTS.read_text())["contexts"][:1]
+        for key in ("stem", "stem_si"):
+            contexts[0][key] = contexts[0][key].replace("{span}", "{full_span}")
+
+        for field, language in (("stem", "English"), ("stem_si", "Sinhala")):
+            with self.subTest(language=language):
+                incomplete = {**contexts[0], field: contexts[0][field].replace("{full_span}", "{span}")}
+                result = self.run_tool(path, count=1, contexts=self.write_contexts([incomplete]))
+                self.assertEqual(result.returncode, 2, result.stderr)
+                self.assertIn(f"{language} givens missing full_span", result.stderr)
+                self.assertFalse(self.content.exists())
+
+        result = self.run_tool(path, count=1, contexts=self.write_contexts(contexts))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        row = yaml.safe_load(self.ledger.read_text())["variants"][0]
+        given = 2 * row["params"]["span"]
+        for field in ("stem", "stem_si"):
+            self.assertIn(f"${given}$", row[field])
+        self.assertEqual(Fraction(row["answers"]["width"]), Fraction(given, row["params"]["gaps"]))
+
+    def test_declared_givens_validate_slot_names(self):
+        spec = yaml.safe_load(FIXTURE.read_text())
+        path = self.work / "declared.yaml"
+        for declaration, message in (
+            (None, "nonempty list of slot names"),
+            ([], "nonempty list of slot names"),
+            ("span", "nonempty list of slot names"),
+            ([["span"]], "nonempty list of slot names"),
+            (["span", "span"], "must not repeat slot names"),
+            (["span", "ctx.name"], "unknown slots ctx.name"),
+        ):
+            with self.subTest(declaration=declaration):
+                spec["student_givens"] = declaration
+                path.write_text(yaml.safe_dump(spec))
+                result = self.run_tool(path, count=1)
+                self.assertEqual(result.returncode, 2, result.stderr)
+                self.assertIn(message, result.stderr)
+                self.assertFalse(self.content.exists())
+
     def test_long_shared_parts_need_overrides_and_raw_check_includes_them(self):
         spec = yaml.safe_load(FIXTURE.read_text())
         contexts = yaml.safe_load(CONTEXTS.read_text())["contexts"]

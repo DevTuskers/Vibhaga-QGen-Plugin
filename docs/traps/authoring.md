@@ -175,3 +175,8 @@ Check the read-only family snapshot before expanding: the same signal topic with
 still reuse. The gates check prose depth by grade and compare scenarios after stripping data and maths;
 family critics also reject paraphrased repeats and filler. See
 [description depth](../../skills/creative-signals/SKILL.md#8-description-depth-by-grade).
+
+A solver input is not always a given: an option shuffle or a digit calculated in the working
+should not appear in the question. If raw parameters differ from the values students see, list
+the actual bilingual givens in the family spec's `student_givens`, using computed display slots
+where needed. Without that list the expander still requires raw solver/check parameters.

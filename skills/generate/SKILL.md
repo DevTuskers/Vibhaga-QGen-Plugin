@@ -112,8 +112,11 @@ per-row build, visual, validation, flagged publish and SQL proof gates remain in
    stable lowercase `signal_key`, HTTP(S) `signal_source_url` matching that S# row in `signals.md`,
    and complete `stem`/`stem_si`. Use the
    same topic key for the same signal even when a different URL covers it; keys must be distinct within
-   the file. Both languages must include every parameter used by the solver or check in
-   the stem or part text. Override `text`/`text_si` in `parts` by label (`a`, `a.i`) for anything
+   the file. By default both languages must include every raw parameter used by the solver or a check
+   in the stem or part text. When visible givens differ from generation inputs, declare all student-facing
+   givens in the family spec as `student_givens: [slot, ...]` (unique parameter or computed solver slot
+   names). Both languages must include those slots instead; do not reveal internal generation controls
+   or worked steps. Override `text`/`text_si` in `parts` by label (`a`, `a.i`) for anything
    longer than a short task phrase (eight or more prose tokens). Supply strings in `slots` for
    `{ctx.name}`-style references.
    **Required before expansion:** run

@@ -12,6 +12,9 @@ missing. Pass --signals to verify context anchors against the kept signal table.
 Use sql-proof.py family-stems to obtain the comparison snapshot.
 Solver entries are ordered exact arithmetic expressions over parameters and
 earlier entries. Constraints use the existing answers-as-code whitelist.
+Optional `student_givens` lists the parameter or solver slots that must appear
+in both languages; otherwise all raw parameters used by the solver or checks
+must appear.
 Optional `figure` is an existing VDD builder template; pass `--figures-out` for
 the figure specs JSON that run-gates reads. Bilingual `figure_refs` can use
 `figure.figure_id` as a local alias, or use one shared key if the alias is
@@ -211,6 +214,20 @@ def required_givens(params, solver, question):
     for node in (question, *part_nodes(question)):
         used.update(bp.SLOT_RE.findall(node.get("check", "")))
     return params.keys() & used
+
+
+def student_givens(spec, params, solver, question):
+    if "student_givens" not in spec:
+        return required_givens(params, solver, question)
+    declared = spec["student_givens"]
+    if not isinstance(declared, list) or not declared or not all(isinstance(name, str) for name in declared):
+        raise ValueError("student_givens must be a nonempty list of slot names")
+    names = set(declared)
+    if len(names) != len(declared):
+        raise ValueError("student_givens must not repeat slot names")
+    if unknown := names - (params.keys() | solver.keys()):
+        raise ValueError(f"student_givens: unknown slots {', '.join(sorted(unknown))}")
+    return names
 
 
 def skeleton(node):
@@ -421,7 +438,7 @@ def expand(spec, count, seed, first, history=(), *, contexts, published, kept_si
     if not isinstance(constraints, list) or not all(isinstance(x, str) for x in constraints):
         raise ValueError("constraints must be expression strings")
     validate_template(question, set(solver))
-    bank = context_bank(contexts, question, required_givens(values, solver, question), kept_signals)
+    bank = context_bank(contexts, question, student_givens(spec, values, solver, question), kept_signals)
     if count > len(bank):
         raise ValueError(f"{family}: requested {count} variants but only {len(bank)} distinct contexts")
     previous = [*published_questions(published, family, lesson), *colliding]
