@@ -123,7 +123,8 @@ per-row build, visual, validation, flagged publish and SQL proof gates remain in
    no matching family yet. A failed query is not evidence of a new family. Keep the snapshot private.
    Run `python3 tools/family-expand.py <family.yaml> --contexts <run.yaml> --published <published.json> --count <N> --seed <seed> --first <first-Q> --grade <g> --signals <signals.md> --out <content.yaml> --ledger <variants.yaml>`.
    The expander refuses missing or mismatched snapshots, similar existing family stems in either
-   language, and topic keys already used by that family, even if the URL changed.
+   language, and topic keys already used by that family, even if the URL changed. A reused URL under
+   a different key warns; check that it covers a genuinely different topic.
    `--grade` is optional for the tool; provide it to check bilingual depth on all emitted contexts before
    writing outputs. The spec's `difficulty` sets the band; only use `--band` if it is absent.
    Use unique names, including across families in the batch, and context slots rather than hard-coded names

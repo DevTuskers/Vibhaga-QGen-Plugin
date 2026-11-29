@@ -426,10 +426,15 @@ def expand(spec, count, seed, first, history=(), *, contexts, published, kept_si
         raise ValueError(f"{family}: requested {count} variants but only {len(bank)} distinct contexts")
     previous = [*published_questions(published, family, lesson), *colliding]
     used_signals = {row["signal_key"] for row in previous if row.get("signal_key") is not None}
+    used_sources = {row["signal_source_url"] for row in previous
+                    if row.get("signal_source_url") and row.get("signal_key")}
     for key, (_, provenance, _, _) in bank.items():
         # The topic key alone matches every previously used URL/key pair as well.
         if provenance["signal_key"] in used_signals:
             raise ValueError(f"context {key}: signal_key {provenance['signal_key']!r} already used by {family}")
+        if provenance["signal_source_url"] in used_sources:
+            print(f"WARN context {key}: source URL already used by {family} under a different signal_key",
+                  file=sys.stderr)
     max_den = positive_int(spec.get("max_denominator", 100), "max_denominator")
     max_abs = positive_int(spec.get("max_abs", 10_000), "max_abs")
 

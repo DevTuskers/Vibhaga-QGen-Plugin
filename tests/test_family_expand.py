@@ -236,6 +236,21 @@ class FamilyExpandTests(unittest.TestCase):
                 self.assertIn(f"{language} scenario similarity", result.stderr)
                 self.assertFalse(self.content.exists())
 
+    def test_reused_source_url_under_a_different_key_warns_but_does_not_refuse(self):
+        first, second = yaml.safe_load(CONTEXTS.read_text())["contexts"][:2]
+        result = self.run_tool(count=1, contexts=self.write_contexts([first]))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        prior = self.work / "prior.yaml"
+        self.ledger.rename(prior)
+        [previous] = yaml.safe_load(prior.read_text())["variants"]
+        snapshot = self.snapshot(family_id="00000000-0000-4000-8000-000000000012", questions=[previous])
+        run = self.write_contexts([{**second, "signal_source_url": first["signal_source_url"]}])
+        for published, extra in ((snapshot, ()), (None, ("--prior-ledger", prior))):
+            with self.subTest(published=published):
+                result = self.run_tool(count=1, contexts=run, published=published, extra=("--first", "2", *extra))
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertIn(f"WARN context {second['id']}: source URL already used", result.stderr)
+
     def test_mixed_families_keep_their_bands_when_merged(self):
         result = self.run_tool(count=1)
         self.assertEqual(result.returncode, 0, result.stderr)
