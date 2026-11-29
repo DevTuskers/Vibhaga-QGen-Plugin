@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """run-gates.py — the two mechanical chains of generate §2 as ONE command each (W9 item E).
 
-    run-gates.py build <run> --medium M [--vc-out DIR] [--card KEY=NN …] --grade N
+    run-gates.py build <run> --medium M [--vc-out DIR] [--card KEY=NN …] (--grade N | --exam ol|al)
                        [--rubric easy|medium|medium-hard]
     run-gates.py ship  <run> --sid SID --scope K=V,… [--session-check]
                        [--vc-session-out DIR] [--accept-signatures N] [--expected N]
@@ -207,8 +207,14 @@ def staged_fields(staged: dict) -> list[dict]:
 # ----------------------------------------------------------------------------- build
 def cmd_build(args, runner=run_cmd, log=print) -> int:
     run = Path(args.run)
-    if args.grade not in range(6, 12):
-        die("build needs --grade N (6–11) for the stem depth gate")
+    exam = getattr(args, "exam", None)
+    grade_scope = args.grade in range(6, 12) and exam is None
+    exam_scope = args.grade is None and exam in ("ol", "al")
+    if not (grade_scope or exam_scope):
+        die("build needs either --grade N (6–11) or --exam ol|al for the stem depth gate")
+    if args.card and args.grade is None and not args.cards_dir:
+        die("build with --exam and --card needs --cards-dir")
+    depth_grade = args.grade if args.grade is not None else 11
     if not run.is_dir():
         die(f"no run dir {run}")
     specs_path = run / "specs" / "figures.json"
@@ -240,7 +246,7 @@ def cmd_build(args, runner=run_cmd, log=print) -> int:
     if rc:
         log(f"si-style: non-blocking stage exited {rc}")
     terms_argv = [sys.executable, str(TOOLS / "check-si-terms.py"), str(content)]
-    if args.grade is not None:
+    if args.card and args.grade is not None:
         terms_argv += ["--grade", str(args.grade)]
     rc, terms_out = runner(terms_argv)
     gates["si-terms"] = rc
@@ -255,7 +261,7 @@ def cmd_build(args, runner=run_cmd, log=print) -> int:
     if rc:
         return fail(gates, run, "unit-notation", rc, unit_out)
     rc, out = runner([sys.executable, str(TOOLS / "stem_quality.py"), str(content),
-                      "--grade", str(args.grade)])
+                      "--grade", str(depth_grade)])
     gates["stem-quality"] = rc
     if rc:
         shown = quote(out, r"FAIL|stem-quality:", log=log)
@@ -374,7 +380,7 @@ def cmd_build(args, runner=run_cmd, log=print) -> int:
         argv = [sys.executable, str(TOOLS / "precritic-lint.py"), str(run)]
         for c in args.card:
             argv += ["--card", c]
-        if args.grade is not None:
+        if args.card and args.grade is not None:
             argv += ["--grade", str(args.grade)]
         if args.cards_dir:
             argv += ["--cards-dir", args.cards_dir]
@@ -553,8 +559,9 @@ def main(argv: list[str] | None = None) -> int:
     b.add_argument("--medium", required=True, choices=["sinhala", "english", "tamil"])
     b.add_argument("--vc-out", help="visual-check output dir (default: <run>/../vc)")
     b.add_argument("--card", action="append", default=[], help="KEY=NN for precritic-lint")
-    b.add_argument("--grade", type=int, choices=range(6, 12), required=True,
-                   help="grade for stem depth and scope checks")
+    scope = b.add_mutually_exclusive_group(required=True)
+    scope.add_argument("--grade", type=int, choices=range(6, 12), help="grade for stem depth and scope checks")
+    scope.add_argument("--exam", choices=("ol", "al"), help="exam pool; use G11 stem depth")
     b.add_argument("--cards-dir", help="passed through to precritic-lint")
     b.add_argument("--rubric", choices=["easy", "medium", "medium-hard", "by-band"], default=None,
                    help="override the rubric inferred from content.yaml difficulty")

@@ -110,15 +110,22 @@ per-row build, visual, validation, flagged publish and SQL proof gates remain in
    answer templates. In the family spec, supply each approved context's `id`, `signal` and complete
    `stem`/`stem_si`; optionally override `text`/`text_si` in `parts` by label (`a`, `a.i`) or supply strings
    in `slots` for `{ctx.name}`-style references in prose (see [synthetic spec](../../tests/fixtures/scaled-family.yaml)).
-   Run `python3 tools/family-expand.py <family.yaml> --count <N> --seed <seed> --first <first-Q> --out <content.yaml> --ledger <variants.yaml>`.
-   Pass `--prior-ledger` for each available prior or pending ledger: expansion prefers unused contexts,
-   then least-used, never repeats one within an expansion, and checks exact repeats and the family cap.
-   The ledger records the context ID and signal per variant. For a VDD template, also pass
+   Run `python3 tools/family-expand.py <family.yaml> --count <N> --seed <seed> --first <first-Q> --grade <g> --out <content.yaml> --ledger <variants.yaml>`.
+   `--grade` is optional for the tool; provide it to check bilingual depth on all emitted contexts before
+   writing outputs. The spec's `difficulty` sets the band; only use `--band` if it is absent.
+   The entire raw bank must contain at least eight entries and at least `--count` distinct contexts.
+   Use unique `slots.name` values and context slots rather than hard-coded names in shared part and answer prose.
+   Pass `--prior-ledger` for each available prior or pending ledger: expansion requires enough contexts
+   for both prior uses and this request, never repeats one within an expansion, and checks exact repeats
+   and the family cap. Grow the bank when it runs out. An explicit `--allow-context-reuse` permits
+   reuse across runs only, preferring unused then least-used contexts. The ledger records the reuse
+   flag and each variant's context ID and signal. For a VDD template, also pass
    `--figures-out <specs/figures.json>`. Use one `id_seed` and disjoint
    question-number ranges for the session; merge the family outputs' questions and figure maps and
    concatenate their figure spec lists. Keep each ledger and sample list in private run files. Apply the
    variant tier of Copy check to the combined renderings, then run build with `--grade` and all pre-publish
-   checks. Build compares scenario prose across families too.
+   checks (for an exam pool use `--exam ol|al` instead of `--grade`). Build compares both languages'
+   scenario prose across families too.
 4. **Sample critique.** Before publishing, a fresh `family sample` critic reviews the solver and ledger
    sample, max(3, ceil(10%)) per family capped at its size, drawn by the expander's seed. Give paths to
    the specs, ledgers, `signals.md`, prepared content and scope card, not actor notes or suggestions.

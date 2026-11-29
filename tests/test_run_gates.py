@@ -87,7 +87,7 @@ class StubRunner:
 def build_args(run, **over):
     import argparse
     base = {"run": str(run), "medium": "sinhala", "vc_out": None, "card": [],
-            "grade": 6, "cards_dir": None, "rubric": None}
+            "grade": 6, "exam": None, "cards_dir": None, "rubric": None}
     base.update(over)
     return argparse.Namespace(**base)
 
@@ -147,6 +147,7 @@ class BuildTest(unittest.TestCase):
             self.assertIn("--claims", vdd_calls[0])
             self.assertIn("L07=7", stages[i_lint])
             self.assertIn("--grade 6", stages[i_lint])
+            self.assertIn("--grade 6", next(c for c in stages if "check-si-terms.py" in c))
             o = out.getvalue()
             self.assertIn("Q1 audit ok · vdd-check ok · vc PASS 375×131", o)
             self.assertIn("Q2 audit ok · vdd-check ok · vc PASS 375×96", o)
@@ -215,6 +216,21 @@ class BuildTest(unittest.TestCase):
             self.assertIn("stage stem-quality: exit 1 — stopping", out.getvalue())
             self.assertEqual(stub.calls[-1][-2:], ["--grade", "11"])
             self.assertEqual(json.loads((run / "gates.json").read_text())["stem-quality"], 1)
+
+    def test_depth_scope_does_not_narrow_cardless_si_terms_or_precritic(self):
+        with tempfile.TemporaryDirectory() as td:
+            run = make_run(Path(td))
+            for grade, exam, expected in ((6, None, "6"), (None, "ol", "11"), (None, "al", "11")):
+                with self.subTest(grade=grade, exam=exam):
+                    stub = StubRunner()
+                    with redirect_stdout(io.StringIO()):
+                        rc = rg.cmd_build(build_args(run, grade=grade, exam=exam, rubric="easy"), runner=stub)
+                    self.assertEqual(rc, 0)
+                    for command in stub.calls:
+                        if any(Path(arg).name in ("check-si-terms.py", "precritic-lint.py") for arg in command):
+                            self.assertNotIn("--grade", command)
+                        if any(Path(arg).name == "stem_quality.py" for arg in command):
+                            self.assertEqual(command[-2:], ["--grade", expected])
 
     def test_precritic_checks_figures_without_cards(self):
         with tempfile.TemporaryDirectory() as td:

@@ -34,6 +34,7 @@ class FamilyExpandTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual((content, ledger), (self.content.read_bytes(), self.ledger.read_bytes()))
         data = yaml.safe_load(ledger)
+        self.assertFalse(data["allow_context_reuse"])
         self.assertEqual(len(set(data["sample"])), 3)
         self.assertEqual(len({tuple(row["number_key"]) for row in data["variants"]}), 8)
         self.assertEqual(len({row["context_id"] for row in data["variants"]}), 8)
@@ -131,9 +132,11 @@ class FamilyExpandTests(unittest.TestCase):
             approach="Count the corners.", approach_si="කොන් ගණන් කරන්න.",
             final="${corners}$", final_si="${corners}$", check="2 + 2 == {corners}",
         )
-        spec["contexts"] = [{"id": "corner-count", "signal": "S1",
-                             "stem": "How many corners does the rectangle have?",
-                             "stem_si": "සෘජුකෝණාස්‍රයට කොන් කීයක් තිබේ ද?"}]
+        for context in spec["contexts"]:
+            for field in ("stem", "stem_si"):
+                context[field] = context[field].replace("${span}$", "$12$").replace("${gaps}$", "$3$")
+        spec["contexts"][0].update(stem="How many corners does the rectangle have?",
+                                   stem_si="සෘජුකෝණාස්‍රයට කොන් කීයක් තිබේ ද?")
         spec["figure"] = {"template": "rectangle_points", "aspect": ["{wide}", 2]}
         path, figures = self.work / "family.yaml", self.work / "figures.json"
         path.write_text(yaml.safe_dump(spec))
@@ -183,8 +186,14 @@ class FamilyExpandTests(unittest.TestCase):
         ledger["variants"].append(common)
         prior.write_text(yaml.safe_dump(ledger))
         result = self.run_tool(count=8, extra=("--prior-ledger", prior, "--first", "9"))
+        self.assertEqual(result.returncode, 2, result.stderr)
+        self.assertIn("grow the bank or pass --allow-context-reuse", result.stderr)
+        result = self.run_tool(count=8, extra=("--prior-ledger", prior, "--first", "9", "--allow-context-reuse"))
         self.assertEqual(result.returncode, 0, result.stderr)
-        rows = yaml.safe_load(self.ledger.read_text())["variants"]
+        reused = yaml.safe_load(self.ledger.read_text())
+        self.assertTrue(reused["allow_context_reuse"])
+        rows = reused["variants"]
+        self.assertEqual(len({row["context_id"] for row in rows}), 8)
         self.assertNotIn(common["context_id"], {row["context_id"] for row in rows})
         self.assertNotIn(rows[0]["context_id"], {row["context_id"] for row in ledger["variants"]})
 
@@ -195,10 +204,14 @@ class FamilyExpandTests(unittest.TestCase):
         for case, bank, count, error in (
             ("missing", None, 1, "contexts must be a nonempty list"),
             ("empty", [], 1, "contexts must be a nonempty list"),
+            ("small", contexts[:7], 1, "at least 8 entries"),
             ("count", contexts, 10, "only 9 distinct contexts"),
             ("duplicate id", [contexts[0]] * 2, 1, "unique lowercase keys"),
-            ("reskin", [contexts[0], {**contexts[0], "id": "lookalike", "signal": "S2"}],
-             2, "scenario similarity"),
+            ("reskin", contexts + [{**contexts[0], "id": "lookalike", "signal": "S10",
+                                    "slots": {"name": "Nila", "name_si": "නිලා"}}],
+             1, "raw context bank"),
+            ("duplicate name", contexts[:-1] + [{**contexts[-1], "slots": {"name": " SAMAN "}}],
+             1, "name slot values must be nonempty and unique"),
         ):
             with self.subTest(case=case):
                 if bank is not None:
@@ -208,6 +221,48 @@ class FamilyExpandTests(unittest.TestCase):
                 self.assertEqual(result.returncode, 2, result.stderr)
                 self.assertIn(error, result.stderr)
                 self.assertFalse(self.content.exists())
+
+    def test_raw_bank_normalises_different_slot_keys_in_both_languages(self):
+        spec = yaml.safe_load(FIXTURE.read_text())
+        original = spec["contexts"][0]
+        lookalike = {**original, "id": "lookalike", "slots": {"person": "Nila", "person_si": "නිලා"}}
+        for field in ("stem", "stem_si"):
+            lookalike[field] = original[field].replace("ctx.name", "ctx.person").replace("{span}", "{width}")
+        spec["contexts"].append(lookalike)
+        path = self.work / "raw.yaml"
+        path.write_text(yaml.safe_dump(spec))
+        result = self.run_tool(path, count=1)
+        self.assertEqual(result.returncode, 2, result.stderr)
+        self.assertIn("raw context bank", result.stderr)
+        self.assertIn("English scenario similarity 1.000", result.stderr)
+        self.assertIn("Sinhala scenario similarity 1.000", result.stderr)
+
+    def test_shared_capitalised_tokens_are_blocked_but_slots_and_overrides_are_allowed(self):
+        spec = yaml.safe_load(FIXTURE.read_text())
+        question = spec["question"]
+        answer = {key: question.pop(key) for key in
+                  ("approach", "approach_si", "final", "final_si", "check", "level")}
+        question["parts"] = [{"label": "a", "text": "Help Nila find the width.",
+                              "text_si": "පළල සොයන්න.", **answer}]
+        path = self.work / "shared.yaml"
+        for field in ("text", "approach", "final"):
+            with self.subTest(field=field):
+                part = question["parts"][0]
+                if field != "text":
+                    part["text"] = "Find the width."
+                    part[field] = "Help Nila find the width. " + answer[field]
+                path.write_text(yaml.safe_dump(spec))
+                result = self.run_tool(path, count=1)
+                self.assertEqual(result.returncode, 2, result.stderr)
+                self.assertIn(f"shared a.{field}: capitalised token 'Nila'", result.stderr)
+                if field != "text":
+                    part[field] = answer[field]
+        question["parts"][0]["text"] = "Help Nila find the width."
+        for context in spec["contexts"]:
+            context["parts"] = {"a": {"text": "Help Nila find the width.", "text_si": "පළල සොයන්න."}}
+        path.write_text(yaml.safe_dump(spec))
+        result = self.run_tool(path, count=1)
+        self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_context_slots_in_working_and_nested_part_overrides(self):
         spec = yaml.safe_load(FIXTURE.read_text())
@@ -219,13 +274,18 @@ class FamilyExpandTests(unittest.TestCase):
         question["parts"] = [{"label": "a", "text": "Use the cord.", "text_si": "නූල භාවිත කරන්න.",
                               "parts": [{"label": "i", "text": "Find the width.",
                                          "text_si": "පළල සොයන්න.", **answer}]}]
-        spec["contexts"] = spec["contexts"][:1]
         spec["contexts"][0]["parts"] = {
             "a.i": {"text": "Find the width marked by {ctx.name}.",
                     "text_si": "{ctx.name_si} සලකුණු කළ පළල සොයන්න."}}
         path = self.work / "family.yaml"
+        prior = self.work / "prior.yaml"
+        prior.write_text(yaml.safe_dump({"variants": [
+            {"family_id": spec["id"], "context_id": c["id"], "number_key": [], "surface_sha256": ""}
+            for c in spec["contexts"][1:]
+        ]}))
+        extra = ("--prior-ledger", prior)
         path.write_text(yaml.safe_dump(spec))
-        result = self.run_tool(path, count=1)
+        result = self.run_tool(path, count=1, extra=extra)
         self.assertEqual(result.returncode, 0, result.stderr)
         [item] = yaml.safe_load(self.content.read_text())["questions"]
         part = item["parts"][0]["parts"][0]
@@ -236,9 +296,26 @@ class FamilyExpandTests(unittest.TestCase):
 
         spec["contexts"][0]["parts"]["a.ii"] = spec["contexts"][0]["parts"]["a.i"]
         path.write_text(yaml.safe_dump(spec))
-        result = self.run_tool(path, count=1)
+        result = self.run_tool(path, count=1, extra=extra)
         self.assertEqual(result.returncode, 2, result.stderr)
         self.assertIn("unknown part labels a.ii", result.stderr)
+
+    def test_optional_grade_checks_bilingual_depth_before_any_output(self):
+        result = self.run_tool(count=9, extra=("--grade", "11"))
+        self.assertEqual(result.returncode, 2, result.stderr)
+        self.assertIn("G11 English stem", result.stderr)
+        self.assertIn("Sinhala stem", result.stderr)
+        self.assertIn("FAIL Q9", result.stderr)
+        self.assertFalse(self.content.exists())
+        self.assertFalse(self.ledger.exists())
+
+        spec = yaml.safe_load(FIXTURE.read_text())
+        spec.pop("difficulty")
+        path = self.work / "band.yaml"
+        path.write_text(yaml.safe_dump(spec))
+        result = self.run_tool(path, count=1, extra=("--grade", "6", "--band", "easy"))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(yaml.safe_load(self.content.read_text())["difficulty"], "easy")
 
     def test_exact_fraction_check_passes_expansion_and_answer_gate(self):
         spec = yaml.safe_load(FIXTURE.read_text())

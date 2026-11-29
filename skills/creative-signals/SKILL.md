@@ -104,19 +104,25 @@ cites a kept signal, the plan uses the fact honestly (§4), the signal is school
 Use the story to make the student identify the givens and their relationship, not to pad a bare calculation.
 Use equivalent depth in Sinhala and English; lay out one idea per paragraph.
 
-| Grade | What the student should read and model |
-|---|---|
-| 6 | Two or three short sentences about a familiar activity, with concrete givens and one clear goal. |
-| 7 | A slightly fuller everyday situation: who needs the answer and one condition that matters. |
-| 8 | A short setup in a recognisable setting with linked givens or a small data display to interpret. |
-| 9 | A developed situation with a clear purpose and linked conditions; the student selects relevant givens. |
-| 10 | Separate setup and task paragraphs; relate multiple facts or representations before deciding what to calculate. |
-| 11 | A substantial O/L Paper II-style setup in short paragraphs: establish a purpose, explain how the givens or a constraint arise, then pose a task that requires modelling the situation. |
+| Grade | English prose floor | What the student should read and model |
+|---|---:|---|
+| 6 | 20 | Two or three short sentences about a familiar activity, with concrete givens and one clear goal. |
+| 7 | 25 | A slightly fuller everyday situation: who needs the answer and one condition that matters. |
+| 8 | 30 | A recognisable setting with linked givens or a small data display to interpret. |
+| 9 | 36 | A developed situation with a clear purpose and linked conditions; the student selects relevant givens. |
+| 10 | 44 | At least two prose paragraphs; relate multiple facts or representations before deciding what to calculate. |
+| 11 | 55 | At least two prose paragraphs in an O/L Paper II-style setup: establish a purpose, explain how the givens or a constraint arise, then pose a task that requires modelling the situation. |
 
-`run-gates.py build --grade N` uses the English stem as a mechanical proxy. The
-[word floors](../../tools/description-depth.yaml) rise with grade; maths, numerals, Markdown tables and
-list entries, and inline code do not count. Grade 11 also needs at least two prose paragraphs. The
-gate fails a batch pair at ≥0.85 ordered prose-token
-similarity (the larger of both SequenceMatcher directions). This catches numeric reskins, not every
-paraphrase or padded story. A critic checks the grade fit and genuine differences in setting, purpose and
-characters in both media. An Easy band can have a short reasoning chain without becoming a context-free exercise.
+`run-gates.py build --grade N` checks both languages; `--exam ol|al` uses the G11 rules.
+Hard questions add 8 to the [English floor](../../tools/description-depth.yaml).
+Sinhala uses whitespace tokens and needs at least 60% of the adjusted floor and 50% of the English
+token count, rounded up. In each language at least 60% of its floor must be distinct words, and
+no single word may account for more than 20% of prose tokens. Maths, numerals, tables, list items,
+and inline code do not count. Write Sri Lankan prices as `Rs. 50`, not bare dollar-prefixed amounts;
+dollar signs delimit maths.
+
+For each language, the gate compares stems alone and stems with nested part text. It fails at ≥0.85
+ordered prose-token similarity or a shared run of at least eight tokens. The family expander also
+checks every raw context stem after replacing all template slots with the same token. These checks
+catch reskins, not every paraphrase. A critic checks grade fit and genuine differences in setting,
+purpose and characters. An Easy question can have a short reasoning chain without being context-free.
