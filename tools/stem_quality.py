@@ -42,7 +42,7 @@ CAPITAL_EXCEPTIONS = frozenset(
     "Rs Venn Pythagoras Pythagorean Euclid Euclidean Cartesian Fibonacci Pascal".split()
 )
 SENTENCE_TOKENS = re.compile(r"[^\W\d_]+|[.!?:]+|\n")
-ACTOR_VERBS = frozenset("asks buys counts decides measures notes records says sells tells wants writes".split())
+ACTOR_VERBS = frozenset("asks buys counts decides helps measures notes records says sells tells wants writes".split())
 ACTOR_PRONOUNS = frozenset("He She It They One Someone".split())
 
 
@@ -64,21 +64,26 @@ def mask_math(text: str) -> str:
     return MATH.sub(lambda m: " " + "\n" * m[0].count("\n"), text)
 
 
-def capitalized_tokens(text: str, *, include_actor_names=False):
-    if include_actor_names:
-        text = re.sub(r"\bSri Lanka(?:n)?\b", lambda match: match[0].lower(), text)
+def capitalized_candidates(text):
     tokens = SENTENCE_TOKENS.findall(mask_math(text))
     initial = True
     for i, token in enumerate(tokens):
         if token[0] in ".!?:\n":
             initial = True
             continue
-        if (token.istitle() and token not in CAPITAL_EXCEPTIONS
-                and (not initial or (include_actor_names and i + 1 < len(tokens)
-                                     and token not in ACTOR_PRONOUNS
-                                     and tokens[i + 1] in ACTOR_VERBS))):
-            yield token
+        if token.istitle() and token not in CAPITAL_EXCEPTIONS:
+            actor = (token not in ACTOR_PRONOUNS and i + 1 < len(tokens) and tokens[i + 1] in ACTOR_VERBS)
+            yield token, initial, actor
         initial = False
+
+
+def capitalized_tokens(text):
+    return (token for token, initial, _ in capitalized_candidates(text) if not initial)
+
+
+def scenario_capitals(text):
+    text = re.sub(r"\bSri Lanka(?:n)?\b", lambda match: match[0].lower(), text)
+    return ((token, actor) for token, initial, actor in capitalized_candidates(text) if not initial or actor)
 
 
 def repeated_name_findings(rows: list[Stem]) -> list[str]:
@@ -192,7 +197,7 @@ def stems(content: dict) -> list[Stem]:
                          tuple(part_words(parts)), tuple(part_words(parts, sinhala=True)),
                          q.get("difficulty", content.get("difficulty")),
                          tuple(setup_segments(en)), tuple(setup_segments(si, sinhala=True)),
-                         frozenset(capitalized_tokens(stem, include_actor_names=True))))
+                         frozenset(token for token, _ in scenario_capitals(stem))))
     return rows
 
 

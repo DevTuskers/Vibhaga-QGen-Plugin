@@ -310,12 +310,25 @@ class FamilyExpandTests(unittest.TestCase):
     def test_repeated_hardcoded_name_is_refused(self):
         spec = yaml.safe_load(FIXTURE.read_text())
         for context in spec["contexts"][:2]:
-            context["stem"] = "Nila notes this. " + context["stem"].replace("{ctx.name}", "Nila")
+            context["stem"] = "Nila helps here. " + context["stem"].replace("{ctx.name}", "Nila")
         path = self.work / "names.yaml"
         path.write_text(yaml.safe_dump(spec))
         result = self.run_tool(path, count=1)
         self.assertEqual(result.returncode, 2, result.stderr)
         self.assertIn("possible repeated name 'nila' also used by seedbeds", result.stderr)
+
+    def test_repeated_non_actor_capitals_warn_without_refusing_the_bank(self):
+        spec = yaml.safe_load(FIXTURE.read_text())
+        first, second = spec["contexts"][:2]
+        first["stem"] = first["stem"].replace("behind the school", "behind a Grade 6 classroom on Monday")
+        second["stem"] = second["stem"].replace("of the stage", "of the stage for a Grade 7 play on Monday")
+        path = self.work / "capitals.yaml"
+        path.write_text(yaml.safe_dump(spec))
+        result = self.run_tool(path, count=1)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        for token in ("grade", "monday"):
+            self.assertIn(f"WARN context seedbeds / context puppet-stage: repeated capitalised token {token!r}",
+                          result.stderr)
 
     def test_optional_signal_table_checks_all_contexts(self):
         path = self.work / "signals.md"

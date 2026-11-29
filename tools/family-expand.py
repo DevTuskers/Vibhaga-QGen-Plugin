@@ -35,8 +35,8 @@ from pathlib import Path
 
 import yaml
 
-from stem_quality import (BANDS, GRADES, MATH, MIN_COMMON_RUN, capitalized_tokens,
-                          depth_findings, prose_paragraphs, scenario_findings, stems)
+from stem_quality import (BANDS, GRADES, MATH, MIN_COMMON_RUN, capitalized_tokens, depth_findings,
+                          prose_paragraphs, scenario_capitals, scenario_findings, stems)
 
 TOOLS = Path(__file__).resolve().parent
 loader = importlib.util.spec_from_file_location("question_blueprint", TOOLS / "blueprint.py")
@@ -236,6 +236,7 @@ def context_bank(raw, question, givens, kept_signals=None):
         raise ValueError("contexts must be a nonempty list")
     bank = {}
     names = {}
+    capitals = {}
     missing_givens = []
     check_shared_prose(question, {}, "")
     for context in raw:
@@ -276,11 +277,18 @@ def context_bank(raw, question, givens, kept_signals=None):
             included = {param for text in fields for param in bp.SLOT_RE.findall(text)}
             if missing := givens - included:
                 missing_givens.append(f"context {key}: {language} givens missing {', '.join(sorted(missing))}")
-        for name in sorted(slot_names | {normalize_name(token) for token in capitalized_tokens(
-                FAMILY_SLOT_RE.sub("slot", context["stem"]), include_actor_names=True)}):
+        mentions = {(normalize_name(token), actor) for token, actor in
+                    scenario_capitals(FAMILY_SLOT_RE.sub("slot", context["stem"]))}
+        for name in sorted(slot_names | {token for token, actor in mentions if actor}):
             if name in names:
                 raise ValueError(f"context {key}: possible repeated name {name!r} also used by {names[name]}")
             names[name] = key
+        for token, actor in sorted(mentions):
+            if token not in capitals:
+                capitals[token] = key, actor
+            elif (owner := capitals[token][0]) != key and not (actor and capitals[token][1]):
+                print(f"WARN context {owner} / context {key}: repeated capitalised token {token!r}",
+                      file=sys.stderr)
         bank[key] = signal, slots, template
     if missing_givens:
         raise ValueError("\n".join(missing_givens))
