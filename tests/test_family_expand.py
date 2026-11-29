@@ -158,6 +158,18 @@ class FamilyExpandTests(unittest.TestCase):
         self.assertEqual(result.returncode, 2, result.stderr)
         self.assertIn("only 0 distinct friendly variants", result.stderr)
 
+    def test_raw_skeleton_keeps_story_between_formulas_starting_with_slots(self):
+        spec = yaml.safe_load(FIXTURE.read_text())
+        for context, story in zip(spec["contexts"], (
+            "bakery workers shape pastry before sunrise",
+            "harbour staff mark moorings before sailing",
+        )):
+            context["stem"] = "Length ${span} + 0$ " + story + " ${gaps} + 0$ equal groups."
+        path = self.work / "formulas.yaml"
+        path.write_text(yaml.safe_dump(spec))
+        result = self.run_tool(path, count=1)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_history_excludes_previous_number_tuples_and_enforces_cap(self):
         result = self.run_tool(count=4)
         self.assertEqual(result.returncode, 0, result.stderr)
