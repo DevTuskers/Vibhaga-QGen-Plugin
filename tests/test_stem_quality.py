@@ -19,6 +19,18 @@ class StemQualityTests(unittest.TestCase):
         self.assertEqual(rows[0].words, rows[1].words)
         self.assertEqual(sq.scenario_findings(rows), ["FAIL Q1 / Q2: English scenario similarity 1.000 >= 0.85"])
 
+    def test_wrapped_markdown_list_items_do_not_add_prose(self):
+        stem = ("Organisers check the stock.\n\n"
+                "- A crate contains spare cables\n"
+                "  and several coils of rope.\n"
+                "The rope has tags.\n\n"
+                "12. They also bring boxes.\n\n"
+                "    The boxes contain small parts.\n\n"
+                "Find the total.")
+        self.assertEqual(sq.prose_paragraphs(stem), [
+            ("organisers", "check", "the", "stock"), ("find", "the", "total"),
+        ])
+
     def test_distinct_stories_can_share_a_chain_or_task(self):
         first = "The theatre arranges lamps so every bay on its stage gets the same light. Find the spacing."
         second = "Railway staff schedule evenly spaced inspections along the line to detect wear. Find the spacing."

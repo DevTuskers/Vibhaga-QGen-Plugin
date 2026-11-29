@@ -20,7 +20,8 @@ BANDS = ("easy", "medium", "hard")
 DEPTH_FILE = Path(__file__).with_name("description-depth.yaml")
 MATH = re.compile(r"(?<!\\)\$\$.*?(?<!\\)\$\$|(?<!\\)\$[^\n$]*?(?<!\\)\$", re.S)
 TABLE_DIVIDER = re.compile(r"\s*\|?\s*:?-+:?\s*(?:\|\s*:?-+:?\s*)+\|?\s*")
-LIST_ITEM = re.compile(r"^\s*(?:[-+*]|\d+[.)])\s+")
+LIST_ITEM = re.compile(r"^ *(?:[-+*]|\d+[.)]) +")
+LIST_INTERRUPTER = re.compile(r"^ {0,3}(?:#{1,6}(?: |$)|>|\x60{3,}|~{3,}|(?:[-*_] *){3,}$)")
 WORD = re.compile(r"[^\W\d_]+(?:['’-][^\W\d_]+)*")
 DATA_NOTE = "maths, tables and list items do not count"
 TASK_STARTS = frozenset(
@@ -105,6 +106,27 @@ def sinhala_words(text: str) -> tuple[str, ...]:
     return tuple(words)
 
 
+def without_lists(lines):
+    indent = None
+    after_blank = False
+    for line in lines:
+        expanded = line.expandtabs(4)
+        if marker := LIST_ITEM.match(expanded):
+            indent = marker.end() if indent is None else min(indent, marker.end())
+            after_blank = False
+            yield ""
+        elif not line.strip():
+            after_blank = True
+            yield ""
+        elif indent is not None and (expanded.startswith(" " * indent)
+                                     or (not after_blank and not LIST_INTERRUPTER.match(expanded))):
+            after_blank = False
+            yield ""
+        else:
+            indent = None
+            yield line
+
+
 def prose_paragraphs(stem: str, *, sinhala=False) -> list[tuple[str, ...]]:
     """Keep prose; ignore math, Markdown tables/lists, numerals and code spans."""
     lines = mask_math(stem).splitlines()
@@ -116,8 +138,8 @@ def prose_paragraphs(stem: str, *, sinhala=False) -> list[tuple[str, ...]]:
                 if "|" not in lines[j]:
                     break
                 table_lines.add(j)
-    text = "\n".join("" if i in table_lines or line.lstrip().startswith("|")
-                     or LIST_ITEM.match(line) else line for i, line in enumerate(lines))
+    text = "\n".join(without_lists("" if i in table_lines or line.lstrip().startswith("|")
+                                   else line for i, line in enumerate(lines)))
     text = re.sub(r"`[^`\n]*`", " ", text)
     text = re.sub(r"!?\[([^\]]*)\]\([^)]*\)", r"\1", text)
     text = unicodedata.normalize("NFKC", text).casefold()
