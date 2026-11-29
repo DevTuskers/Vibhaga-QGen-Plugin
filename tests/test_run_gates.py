@@ -217,7 +217,7 @@ class BuildTest(unittest.TestCase):
             self.assertEqual(stub.calls[-1][-2:], ["--grade", "11"])
             self.assertEqual(json.loads((run / "gates.json").read_text())["stem-quality"], 1)
 
-    def test_depth_scope_does_not_narrow_cardless_si_terms_or_precritic(self):
+    def test_cardless_build_forwards_real_grade_to_si_terms_but_not_precritic(self):
         with tempfile.TemporaryDirectory() as td:
             run = make_run(Path(td))
             for grade, exam, expected in ((6, None, "6"), (None, "ol", "11"), (None, "al", "11")):
@@ -227,7 +227,12 @@ class BuildTest(unittest.TestCase):
                         rc = rg.cmd_build(build_args(run, grade=grade, exam=exam, rubric="easy"), runner=stub)
                     self.assertEqual(rc, 0)
                     for command in stub.calls:
-                        if any(Path(arg).name in ("check-si-terms.py", "precritic-lint.py") for arg in command):
+                        if any(Path(arg).name == "check-si-terms.py" for arg in command):
+                            if grade is None:
+                                self.assertNotIn("--grade", command)
+                            else:
+                                self.assertEqual(command[-2:], ["--grade", str(grade)])
+                        if any(Path(arg).name == "precritic-lint.py" for arg in command):
                             self.assertNotIn("--grade", command)
                         if any(Path(arg).name == "stem_quality.py" for arg in command):
                             self.assertEqual(command[-2:], ["--grade", expected])

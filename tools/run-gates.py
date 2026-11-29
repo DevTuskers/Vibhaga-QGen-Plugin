@@ -246,7 +246,7 @@ def cmd_build(args, runner=run_cmd, log=print) -> int:
     if rc:
         log(f"si-style: non-blocking stage exited {rc}")
     terms_argv = [sys.executable, str(TOOLS / "check-si-terms.py"), str(content)]
-    if args.card and args.grade is not None:
+    if args.grade is not None:
         terms_argv += ["--grade", str(args.grade)]
     rc, terms_out = runner(terms_argv)
     gates["si-terms"] = rc
