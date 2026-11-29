@@ -46,6 +46,7 @@ case "$data" in
   *) echo "read-only prefix missing" >&2; exit 9;;
 esac
 case "$data" in
+  *"-- QF"*) case "$data" in *"set row_security=off;"*) ;; *) exit 7;; esac ;;
   *"-- Q2"*|*"-- Q3"*) ;;
   *) echo "no Q marker in stdin" >&2; exit 8;;
 esac
@@ -182,6 +183,54 @@ class EndToEnd(unittest.TestCase):
             except SystemExit as e:
                 rc = e.code
         return rc, out.getvalue(), err.getvalue()
+
+    def test_family_stems_writes_all_statuses_snapshot_by_scoped_key_or_id(self):
+        path = Path(self.tmp.name) / "published.json"
+        snapshot = {"family_id": SID, "family_key": "synthetic-family", "lesson_id": ACTOR,
+                    "questions": [{"question_id": ACTOR, "stem": "Line one\n\nLine two.",
+                                   "stem_si": "සිංහල පෙළ.", "signal_key": "river-cleanup",
+                                   "signal_source_url": "https://news.example.test/river"}]}
+        block = sp.slice_proof(QUERIES.read_text(), "QF")
+        self.assertIn("JOIN family f ON q.family_id = f.family_id", block)
+        self.assertNotIn("status =", block)
+        for selector, argv_entry in (
+            (("--family-key", "synthetic-family", "--lesson-id", ACTOR), f"lesson_id={ACTOR}"),
+            (("--family-id", SID), f"family_id={SID}"),
+        ):
+            rc, out, err = self.run_main("family-stems", *selector, "--out", str(path),
+                                         extra={"FAKE_PSQL_OUT": out_line(["snapshot"], [json.dumps(snapshot)])})
+            self.assertEqual(rc, 0, err)
+            self.assertEqual(snapshot, json.loads(path.read_text()))
+            self.assertIn("1 existing question(s)", out)
+            self.assertNotIn("Line one", out)
+            argv = self.argv_log.read_text()
+            self.assertIn(argv_entry, argv)
+            self.assertNotIn("s3cret", argv)
+            self.assertNotIn("db.invalid.test", argv)
+
+    def test_family_stems_new_family_is_distinct_from_a_failed_query(self):
+        path = Path(self.tmp.name) / "published.json"
+        snapshot = {"family_id": None, "family_key": "synthetic-family", "lesson_id": ACTOR,
+                    "questions": []}
+        args = ("family-stems", "--family-key", "synthetic-family", "--lesson-id", ACTOR, "--out", str(path))
+        rc, _, err = self.run_main(*args, extra={"FAKE_PSQL_EXIT": "1"})
+        self.assertEqual(rc, 1, err)
+        self.assertFalse(path.exists())
+        payload = {"FAKE_PSQL_OUT": out_line(["snapshot"], [json.dumps(snapshot)])}
+        rc, _, err = self.run_main("family-stems", "--family-id", SID, "--out", str(path), extra=payload)
+        self.assertEqual(rc, 1, err)
+        self.assertFalse(path.exists())
+        rc, out, err = self.run_main(*args, extra=payload)
+        self.assertEqual(rc, 0, err)
+        self.assertIn("new family", out)
+        self.assertEqual(snapshot, json.loads(path.read_text()))
+
+    def test_family_stems_refuses_unscoped_key(self):
+        path = Path(self.tmp.name) / "published.json"
+        rc, _, err = self.run_main("family-stems", "--family-key", "synthetic-family", "--out", str(path))
+        self.assertEqual(rc, 2, err)
+        self.assertIn("--lesson-id UUID", err)
+        self.assertFalse(path.exists())
 
     # ---- q2 -----------------------------------------------------------------
     def test_q2_ok_t_exits_0(self):

@@ -1,0 +1,150 @@
+contexts:
+  - id: seedbeds
+    signal: S1
+    signal_source_url: https://news.example.test/seedbeds
+    signal_key: seedbeds
+    slots: {name: Saman, name_si: සමන්}
+    stem: |-
+      {ctx.name} is setting out beds for seedlings behind the school.
+
+      He ties a cord of length ${span}$ units and divides it into ${gaps}$ equal gaps.
+
+      How wide is one gap?
+    stem_si: |-
+      {ctx.name_si} පාසල පිටුපස පැළ පාත්ති සකස් කරයි.
+
+      ඔහු ඒකක ${span}$ ක් දිග නූලක් බැඳ එය සමාන පරතර ${gaps}$ කට බෙදයි.
+
+      එක් පරතරයක පළල කීය ද?
+  - id: puppet-stage
+    signal: S2
+    signal_source_url: https://news.example.test/puppet-stage
+    signal_key: puppet-stage
+    stem: |-
+      A puppet theatre uses lights to mark positions along the front of the stage.
+
+      The first and last lights are ${span}$ units apart, with ${gaps}$ equal spaces between them in all.
+
+      Find the distance between neighbours.
+    stem_si: |-
+      රූකඩ වේදිකාවක ඉදිරිපස ස්ථාන දැක්වීමට පහන් භාවිත කරයි.
+
+      පළමු පහනේ සිට අවසාන පහනට දුර ඒකක ${span}$ කි.
+
+      ඒ අතර සමාන පරතර ${gaps}$ ක් ඇත.
+
+      ළඟ ළඟ ඇති පහන් දෙකක් අතර දුර සොයන්න.
+  - id: canoe-dock
+    signal: S3
+    signal_source_url: https://news.example.test/canoe-dock
+    signal_key: canoe-dock
+    stem: |-
+      At a canoe dock, landing bays run beside a pier ${span}$ units long.
+
+      The dock keeper wants each of the ${gaps}$ bays to take up the same length, with no space left over.
+
+      Calculate the length of a bay.
+    stem_si: |-
+      ඔරු තොටුපළක ඒකක ${span}$ ක් දිග පාලමක් දිගේ ඔරු නැවැත්වීමට ඉඩ වෙන් කෙරේ.
+
+      පාලමේ සම්පූර්ණ දිග සමාන කොටස් ${gaps}$ කට බෙදයි.
+
+      එක් කොටසක දිග ගණනය කරන්න.
+  - id: weaving
+    signal: S4
+    signal_source_url: https://news.example.test/weaving
+    signal_key: weaving
+    stem: |-
+      A weaver plans stripes for a trial cloth.
+
+      The patterned section must measure ${span}$ units across and consist of ${gaps}$ stripes of the same width.
+
+      What width should she give each stripe?
+    stem_si: |-
+      රෙදි වියන කාන්තාවක් අත්හදා බැලීමේ රෙද්දකට ඉරි සැලසුම් කරයි.
+
+      ඒකක ${span}$ ක් පළල කොටසක් සමාන පළල ඇති ඉරි ${gaps}$ කින් විය යුතුය.
+
+      ඇය එක් ඉරකට දිය යුතු පළල කීය ද?
+  - id: bird-survey
+    signal: S5
+    signal_source_url: https://news.example.test/bird-survey
+    signal_key: bird-survey
+    stem: |-
+      Volunteers studying nesting birds survey ${span}$ units of a path.
+
+      To share the work evenly, they mark ${gaps}$ equal stretches for different teams.
+
+      How much of the path does each team survey?
+    stem_si: |-
+      කුරුලු කූඩු නිරීක්ෂණය කරන ස්වේච්ඡා සේවකයෝ ඒකක ${span}$ ක් දිග මඟක් පරීක්ෂා කරති.
+
+      වැඩ සමව බෙදා ගැනීමට ඔවුහු මඟ සමාන කොටස් ${gaps}$ කට සලකුණු කරති.
+
+      එක් කණ්ඩායමක් පරීක්ෂා කරන කොටසේ දිග කීය ද?
+  - id: robot-track
+    signal: S6
+    signal_source_url: https://news.example.test/robot-track
+    signal_key: robot-track
+    stem: |-
+      The robotics club tests whether its machine stops at regular intervals along a straight track.
+
+      It should cover ${span}$ units from the start in ${gaps}$ identical moves.
+
+      How far must it travel per move?
+    stem_si: |-
+      රොබෝ සංගමය තම යන්ත්‍රය සෘජු මඟක සමාන පරතරවලින් නවතී දැයි පරීක්ෂා කරයි.
+
+      එය ආරම්භයේ සිට ඒකක ${span}$ ක් සමාන චලන ${gaps}$ කින් යා යුතුය.
+
+      එක් චලනයකදී යා යුතු දුර කීය ද?
+  - id: relay
+    signal: S7
+    signal_source_url: https://news.example.test/relay
+    signal_key: relay
+    stem: |-
+      Organisers of a relay trial have a straight course of ${span}$ units.
+
+      Each of the ${gaps}$ runners covers an equal leg before passing the baton or crossing the finish.
+
+      Determine the length of a leg.
+    stem_si: |-
+      සහාය දිවීමේ තරගයක් සංවිධානය කරන අයට ඒකක ${span}$ ක් දිග සෘජු ධාවන මඟක් ඇත.
+
+      ධාවකයන් ${gaps}$ දෙනා සමාන දුර බැගින් දුවති.
+
+      එක් ධාවකයකු දුවන දුර සොයන්න.
+  - id: shelving
+    signal: S8
+    signal_source_url: https://news.example.test/shelving
+    signal_key: shelving
+    stem: |-
+      The library is arranging display compartments for models made by pupils.
+
+      Dividers split a shelf ${span}$ units wide into ${gaps}$ openings of equal width; ignore the divider thickness.
+
+      Find how much space each model gets.
+    stem_si: |-
+      පුස්තකාලය සිසුන් සෑදූ ආකෘති ප්‍රදර්ශනයට කොටස් සකස් කරයි.
+
+      ඒකක ${span}$ ක් පළල රාක්කය සමාන කොටස් ${gaps}$ කට බෙදයි.
+
+      බෙදුම් පටිවල ඝනකම නොසලකන්න.
+
+      එක් ආකෘතියකට ලැබෙන පළල සොයන්න.
+  - id: canal
+    signal: S9
+    signal_source_url: https://news.example.test/canal
+    signal_key: canal
+    stem: |-
+      An irrigation crew checks a new canal for leaks.
+
+      Its inspection team will divide the ${span}$-unit route into ${gaps}$ equal lengths so nobody walks farther than another.
+
+      Calculate one inspector's route length.
+    stem_si: |-
+      වාරිමාර්ග කණ්ඩායමක් අලුත් ඇළක ජලය කාන්දු වේ දැයි බලයි.
+
+      ඒකක ${span}$ ක් දිග ඇළ සමාන කොටස් ${gaps}$ කට බෙදා පරීක්ෂා කරයි.
+
+      එක් පරීක්ෂකයකු ඇවිදින දුර ගණනය කරන්න.

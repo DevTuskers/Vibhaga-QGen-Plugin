@@ -170,6 +170,8 @@ abbreviations immediately before or after numbers.
 
 An exact fingerprint changed with every number tuple, but whole batches of variants told the same story.
 A table with a one-line introduction is still a thin setup. Keep the family reasoning chain and use a
-different full bilingual context per variant, anchored to a kept signal. The build checks prose depth by
-grade and compares scenarios after stripping data and maths; family critics also reject paraphrased
-repeats and filler. See [description depth](../../skills/creative-signals/SKILL.md#8-description-depth-by-grade).
+different full bilingual context per variant from fresh signals in the per-run file, not the family spec.
+Check the read-only family snapshot before expanding: the same signal topic with a new URL or S# is
+still reuse. The gates check prose depth by grade and compare scenarios after stripping data and maths;
+family critics also reject paraphrased repeats and filler. See
+[description depth](../../skills/creative-signals/SKILL.md#8-description-depth-by-grade).

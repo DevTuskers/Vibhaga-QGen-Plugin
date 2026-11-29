@@ -21,8 +21,10 @@ Never paste card examples, exercises or live rows into a search.
 ## 1. Budget (lean runs)
 
 These per-question chain rules are for Quick runs. On the [scaled path](../generate/SKILL.md#scaled-run-families),
-apply the signal filter to every context-bank entry before the family plan critique. A kept signal can
-inspire genuinely different hypothetical situations; the approved family chain is shared, the story is not.
+filter fresh signals for every run context before the family plan critique. Capture the source URL and
+a stable lowercase topic key (2–80 characters; lowercase letters, digits and hyphens, starting with a
+letter or digit). S# labels are only local to a run. Do not reuse a family's topic key, even with a
+different source URL. The approved reasoning chain is shared, not the story.
 
 - About **6 web searches and 4 page reads** for a 10-question batch, one pass, no re-searching later rounds.
 - Collect **12–15 candidates**, keep **at least one per planned question** (a signal may feed two questions
@@ -125,6 +127,7 @@ dollar signs delimit maths.
 For each language, the gate compares stems alone and stems with nested part text. It fails at ≥0.85
 ordered prose-token similarity or a shared run of at least eight tokens in the setup. Final task
 paragraphs, part text and standard instructions are not checked for shared runs. The family expander
-also checks every raw context stem and its part text after replacing all template slots with the same token. These checks
+also checks the per-run raw contexts and part text after masking math and normalizing slots, then
+compares new stems with the family's stored stems in both languages. These checks
 catch reskins, not every paraphrase. A critic checks grade fit and genuine differences in setting,
 purpose and characters. An Easy question can have a short reasoning chain without being context-free.

@@ -208,9 +208,11 @@ def similarity_ratio(a, b):
                SequenceMatcher(None, b, a, autojunk=False).ratio())
 
 
-def scenario_findings(rows: list[Stem], *, label="Q") -> list[str]:
+def scenario_findings(rows: list[Stem], *, label="Q", against: list[Stem] | None = None) -> list[str]:
     issues = []
-    for a, b in combinations(rows, 2):
+    pairs = combinations(rows, 2) if against is None else product(rows, against)
+    other_label = label if against is None else "existing question "
+    for a, b in pairs:
         matches = []
         for language, left, right, left_parts, right_parts, left_setup, right_setup in (
             ("English", a.words, b.words, a.part_words, b.part_words, a.setup, b.setup),
@@ -228,7 +230,7 @@ def scenario_findings(rows: list[Stem], *, label="Q") -> list[str]:
                 matches.append(f"{language} scenario similarity {ratio:.3f}; "
                                f"shared run of {run} >= {MIN_COMMON_RUN} setup tokens")
         if matches:
-            issues.append(f"FAIL {label}{a.n} / {label}{b.n}: " + "; ".join(matches))
+            issues.append(f"FAIL {label}{a.n} / {other_label}{b.n}: " + "; ".join(matches))
     return issues
 
 

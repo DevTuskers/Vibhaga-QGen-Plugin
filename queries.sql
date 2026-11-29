@@ -298,3 +298,27 @@ CROSS JOIN LATERAL (
     AND l.action IN ('lesson_note.created', 'lesson_note.updated')
 ) a
 WHERE n.lesson_id = :'lesson_id'::uuid AND n.note_id = :'note_id'::uuid;
+
+-- QF — all stored family stems and signal provenance, including drafts
+WITH family AS (
+  SELECT family_id, family_key, lesson_id
+  FROM public.question_families
+  WHERE family_id = NULLIF(:'family_id', '')::uuid
+     OR (family_key = :'family_key' AND lesson_id = NULLIF(:'lesson_id', '')::uuid)
+)
+SELECT jsonb_build_object(
+  'family_id', (SELECT family_id FROM family),
+  'family_key', COALESCE((SELECT family_key FROM family), NULLIF(:'family_key', '')),
+  'lesson_id', COALESCE((SELECT lesson_id FROM family), NULLIF(:'lesson_id', '')::uuid),
+  'questions', COALESCE((
+    SELECT jsonb_agg(jsonb_build_object(
+      'question_id', q.question_id,
+      'stem', q.question_text_english,
+      'stem_si', q.question_text_sinhala,
+      'signal_source_url', q.signal_source_url,
+      'signal_key', q.signal_key
+    ) ORDER BY q.question_id)
+    FROM public.questions q
+    JOIN family f ON q.family_id = f.family_id
+  ), '[]'::jsonb)
+) AS snapshot;

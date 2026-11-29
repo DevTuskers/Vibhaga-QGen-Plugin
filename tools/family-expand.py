@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
 """Expand a reviewed family to content.yaml and a private variants ledger.
 
-    family-expand.py FAMILY --count 12 --seed 5 --out content.yaml --ledger variants.yaml
+    family-expand.py FAMILY --contexts run.yaml --published published.json --count 12 --seed 5 --out content.yaml --ledger variants.yaml
 
 The spec declares `id`, `cell_id`, `id_seed`, `difficulty`, `lessons`, `params`,
-`constraints`, `solver`, `contexts` and a normal `question` without `n` (see
-the fixture). Each context supplies bilingual stems, a signal ID, optional
-bilingual part text by dotted label and optional strings in `slots`.
+`constraints`, `solver` and a normal `question` without `n` (see the fixture).
+The run file's `contexts` list supplies bilingual stems, a signal ID, source URL
+and topic key, optional part text by dotted label and optional strings in `slots`.
 Use --grade for an early depth check; supply --band only if difficulty is
 missing. Use --signals to verify context anchors against the kept signal table.
-Prior ledger contexts cannot be reused.
+Use sql-proof.py family-stems to obtain the comparison snapshot.
 Solver entries are ordered exact arithmetic expressions over parameters and
 earlier entries. Constraints use the existing answers-as-code whitelist.
 Optional `figure` is an existing VDD builder template; pass `--figures-out` for
@@ -35,6 +35,7 @@ from pathlib import Path
 
 import yaml
 
+from signal_metadata import SIGNAL_FIELDS, signal_metadata
 from stem_quality import (BANDS, GRADES, MIN_COMMON_RUN, capitalized_tokens, depth_findings, mask_math,
                           prose_paragraphs, scenario_capitals, scenario_findings, stems)
 
@@ -227,14 +228,15 @@ def context_bank(raw, question, givens, kept_signals=None):
     if not isinstance(raw, list) or not raw:
         raise ValueError("contexts must be a nonempty list")
     bank = {}
+    used_signals = set()
     names = {}
     capitals = {}
     missing_givens = []
     check_shared_prose(question, {}, "")
     for context in raw:
         if not isinstance(context, dict) or set(context) - {
-                "id", "signal", "stem", "stem_si", "parts", "slots"}:
-            raise ValueError("each context needs id, signal, stem and stem_si (optional parts and slots)")
+                "id", "signal", "stem", "stem_si", "parts", "slots", *SIGNAL_FIELDS}:
+            raise ValueError("invalid context fields; expected id, signal, bilingual stems and signal metadata (optional parts and slots)")
         key, signal = context.get("id"), context.get("signal")
         if not isinstance(key, str) or not bp.BP_ID_RE.fullmatch(key) or key in bank:
             raise ValueError("context ids must be unique lowercase keys")
@@ -242,6 +244,14 @@ def context_bank(raw, question, givens, kept_signals=None):
             raise ValueError(f"context {key}: signal must be a kept S# ID")
         if kept_signals is not None and signal not in kept_signals:
             raise ValueError(f"context {key}: signal {signal} is not in the kept signal table")
+        try:
+            provenance = signal_metadata(context)
+        except ValueError as exc:
+            raise ValueError(f"context {key}: {exc}") from exc
+        topic = provenance["signal_key"]
+        if topic in used_signals:
+            raise ValueError(f"context {key}: duplicate signal_key {topic!r}")
+        used_signals.add(topic)
         fields = ("stem", "stem_si")
         if any(not isinstance(context.get(f), str) or not context[f].strip() for f in fields):
             raise ValueError(f"context {key}: stem and stem_si must be nonempty")
@@ -281,10 +291,10 @@ def context_bank(raw, question, givens, kept_signals=None):
             elif (owner := capitals[token][0]) != key and not (actor and capitals[token][1]):
                 print(f"WARN context {owner} / context {key}: repeated capitalised token {token!r}",
                       file=sys.stderr)
-        bank[key] = signal, slots, template
+        bank[key] = signal, provenance, slots, template
     if missing_givens:
         raise ValueError("\n".join(missing_givens))
-    skeletons = {"questions": [{"n": key, **skeleton(template)} for key, (_, _, template) in bank.items()]}
+    skeletons = {"questions": [{"n": key, **skeleton(template)} for key, (_, _, _, template) in bank.items()]}
     if findings := scenario_findings(stems(skeletons), label="context "):
         raise ValueError("raw context bank: " + "\n".join(findings))
     return bank
@@ -327,9 +337,30 @@ def bind_figure_refs(question, alias, figure_id):
             ref["figure"] = figure_id
 
 
-def expand(spec, count, seed, first, history=(), *, grade=None, band=None, kept_signals=None):
+def published_questions(snapshot, family, lesson):
+    if (not isinstance(snapshot, dict) or snapshot.get("family_key") != family
+            or str(snapshot.get("lesson_id")).lower() != lesson.lower()
+            or "family_id" not in snapshot):
+        raise ValueError("published snapshot must match this family's key and lesson")
+    family_id, rows = snapshot["family_id"], snapshot.get("questions")
+    if (not isinstance(rows, list) or (family_id is None and rows)
+            or (family_id is not None and not bs.is_uuid(family_id))):
+        raise ValueError("invalid published snapshot family or question list")
+    for row in rows:
+        fields = ("stem", "stem_si", *SIGNAL_FIELDS)
+        if (not isinstance(row, dict) or not bs.is_uuid(row.get("question_id"))
+                or any(field not in row or (row[field] is not None and not isinstance(row[field], str))
+                       for field in fields)):
+            raise ValueError("invalid question in published snapshot")
+    return rows
+
+
+def expand(spec, count, seed, first, history=(), *, contexts, published, grade=None, band=None,
+           kept_signals=None):
     if not isinstance(spec, dict):
         raise ValueError("expected a family mapping")
+    if "contexts" in spec:
+        raise ValueError("family spec may not contain contexts; use --contexts")
     family, cell = spec.get("id"), spec.get("cell_id")
     if not all(isinstance(x, str) and bp.BP_ID_RE.fullmatch(x) for x in (family, cell)):
         raise ValueError("id and cell_id must be lowercase keys")
@@ -351,7 +382,7 @@ def expand(spec, count, seed, first, history=(), *, grade=None, band=None, kept_
     question, figure = spec.get("question"), spec.get("figure")
     if not isinstance(question, dict) or question.get("lessons") != list(lessons):
         raise ValueError("question.lessons must name the sole lesson key")
-    if {"n", "blueprint_id", "blueprint_seed", "figure", "difficulty", "family_key"} & set(question):
+    if {"n", "blueprint_id", "blueprint_seed", "figure", "difficulty", "family_key", *SIGNAL_FIELDS} & set(question):
         raise ValueError("question may not override generated numbers, blueprint keys, figure or difficulty")
     if figure is not None and (not isinstance(figure, dict) or not isinstance(figure.get("template"), str)):
         raise ValueError("figure needs a VDD template")
@@ -366,15 +397,15 @@ def expand(spec, count, seed, first, history=(), *, grade=None, band=None, kept_
     if not isinstance(constraints, list) or not all(isinstance(x, str) for x in constraints):
         raise ValueError("constraints must be expression strings")
     validate_template(question, set(solver))
-    bank = context_bank(spec.get("contexts"), question, required_givens(values, solver, question), kept_signals)
-    grow = f"grow the bank to cover the family's variant cap ({limit})"
+    bank = context_bank(contexts, question, required_givens(values, solver, question), kept_signals)
     if count > len(bank):
-        raise ValueError(f"{family}: requested {count} variants but only {len(bank)} distinct contexts; {grow}")
-    if len(bank) < 8:
-        raise ValueError(f"{family}: context bank needs at least 8 entries")
-    if count + len(colliding) > len(bank):
-        raise ValueError(f"{family}: requested {count} variants plus {len(colliding)} prior uses exceed "
-                         f"the {len(bank)} contexts; {grow}")
+        raise ValueError(f"{family}: requested {count} variants but only {len(bank)} distinct contexts")
+    previous = published_questions(published, family, next(iter(lessons.values())))
+    used_signals = {row["signal_key"] for row in previous if row["signal_key"] is not None}
+    for key, (_, provenance, _, _) in bank.items():
+        # The topic key alone matches every previously used URL/key pair as well.
+        if provenance["signal_key"] in used_signals:
+            raise ValueError(f"context {key}: signal_key {provenance['signal_key']!r} already used by {family}")
     max_den = positive_int(spec.get("max_denominator", 100), "max_denominator")
     max_abs = positive_int(spec.get("max_abs", 10_000), "max_abs")
 
@@ -384,8 +415,7 @@ def expand(spec, count, seed, first, history=(), *, grade=None, band=None, kept_
     draws = list(itertools.product(*values.values()))
     rng = random.Random(seed)
     rng.shuffle(draws)
-    used = {row.get("context_id") for row in colliding}
-    context_ids = [key for key in bank if key not in used]
+    context_ids = list(bank)
     rng.shuffle(context_ids)
     for draw in draws:
         number_key = tuple(sorted(draw))
@@ -405,7 +435,7 @@ def expand(spec, count, seed, first, history=(), *, grade=None, band=None, kept_
             continue
         fig = render(figure, env, typed=True) if figure is not None else None
         for i, context_id in enumerate(context_ids):
-            signal, slots, template = bank[context_id]
+            signal, provenance, slots, template = bank[context_id]
             item = render(template, env, context=slots)
             surface = surface_key(item, fig)
             if surface not in seen_surface:
@@ -423,12 +453,14 @@ def expand(spec, count, seed, first, history=(), *, grade=None, band=None, kept_
             figures.append({**fig, "figure_id": fid, "stem": fig.get("stem") or item["stem"]})
             item["figure"] = fid
         ledger.append({"family_id": family, "cell_id": cell, "n": n, "seed": seed,
-                       "context_id": context_id, "signal": signal,
+                       "context_id": context_id, "signal": signal, **provenance,
                        "lesson_id": next(iter(lessons.values())), "band": difficulty, "variant_cap": limit,
                        "question_id": bs.q_id(id_seed.strip(), f"q{n}"),
                        "params": params, "number_key": list(number_key), "surface_sha256": surface,
                        "answers": {name: str(value) for name, value in answers.items()}})
-        questions.append({"n": n, "difficulty": difficulty, "family_key": ledger[-1]["family_id"], **item})
+        variant = ledger[-1]
+        questions.append({"n": n, "difficulty": difficulty, "family_key": variant["family_id"],
+                          **{field: variant[field] for field in SIGNAL_FIELDS}, **item})
         context_ids.pop(i)
         seen_numbers.add(number_key)
         seen_surface.add(surface)
@@ -439,6 +471,8 @@ def expand(spec, count, seed, first, history=(), *, grade=None, band=None, kept_
     content = {"id_seed": id_seed, "difficulty": difficulty, "lessons": lessons, "questions": questions}
     rows = stems(content)
     findings = scenario_findings(rows)
+    existing = stems({"questions": [{**row, "n": row["question_id"]} for row in previous]})
+    findings += scenario_findings(rows, against=existing)
     if grade is not None:
         findings += depth_findings(rows, grade)
     if findings:
@@ -453,6 +487,8 @@ def expand(spec, count, seed, first, history=(), *, grade=None, band=None, kept_
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("family", type=Path)
+    parser.add_argument("--contexts", type=Path, required=True)
+    parser.add_argument("--published", type=Path, required=True, help="snapshot from sql-proof.py family-stems")
     parser.add_argument("--count", required=True, type=int)
     parser.add_argument("--seed", required=True, type=int)
     parser.add_argument("--first", type=int, default=1)
@@ -466,12 +502,17 @@ def main():
     args = parser.parse_args()
     try:
         spec = yaml.safe_load(args.family.read_text(encoding="utf-8"))
+        run = yaml.safe_load(args.contexts.read_text(encoding="utf-8"))
+        if not isinstance(run, dict) or set(run) != {"contexts"}:
+            raise ValueError("--contexts must contain a contexts list")
+        published = json.loads(args.published.read_text(encoding="utf-8"))
         history = [row for path in args.prior_ledger
                    for row in yaml.safe_load(path.read_text(encoding="utf-8"))["variants"]]
         kept_signals = (set(SIGNAL_ROW.findall(args.signals.read_text(encoding="utf-8")))
                         if args.signals is not None else None)
         content, ledger, figures = expand(spec, args.count, args.seed, args.first, history,
-                                          grade=args.grade, band=args.band, kept_signals=kept_signals)
+                                          contexts=run["contexts"], published=published, grade=args.grade,
+                                          band=args.band, kept_signals=kept_signals)
         if figures and args.figures_out is None:
             raise ValueError("a family with a VDD template requires --figures-out")
         for path, data in ((args.out, content), (args.ledger, ledger)):

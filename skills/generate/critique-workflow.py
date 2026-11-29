@@ -86,6 +86,7 @@ def jobs_for(cfg):
         return [("sample", report, (
             f"Mode: family sample\nPaths: content {cfg['content']}; "
             f"family specs {json.dumps(cfg['families'])}; ledgers {json.dumps(cfg['ledgers'])}; "
+            f"run contexts {json.dumps(cfg['contexts'])}; published snapshots {json.dumps(cfg['published'])}; "
             f"signals {cfg['signals']}; card {cfg['card']}; visual evidence {cfg.get('visual', 'none')}; "
             f"write the report to {report}."
         ) + previous_prompt(cfg.get("previous", {}).get("sample", {})))]

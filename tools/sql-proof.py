@@ -3,6 +3,7 @@
 
     sql-proof.py q2 <session_id> --expected N [--db-env FILE] [--out FILE.json]
     sql-proof.py q3 --actor <uuid> [--auth-env FILE] [--out FILE.json]
+    sql-proof.py family-stems (--family-id UUID | --family-key KEY --lesson-id UUID) --out published.json
 
 q2 runs queries.sql Q2 — the post-publish proof — and Q2b — the bilingual completeness proof (0024) — on the CONTENT database; q3 runs Q3 — the admin
 sign-out revocation proof — on the SAME database: the Admin Auth project is merged into the content
@@ -167,7 +168,10 @@ def run_proof(pg: dict[str, str], block: str, variables: list[tuple[str, str]], 
         argv += ["-v", f"{k}={v}"]
     argv += ["-f", "-"]
     try:
-        proc = subprocess.run(argv, input=f"set default_transaction_read_only=on;\n{block}",
+        read_only = "set default_transaction_read_only=on;\n"
+        if tag == "family-stems":
+            read_only += "set row_security=off;\n"
+        proc = subprocess.run(argv, input=read_only + block,
                               capture_output=True, text=True, env={**os.environ, **pg})
     except FileNotFoundError:
         die("psql is not on PATH", 1)   # a failed proof, not a usage error
@@ -185,10 +189,10 @@ def run_proof(pg: dict[str, str], block: str, variables: list[tuple[str, str]], 
               + ("" if shown else " — no stderr"), file=sys.stderr)
         for l in shown:
             print(f"{PROG}:   {l}", file=sys.stderr)
-        if any("qgen" in l and "does not exist" in l for l in err):
+        if tag == "q3" and any("qgen" in l and "does not exist" in l for l in err):
             print(f"{PROG}: qgen.q3 missing — the one-time setup SQL in "
                   "skills/generate/SKILL.md step 11 was not run on the merged project", file=sys.stderr)
-        elif any("permission denied" in l for l in err):
+        elif tag == "q3" and any("permission denied" in l for l in err):
             print(f"{PROG}: the Q3 role needs USAGE on schema qgen and EXECUTE on qgen.q3 — "
                   "see the one-time setup in skills/generate/SKILL.md step 11", file=sys.stderr)
         raise SystemExit(1)
@@ -294,9 +298,39 @@ def main(argv: list[str] | None = None) -> int:
     q3.add_argument("--auth-env", help="a dotenv file to read VIBHAGA_ADMIN_AUTH_DB_URL (or "
                                        "DATABASE_URL) from")
     q3.add_argument("--out", help="write the counts JSON to this path")
+    family = sub.add_parser("family-stems", help="snapshot all stored stems and signals for a family")
+    selector = family.add_mutually_exclusive_group(required=True)
+    selector.add_argument("--family-id")
+    selector.add_argument("--family-key")
+    family.add_argument("--lesson-id", help="required with --family-key (keys are scoped to a lesson)")
+    family.add_argument("--db-env")
+    family.add_argument("--out", required=True, help="write private family snapshot JSON here")
     a = ap.parse_args(argv)
 
     sql_text = QUERIES.read_text(encoding="utf-8")
+    if a.cmd == "family-stems":
+        if a.family_id is not None:
+            if not UUID_RE.fullmatch(a.family_id) or a.lesson_id is not None:
+                die("--family-id must be a UUID and cannot be combined with --lesson-id")
+        elif not re.fullmatch(r"[a-z0-9][a-z0-9_-]{0,79}", a.family_key) or not UUID_RE.fullmatch(a.lesson_id or ""):
+            die("--family-key needs a valid key and --lesson-id UUID")
+        block = slice_proof(sql_text, "QF")
+        pg = cr.pg_env_from_url(cr.resolve_db_url(a.db_env))
+        variables = [("family_id", a.family_id or ""), ("family_key", a.family_key or ""),
+                     ("lesson_id", a.lesson_id or "")]
+        row = run_proof(pg, block, variables, "family-stems")
+        try:
+            snapshot = json.loads(row["snapshot"])
+            if not isinstance(snapshot, dict) or not isinstance(snapshot.get("questions"), list):
+                raise ValueError
+        except (KeyError, TypeError, ValueError):
+            die("family-stems returned an invalid snapshot", 1)
+        if a.family_id is not None and snapshot.get("family_id") != a.family_id.lower():
+            die("no family matched --family-id", 1)
+        write_out(a.out, snapshot)
+        print(f"family-stems: {len(snapshot['questions'])} existing question(s); "
+              f"{'family found' if snapshot.get('family_id') else 'new family'}")
+        return 0
     if a.cmd == "q2":
         if not UUID_RE.match(a.session_id):
             die(f"session_id {a.session_id!r} is not a uuid")

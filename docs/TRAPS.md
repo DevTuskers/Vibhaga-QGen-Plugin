@@ -57,4 +57,4 @@ case you need. The paper-era cases are [archived](traps/archive.md).
 | <a name="t-qg-13--the-wide-frame-that-starved-the-overlap-and-the-region-label-far-from-its-target"></a><a name="t-qg-13"></a>[T-QG-13](traps/figures.md#t-qg-13) | Keep overlap and region labels legible in the fitted frame. |
 | <a name="t-qg-14--the-readability-rule-that-lived-only-in-a-checklist"></a><a name="t-qg-14"></a>[T-QG-14](traps/authoring.md#t-qg-14) | a readability rule enforced only by a hand-run checklist lets run-on approaches through while stems and parts have no layout rule |
 | <a name="t-qg-15--singlish-can-corrupt-unit-symbols-and-point-labels"></a><a name="t-qg-15"></a>[T-QG-15](traps/authoring.md#t-qg-15) | Keep units and point labels out of Singlish transliteration. |
-| <a name="t-qg-16"></a>[T-QG-16](traps/authoring.md#t-qg-16) | A new parameter tuple is not a new scenario; tables do not add description depth. |
+| <a name="t-qg-16"></a>[T-QG-16](traps/authoring.md#t-qg-16) | A new parameter tuple is not a new scenario; use fresh run signals and compare with stored family stems. |

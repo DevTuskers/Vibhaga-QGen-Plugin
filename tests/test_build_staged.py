@@ -152,6 +152,21 @@ class BuildStagedTest(unittest.TestCase):
 
     # ---- refusals (exit 2) ------------------------------------------------
 
+    def test_refuses_invalid_family_signal_provenance(self):
+        """Exercise signal_metadata through the independently callable staging builder."""
+        for fields, error in (
+            ({"signal_key": "river-tour", "signal_source_url": "https://news.example.test/river"},
+             "requires a family reference"),
+            ({"family_key": "routes", "signal_source_url": "https://news.example.test/river"},
+             "signal_key must match"),
+            ({"family_key": "routes", "signal_key": "river-tour",
+              "signal_source_url": "https://news.example.test/" + "🏞" * 1024}, "HTTP(S) URL"),
+        ):
+            with self.subTest(error=error), tempfile.TemporaryDirectory() as tmp:
+                spec = copy.deepcopy(BASE)
+                spec["questions"][0].update(fields)
+                self.assert_refuses(spec, tmp, error)
+
     def test_refuse_duplicate_n(self):
         spec = copy.deepcopy(BASE)
         spec["questions"].append(copy.deepcopy(spec["questions"][0]))

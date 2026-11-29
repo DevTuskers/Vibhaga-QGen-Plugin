@@ -90,10 +90,9 @@ per-row build, visual, validation, flagged publish and SQL proof gates remain in
    the card or authored cells change. Update coverage without re-approving the same revision.
 2. **Family plan critique.** Plan one line per new family with a stable Q-key, cell ID, task chain,
    proposed variant count, difficulty evidence and a sourced signal plus the student/teacher rubric.
-   Before critique, add a `contexts` list to the family item in `plan-items.yaml`: at least eight entries
-   and at least as many as the planned variants. Draw from the reusable grade bank. Give each entry a
+   Before critique, plan at least one fresh context per proposed variant in this run. Give each entry a
    stable ID, its own kept S# anchor from `signals.md`, and a sketch of the setting, who needs the result,
-   and which details the student must turn into maths. Use several signal categories across the bank:
+   and which details the student must turn into maths. Use several signal categories across the run:
    Sri Lankan news/infrastructure, sport, culture/festivals, environment, science/space, world events and
    everyday life. Vary the people, roles and places; where fictional names fit, reflect Sinhala, Tamil,
    Muslim and Burgher communities naturally. Do not just rename the same person in the same story.
@@ -107,21 +106,30 @@ per-row build, visual, validation, flagged publish and SQL proof gates remain in
    shortfall. Record a per-lesson variant budget and use the default cap of 30 per family; check both
    against prior and planned rows before expansion.
 3. **Expand.** Write exact solver expressions, a separate check for every answer leaf, and shared bilingual
-   answer templates. In the family spec, supply each approved context's `id`, `signal` and complete
-   `stem`/`stem_si`. Both languages must include every parameter used by the solver or check in
+   answer templates. Keep scenario entries out of the [family spec](../../tests/fixtures/scaled-family.yaml).
+   Gather fresh creative signals for this run and write a [per-run contexts file](../../tests/fixtures/scaled-run-contexts.yaml)
+   with a top-level `contexts` list: one entry per variant, each with a run-local `id`, kept `signal` (S#),
+   stable lowercase `signal_key`, HTTP(S) `signal_source_url`, and complete `stem`/`stem_si`. Use the
+   same topic key for the same signal even when a different URL covers it; keys must be distinct within
+   the file. Both languages must include every parameter used by the solver or check in
    the stem or part text. Override `text`/`text_si` in `parts` by label (`a`, `a.i`) for anything
    longer than a short task phrase (eight or more prose tokens). Supply strings in `slots` for
-   `{ctx.name}`-style references (see [synthetic spec](../../tests/fixtures/scaled-family.yaml)).
-   Run `python3 tools/family-expand.py <family.yaml> --count <N> --seed <seed> --first <first-Q> --grade <g> --signals <signals.md> --out <content.yaml> --ledger <variants.yaml>`.
+   `{ctx.name}`-style references.
+   **Required before expansion:** run
+   `python3 tools/sql-proof.py family-stems --family-key <key> --lesson-id <lesson-UUID> --out <published.json>`
+   (or use `--family-id <UUID>` instead of key and lesson). This reads both stems and signal metadata
+   from questions of all statuses. For a new family, query by key and lesson; the snapshot confirms
+   no matching family yet. A failed query is not evidence of a new family. Keep the snapshot private.
+   Run `python3 tools/family-expand.py <family.yaml> --contexts <run.yaml> --published <published.json> --count <N> --seed <seed> --first <first-Q> --grade <g> --signals <signals.md> --out <content.yaml> --ledger <variants.yaml>`.
+   The expander refuses missing or mismatched snapshots, similar existing family stems in either
+   language, and topic keys already used by that family, even if the URL changed.
    `--grade` is optional for the tool; provide it to check bilingual depth on all emitted contexts before
    writing outputs. The spec's `difficulty` sets the band; only use `--band` if it is absent.
-   The entire raw bank must contain at least eight entries and at least `--count` distinct contexts.
    Use unique names, including across families in the batch, and context slots rather than hard-coded names
    in shared part and answer prose.
-   Pass `--prior-ledger` for each available prior or pending ledger: expansion requires enough contexts
-   for both prior uses and this request, never repeats one within an expansion, and checks exact repeats
-   and the family cap. Grow the bank to cover the variant cap without reusing contexts. The ledger records
-   each variant's context ID and signal. For a VDD template, also pass
+   Pass `--prior-ledger` for each available prior or pending ledger to check exact repeats and the family
+   cap; context IDs are only local to this run. The ledger records the context ID, S# and stable
+   signal fields. For a VDD template, also pass
    `--figures-out <specs/figures.json>`. Use one `id_seed` and disjoint
    question-number ranges for the session; merge the family outputs' questions and figure maps and
    concatenate their figure spec lists. Keep each ledger and sample list in private run files. Apply the
@@ -130,7 +138,8 @@ per-row build, visual, validation, flagged publish and SQL proof gates remain in
    scenario prose across families too.
 4. **Sample critique.** Before publishing, a fresh `family sample` critic reviews the solver and ledger
    sample, max(3, ceil(10%)) per family capped at its size, drawn by the expander's seed. Give paths to
-   the specs, ledgers, `signals.md`, prepared content and scope card, not actor notes or suggestions.
+   the specs, run contexts, published snapshots, ledgers, `signals.md`, prepared content and scope card,
+   not actor notes or suggestions.
    The critic checks that the settings and purposes are distinct and the prose has the right depth
    in both media; a repeated scenario is MAJOR even if the names or maths change. Fix a major
    finding at the family level, re-expand affected rows, re-run mechanical gates and re-sample. The
@@ -142,9 +151,10 @@ per-row build, visual, validation, flagged publish and SQL proof gates remain in
    `unknown_direction`, `format` and `creative_rationale` from the approved plan and blueprint.
    Run `python3 tools/playground-publish.py families upsert --variants <variants.yaml> --metadata <family-metadata.json> [--status draft|active|retired]`
    for each family before the ship gates. This reuses the normal admin credentials and takes the
-   lesson, key, band and cap from the expansion ledger. Expansion and build already carry the
-   ledger's key as `family_key` into each staged question; never strip it when merging families.
-   Keep the private context IDs stable for future runs; do not register or ship a rejected family.
+   lesson, key, band and cap from the expansion ledger. Expansion and build carry the ledger's
+   `family_key`, `signal_source_url` and `signal_key` into each staged question; keep them when
+   merging families. This path requires DB migration 0036 and its matching API publish support.
+   Do not register or ship a rejected family.
 
 Devin cloud: use the [Devin runtime](devin-runtime.md) modes for blueprint, family plan and family sample.
 
