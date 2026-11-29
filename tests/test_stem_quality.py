@@ -60,6 +60,20 @@ class StemQualityTests(unittest.TestCase):
         self.assertEqual(sq.scenario_findings(rows), [])
         self.assertEqual(rows[0].words[-14:], tuple(task.lower().rstrip(".").split()))
 
+    def test_final_task_before_standard_instructions_is_not_setup(self):
+        task = "\n\nCalculate the total cost of the order in rupees."
+        instructions = ("\n\nGive your answer correct to two decimal places."
+                        "\n\nYou must show all of your working.")
+        stories = (
+            "Students at a Kandy school are building Vesak lanterns for the zone near the temple and must buy paper and bamboo.",
+            "A cricket coach in Galle records the runs scored by his under-15 squad across a short tournament on the coast.",
+        )
+        for suffix in ("", instructions):
+            with self.subTest(suffix=suffix):
+                rows = sq.stems({"questions": [{"stem": story + task + suffix} for story in stories]})
+                self.assertEqual(rows[0].setup, tuple(sq.prose_paragraphs(stories[0])))
+                self.assertEqual(sq.scenario_findings(rows), [])
+
     def test_repeated_proper_names_warn_across_families(self):
         rows = sq.stems({"questions": [
             {"stem": "Nila records distances for a school trip.", "family_key": "trip"},

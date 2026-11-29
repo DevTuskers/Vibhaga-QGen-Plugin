@@ -158,10 +158,13 @@ def part_words(parts, *, sinhala=False):
 
 
 def setup_segments(paragraphs, *, sinhala=False):
-    if paragraphs and (paragraphs[-1][-1] in SINHALA_TASK_ENDS if sinhala else paragraphs[-1][0] in TASK_STARTS):
-        paragraphs = paragraphs[:-1]
     phrases = tuple(tuple(phrase.split()) for phrase in STANDARD_INSTRUCTIONS)
-    for paragraph in paragraphs:
+    end = len(paragraphs)
+    while end and paragraphs[end - 1] in phrases:
+        end -= 1
+    if end and (paragraphs[end - 1][-1] in SINHALA_TASK_ENDS if sinhala else paragraphs[end - 1][0] in TASK_STARTS):
+        end -= 1
+    for paragraph in paragraphs[:end]:
         start = i = 0
         while i < len(paragraph):
             matched = next((len(p) for p in phrases if paragraph[i:i + len(p)] == p), 0)
