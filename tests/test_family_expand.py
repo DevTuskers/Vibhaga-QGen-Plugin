@@ -181,17 +181,45 @@ class FamilyExpandTests(unittest.TestCase):
         self.assertFalse(self.content.exists())
 
     def test_context_id_can_repeat_in_a_later_run_with_a_new_signal(self):
-        first = yaml.safe_load(CONTEXTS.read_text())["contexts"][0]
+        first, second = yaml.safe_load(CONTEXTS.read_text())["contexts"][:2]
         result = self.run_tool(count=1, contexts=self.write_contexts([first]))
         self.assertEqual(result.returncode, 0, result.stderr)
         prior = self.work / "prior.yaml"
         self.ledger.rename(prior)
-        run = self.write_contexts([{**first, "signal_key": "other-topic"}])
+        run = self.write_contexts([{**second, "id": first["id"]}])
         result = self.run_tool(count=1, contexts=run, extra=("--prior-ledger", prior, "--first", "2"))
         self.assertEqual(result.returncode, 0, result.stderr)
         [row] = yaml.safe_load(self.ledger.read_text())["variants"]
         self.assertEqual(row["context_id"], first["id"])
-        self.assertEqual(row["signal_key"], "other-topic")
+        self.assertEqual(row["signal_key"], second["signal_key"])
+
+    def test_pending_ledger_refuses_reused_signal_key_with_a_new_story_and_url(self):
+        first, second = yaml.safe_load(CONTEXTS.read_text())["contexts"][:2]
+        result = self.run_tool(count=1, contexts=self.write_contexts([first]))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        prior = self.work / "prior.yaml"
+        self.ledger.rename(prior)
+        self.content.unlink()
+        run = self.write_contexts([{**second, "signal_key": first["signal_key"]}])
+        result = self.run_tool(count=1, contexts=run, extra=("--prior-ledger", prior, "--first", "2"))
+        self.assertEqual(result.returncode, 2, result.stderr)
+        self.assertIn("already used", result.stderr)
+        self.assertFalse(self.content.exists())
+
+    def test_pending_ledger_refuses_similar_stems_in_either_language_with_a_new_signal(self):
+        first, second = yaml.safe_load(CONTEXTS.read_text())["contexts"][:2]
+        result = self.run_tool(count=1, contexts=self.write_contexts([first]))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        prior = self.work / "prior.yaml"
+        self.ledger.rename(prior)
+        self.content.unlink()
+        for field, language in (("stem", "English"), ("stem_si", "Sinhala")):
+            with self.subTest(language=language):
+                run = self.write_contexts([{**second, field: first[field], "slots": first["slots"]}])
+                result = self.run_tool(count=1, contexts=run, extra=("--prior-ledger", prior, "--first", "2"))
+                self.assertEqual(result.returncode, 2, result.stderr)
+                self.assertIn(f"{language} scenario similarity", result.stderr)
+                self.assertFalse(self.content.exists())
 
     def test_mixed_families_keep_their_bands_when_merged(self):
         result = self.run_tool(count=1)
@@ -347,11 +375,13 @@ class FamilyExpandTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_history_excludes_previous_number_tuples_and_enforces_cap(self):
-        result = self.run_tool(count=4)
+        contexts = yaml.safe_load(CONTEXTS.read_text())["contexts"]
+        result = self.run_tool(count=4, contexts=self.write_contexts(contexts[:4]))
         self.assertEqual(result.returncode, 0, result.stderr)
         prior = self.work / "prior.yaml"
         self.ledger.rename(prior)
-        result = self.run_tool(count=4, extra=("--prior-ledger", prior, "--first", "5"))
+        result = self.run_tool(count=4, contexts=self.write_contexts(contexts[4:8]),
+                               extra=("--prior-ledger", prior, "--first", "5"))
         self.assertEqual(result.returncode, 0, result.stderr)
         keys = [{tuple(row["number_key"]) for row in yaml.safe_load(path.read_text())["variants"]}
                 for path in (prior, self.ledger)]

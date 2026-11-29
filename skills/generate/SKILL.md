@@ -127,8 +127,9 @@ per-row build, visual, validation, flagged publish and SQL proof gates remain in
    writing outputs. The spec's `difficulty` sets the band; only use `--band` if it is absent.
    Use unique names, including across families in the batch, and context slots rather than hard-coded names
    in shared part and answer prose.
-   Pass `--prior-ledger` for each available prior or pending ledger to check exact repeats and the family
-   cap; context IDs are only local to this run. The ledger records the context ID, S# and stable
+   Pass `--prior-ledger` for each available prior or pending ledger to check exact repeats, the family
+   cap, bilingual stem similarity and topic key reuse even before questions reach the DB. Context IDs
+   are only local to this run. The ledger records the rendered stems, context ID, S# and stable
    signal fields. For a VDD template, also pass
    `--figures-out <specs/figures.json>`. Use one `id_seed` and disjoint
    question-number ranges for the session; merge the family outputs' questions and figure maps and

@@ -368,9 +368,6 @@ def expand(spec, count, seed, first, history=(), *, contexts, published, grade=N
         raise ValueError("family id must not exceed 80 characters")
     count, first = positive_int(count, "count"), positive_int(first, "first question number")
     limit = positive_int(spec.get("variant_limit", 30), "variant_limit")
-    colliding = [row for row in history if row["family_id"] == family]
-    if count + len(colliding) > limit:
-        raise ValueError(f"{family}: requested and previous variants exceed limit {limit}")
     id_seed, difficulty, lessons = (spec.get(key) for key in ("id_seed", "difficulty", "lessons"))
     if band is not None and difficulty is not None and band != difficulty:
         raise ValueError("--band conflicts with the family spec difficulty")
@@ -379,6 +376,11 @@ def expand(spec, count, seed, first, history=(), *, contexts, published, grade=N
             or not isinstance(lessons, dict) or len(lessons) != 1
             or not all(bs.is_uuid(value) for value in lessons.values())):
         raise ValueError("id_seed, valid difficulty and exactly one lesson UUID are required")
+    lesson = next(iter(lessons.values()))
+    colliding = [row for row in history if row["family_id"] == family
+                 and row.get("lesson_id", lesson).lower() == lesson.lower()]
+    if count + len(colliding) > limit:
+        raise ValueError(f"{family}: requested and previous variants exceed limit {limit}")
     question, figure = spec.get("question"), spec.get("figure")
     if not isinstance(question, dict) or question.get("lessons") != list(lessons):
         raise ValueError("question.lessons must name the sole lesson key")
@@ -400,8 +402,8 @@ def expand(spec, count, seed, first, history=(), *, contexts, published, grade=N
     bank = context_bank(contexts, question, required_givens(values, solver, question), kept_signals)
     if count > len(bank):
         raise ValueError(f"{family}: requested {count} variants but only {len(bank)} distinct contexts")
-    previous = published_questions(published, family, next(iter(lessons.values())))
-    used_signals = {row["signal_key"] for row in previous if row["signal_key"] is not None}
+    previous = [*published_questions(published, family, lesson), *colliding]
+    used_signals = {row["signal_key"] for row in previous if row.get("signal_key") is not None}
     for key, (_, provenance, _, _) in bank.items():
         # The topic key alone matches every previously used URL/key pair as well.
         if provenance["signal_key"] in used_signals:
@@ -454,10 +456,11 @@ def expand(spec, count, seed, first, history=(), *, contexts, published, grade=N
             item["figure"] = fid
         ledger.append({"family_id": family, "cell_id": cell, "n": n, "seed": seed,
                        "context_id": context_id, "signal": signal, **provenance,
-                       "lesson_id": next(iter(lessons.values())), "band": difficulty, "variant_cap": limit,
+                       "lesson_id": lesson, "band": difficulty, "variant_cap": limit,
                        "question_id": bs.q_id(id_seed.strip(), f"q{n}"),
                        "params": params, "number_key": list(number_key), "surface_sha256": surface,
-                       "answers": {name: str(value) for name, value in answers.items()}})
+                       "answers": {name: str(value) for name, value in answers.items()},
+                       "stem": item["stem"], "stem_si": item["stem_si"]})
         variant = ledger[-1]
         questions.append({"n": n, "difficulty": difficulty, "family_key": variant["family_id"],
                           **{field: variant[field] for field in SIGNAL_FIELDS}, **item})
@@ -471,7 +474,8 @@ def expand(spec, count, seed, first, history=(), *, contexts, published, grade=N
     content = {"id_seed": id_seed, "difficulty": difficulty, "lessons": lessons, "questions": questions}
     rows = stems(content)
     findings = scenario_findings(rows)
-    existing = stems({"questions": [{**row, "n": row["question_id"]} for row in previous]})
+    existing = stems({"questions": [{**row, "n": row["question_id"]} for row in previous
+                                    if row.get("stem") or row.get("stem_si")]})
     findings += scenario_findings(rows, against=existing)
     if grade is not None:
         findings += depth_findings(rows, grade)
