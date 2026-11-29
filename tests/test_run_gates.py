@@ -652,7 +652,7 @@ class ShipTest(unittest.TestCase):
                  "published 2/2\nread-back 1: staged doc confirms 2 published + flagged\n"
                  "t77: 2 question(s) · 40 comparisons · 0 mismatch(es)\n"
                  "provenance: 2 id(s) · OK\nq3: PENDING — no DB URL source"),
-                (lambda j: "sql-proof" in j and " q2 " in " " + j, 0, "q2: ok"),
+                (lambda j: "sql-proof" in j and " q2 " in " " + j, 0, "q2: ok\nq2b: ok\nq2c: ok"),
             ]
             out = io.StringIO()
             with redirect_stdout(out):
@@ -673,6 +673,8 @@ class ShipTest(unittest.TestCase):
             # --expected defaulted to len(ids.json)
             q2call = next(c for c in stages if "sql-proof" in c)
             self.assertIn("--expected 2", q2call)
+            self.assertIn("--staged ", q2call)
+            self.assertIn("q2c: ok", o)
             gates = json.loads((run / "gates.json").read_text())
             self.assertEqual(gates["publish"], 0)
 

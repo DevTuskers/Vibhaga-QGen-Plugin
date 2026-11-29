@@ -55,6 +55,10 @@ if [ -n "$FAKE_PSQL_EXIT" ]; then
   exit "$FAKE_PSQL_EXIT"
 fi
 case "$data" in
+  *"-- Q2c"*)
+    if [ -n "$FAKE_Q2C_ERROR" ]; then echo "$FAKE_Q2C_ERROR" >&2; exit 3; fi
+    [ "$QGEN_EXPECTED_SIGNALS" = "$FAKE_EXPECTED_SIGNALS" ] || exit 6
+    printf '%s\\n' "$FAKE_PSQL_OUT_C";;
   *"-- Q2b"*) printf '%s\\n' "${FAKE_PSQL_OUT_B:-$FAKE_PSQL_OUT}";;
   *)          printf '%s\\n' "$FAKE_PSQL_OUT";;
 esac
@@ -155,6 +159,8 @@ class EndToEnd(unittest.TestCase):
         psql.write_text(FAKE_PSQL, encoding="utf-8")
         psql.chmod(0o755)
         self.argv_log = root / "argv.log"
+        self.staged = root / "staged.json"
+        self.staged.write_text(json.dumps({"questions": [{"question_id": SID}]}))
         self.env = {
             "PATH": f"{self.bindir}{os.pathsep}{os.environ.get('PATH', '')}",
             "FAKE_PSQL_ARGV": str(self.argv_log),
@@ -164,6 +170,9 @@ class EndToEnd(unittest.TestCase):
             # empty defaults: the stub treats "" as unset and ambient leakage can't reach a test
             "FAKE_PSQL_OUT": "",
             "FAKE_PSQL_OUT_B": "",
+            "FAKE_PSQL_OUT_C": out_line(["signal_questions", "signal_mismatches", "ok"], [0, 0, "t"]),
+            "FAKE_EXPECTED_SIGNALS": "[]",
+            "FAKE_Q2C_ERROR": "",
             "FAKE_PSQL_EXIT": "",
             "FAKE_PSQL_ERR": "",
         }
@@ -172,6 +181,8 @@ class EndToEnd(unittest.TestCase):
         self.tmp.cleanup()
 
     def run_main(self, *args, drop=(), extra=None):
+        if args[0] == "q2" and "--staged" not in args:
+            args += ("--staged", str(self.staged))
         env = {**self.env, **(extra or {})}
         out, err = io.StringIO(), io.StringIO()
         with patch.dict(os.environ, env), \
@@ -372,6 +383,32 @@ class EndToEnd(unittest.TestCase):
         self.assertTrue(payload["ok"])
         self.assertEqual(payload["counts"]["questions"], 4)
         self.assertNotIn("ok", payload["counts"])
+        self.assertEqual(payload["counts"]["q2c"], {"signal_questions": 0, "signal_mismatches": 0})
+
+    def test_q2c_checks_expected_signals_and_fails_on_mismatch_or_missing_columns(self):
+        signal = {"question_id": ACTOR, "signal_source_url": "https://news.example.test/river",
+                  "signal_key": "river-tour"}
+        self.staged.write_text(json.dumps({"questions": [{"question_id": SID}, signal]}))
+        vals = [1, 4, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, "t"]
+        env = {"FAKE_PSQL_OUT": out_line(Q2_COLS, vals),
+               "FAKE_EXPECTED_SIGNALS": json.dumps([signal])}
+        block = sp.slice_proof(QUERIES.read_text(), "Q2c")
+        self.assertIn("q.source_batch_id = :'batch_id'::uuid", block)
+        for field in ("signal_source_url", "signal_key"):
+            self.assertIn(f"q.{field} IS DISTINCT FROM e.{field}", block)
+        for mismatches in (0, 1):
+            result = out_line(["signal_questions", "signal_mismatches", "ok"],
+                              [1, mismatches, "f" if mismatches else "t"])
+            rc, out, err = self.run_main("q2", SID, "--expected", "4",
+                                         extra={**env, "FAKE_PSQL_OUT_C": result})
+            self.assertEqual(rc, mismatches, err)
+            self.assertIn("q2c: NOT ok" if mismatches else "q2c: ok", out)
+            self.assertNotIn(signal["signal_source_url"], self.argv_log.read_text())
+        rc, out, err = self.run_main("q2", SID, "--expected", "4",
+                                     extra={**env, "FAKE_Q2C_ERROR": "ERROR: column q.signal_key does not exist"})
+        self.assertEqual(rc, 1)
+        self.assertNotIn("q2c: ok", out)
+        self.assertIn("column q.signal_key does not exist", err)
 
     # ---- q3 -----------------------------------------------------------------
     def test_q3_ok_t_exits_0(self):

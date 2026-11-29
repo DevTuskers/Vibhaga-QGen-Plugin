@@ -37,7 +37,7 @@ forked or re-implemented and no gate is lowered:
           4. visual-check --session --staged staged.json --claims-dir figures
              (only with --session-check) ·
              5. publish --dry-run --accept-signatures N · 6. publish --accept-signatures N ·
-             7. sql-proof.py q2 --expected (default: len(ids.json))
+             7. sql-proof.py q2 --staged staged.json --expected (default: len(ids.json))
 
 Each chain STOPS at the first failing stage, prints that stage's exit code plus its last
 ~15 output lines, and propagates the exit code (so a NOT-ok Q3 inside publish exits 5
@@ -538,9 +538,9 @@ def cmd_ship(args, runner=run_cmd, log=print) -> int:
 
     # 7. the Q2 proof
     rc, out = runner([sys.executable, str(SQLPROOF), "q2", sid,
-                      "--expected", str(expected)])
+                      "--expected", str(expected), "--staged", str(staged)])
     gates["q2"] = rc
-    shown = quote(out, r"^q2:", log=log)
+    shown = quote(out, r"^q2[bc]?:", log=log)
     if rc:
         return fail(gates, run, "q2", rc, out, shown)
 

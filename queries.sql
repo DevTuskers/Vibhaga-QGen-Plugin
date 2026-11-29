@@ -144,6 +144,22 @@ SELECT r.*,
         AND r.part_approach_no_english = 0 AND r.part_approach_no_sinhala = 0 AND r.part_final_no_english = 0) AS ok
 FROM r;
 
+-- Q2c — staged family provenance persisted in the published batch
+WITH expected AS (
+  SELECT *
+  FROM jsonb_to_recordset(:'expected_signals'::jsonb)
+       AS e(question_id uuid, signal_source_url text, signal_key text)
+), counts AS (
+  SELECT count(*) AS signal_questions,
+         count(*) FILTER (WHERE q.question_id IS NULL
+                           OR q.signal_source_url IS DISTINCT FROM e.signal_source_url
+                           OR q.signal_key IS DISTINCT FROM e.signal_key) AS signal_mismatches
+  FROM expected e
+  LEFT JOIN public.questions q
+    ON q.question_id = e.question_id AND q.source_batch_id = :'batch_id'::uuid
+)
+SELECT *, (signal_mismatches = 0) AS ok FROM counts;
+
 -- ============================================================================================
 -- Q3 — Admin sign-out revocation proof for the actor             DATABASE: content
 -- Variables: actor_id (uuid — the user id the tool signed in as; it prints it on logout).

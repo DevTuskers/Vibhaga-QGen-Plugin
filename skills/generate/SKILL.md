@@ -39,7 +39,7 @@ No figures unless a question needs one. Never re-read a skill or corpus file alr
    → exit 0. Rubric defaults from content difficulty (easy→easy, medium→medium, hard→medium-hard); a mixed batch (`difficulty: medium` + per-question `difficulty: hard`) defaults to `--rubric by-band`, which checks each question against its own band (Hard: R only as (a), last leaf H); `--rubric` overrides. Build also runs warning-only `si-style.py` followed by blocking `unit-notation.py`; a figureless run skips figure stages.
 6. `session create --name "<standard name>" --scope "grade=<g>,subject=Mathematics,medium=<medium>" --lessons <ids> --difficulty <content band>
    --ledger $A/ledger.json` → `run-gates.py ship …` (takes ~5 min for 10 questions; run in the background, not
-   under a short timeout) → `sql-proof.py q2 <sid> --expected <N>` (requested question count; `q2: ok`, `q2b: ok`) →
+   under a short timeout) → `sql-proof.py q2 <sid> --expected <N> --staged $A/staged.json` (`q2: ok`, `q2b: ok`, `q2c: ok`) →
    `embeddings-refresh --grade <g> --subject Mathematics`.
 7. Run the [batch self-check and critics](#batch-critique-and-fixes). Start the two critics together when
    figures exist; at most three batch rounds, with unchanged chunks carried forward.
@@ -439,9 +439,10 @@ same two checkout paths in the critic's spawn prompt.
     **Then refresh the similarity vectors** for the pool so the critic's Q4e (and the next run's `similar`) sees
     these rows: `python3 $T embeddings-refresh --grade <g> --subject Mathematics` → `remaining 0`. It writes only
     derived vectors, never content; a 502 `embedding_unavailable` does not undo the publish — retry it later.
-11. **Prove it by SQL:** `python3 tools/sql-proof.py q2 <sid> --expected <N> --out $A/q2.json` → `q2: ok` AND
-    `q2b: ok` (both lines come from the one `q2` command — there is no `q2b` subcommand; Q2b is the 0024 bilingual-completeness proof — every stem and approach has both sides;
-    flagged, published, paperless, scope, 0 signed, 0 unanswered leaves). Q3 is now automatic: every **write**
+11. **Prove it by SQL:** `python3 tools/sql-proof.py q2 <sid> --expected <N> --staged $A/staged.json --out $A/q2.json`
+    must report `q2: ok` (flagged, published, paperless, in scope, no signatures or unanswered leaves),
+    `q2b: ok` (bilingual completeness), and `q2c: ok` (stored signal URL and key match the staged values).
+    Q3 is now automatic: every **write**
     subcommand's logout runs it (step 10) — on a `q3: PENDING` line (no URL source at all) run the Q3
     `SELECT`, actor id substituted, through the Supabase MCP `execute_sql` on the **content**
     project (the Admin Auth project is merged into it — there is one Supabase project now), and record its
