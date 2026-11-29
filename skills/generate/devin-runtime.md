@@ -41,7 +41,7 @@ Common keys: `stage` (`plan`, `batch`, `blueprint` or `sample`), `round` (intege
 | `plan` | `plan` object with `items`, `similar`, `dedup`, `signals` (paths) and `cards` (list of scope-card paths); `reports`: `{"plan": "<path>"}` | `previous`: `{"plan": {"report": "<path>"}}` |
 | `batch` | `batch_id`, `corpus`, `db_env`, `vc`, `figures` (boolean), `chunks` (list of objects below) | `admin` and `web` together for non-sibling checkouts |
 | `blueprint` | `mode: "families"`, `blueprint`, `card` (paths); `reports: {"blueprint": "<path>"}` | `previous: {"blueprint": {"report": "<path>"}}` |
-| `sample` | `mode: "families"`, `content`, `card` (paths), `families`, `ledgers` (lists of paths); `reports: {"sample": "<path>"}` | `visual` (path), `previous: {"sample": {"report": "<path>"}}` |
+| `sample` | `mode: "families"`, `content`, `card`, `signals` (paths), `families`, `ledgers` (lists of paths); `reports: {"sample": "<path>"}` | `visual` (path), `previous: {"sample": {"report": "<path>"}}` |
 
 For scaled family plans set `mode: "families"` and add `plan.blueprint` (approved blueprint) and
 `plan.families` (reviewed live family index). Quick plans default to two rounds; scaled family

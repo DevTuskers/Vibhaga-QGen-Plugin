@@ -20,6 +20,10 @@ Never paste card examples, exercises or live rows into a search.
 
 ## 1. Budget (lean runs)
 
+These per-question chain rules are for Quick runs. On the [scaled path](../generate/SKILL.md#scaled-run-families),
+apply the signal filter to every context-bank entry before the family plan critique. A kept signal can
+inspire genuinely different hypothetical situations; the approved family chain is shared, the story is not.
+
 - About **6 web searches and 4 page reads** for a 10-question batch, one pass, no re-searching later rounds.
 - Collect **12–15 candidates**, keep **at least one per planned question** (a signal may feed two questions
   only if their task chains differ).
@@ -94,3 +98,25 @@ Then a line `searches: N · page reads: M · kept: K of C`.
 The plan critic reads `signals.md` with the plan ([`qgen-critic` §8](../../agents/qgen-critic.md)): every line
 cites a kept signal, the plan uses the fact honestly (§4), the signal is school-appropriate (§3.3) and in scope
 (§3.2). A missing, misused or unsafe signal is a REPLACE, like a copied chain.
+
+## 8. Description depth by grade
+
+Use the story to make the student identify the givens and their relationship, not to pad a bare calculation.
+Use equivalent depth in Sinhala and English; lay out one idea per paragraph.
+
+| Grade | What the student should read and model |
+|---|---|
+| 6 | Two or three short sentences about a familiar activity, with concrete givens and one clear goal. |
+| 7 | A slightly fuller everyday situation: who needs the answer and one condition that matters. |
+| 8 | A short setup in a recognisable setting with linked givens or a small data display to interpret. |
+| 9 | A developed situation with a clear purpose and linked conditions; the student selects relevant givens. |
+| 10 | Separate setup and task paragraphs; relate multiple facts or representations before deciding what to calculate. |
+| 11 | A substantial O/L Paper II-style setup in short paragraphs: establish a purpose, explain how the givens or a constraint arise, then pose a task that requires modelling the situation. |
+
+`run-gates.py build --grade N` uses the English stem as a mechanical proxy. The
+[word floors](../../tools/description-depth.yaml) rise with grade; maths, numerals, Markdown tables and
+list entries, and inline code do not count. Grade 11 also needs at least two prose paragraphs. The
+gate fails a batch pair at ≥0.85 ordered prose-token
+similarity (the larger of both SequenceMatcher directions). This catches numeric reskins, not every
+paraphrase or padded story. A critic checks the grade fit and genuine differences in setting, purpose and
+characters in both media. An Easy band can have a short reasoning chain without becoming a context-free exercise.

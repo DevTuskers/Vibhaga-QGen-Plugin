@@ -87,7 +87,7 @@ class StubRunner:
 def build_args(run, **over):
     import argparse
     base = {"run": str(run), "medium": "sinhala", "vc_out": None, "card": [],
-            "grade": None, "cards_dir": None, "rubric": None}
+            "grade": 6, "cards_dir": None, "rubric": None}
     base.update(over)
     return argparse.Namespace(**base)
 
@@ -177,7 +177,7 @@ class BuildTest(unittest.TestCase):
             self.assertFalse(any("visual-check" in c for c in joined))
             gates = json.loads((run / "gates.json").read_text())
             self.assertEqual(gates, {
-                "si-style": 0, "si-terms": 0, "unit-notation": 0, "templates": 0,
+                "si-style": 0, "si-terms": 0, "unit-notation": 0, "stem-quality": 0, "templates": 0,
                 "audit:Q1": 1,
             })
 
@@ -202,6 +202,19 @@ class BuildTest(unittest.TestCase):
             self.assertFalse(any("build-staged.py" in c for c in commands))
             self.assertEqual(json.loads((run / "gates.json").read_text()),
                              {"si-style": 0, "si-terms": 0, "unit-notation": 1})
+
+    def test_stem_quality_failure_stops_build_without_cards(self):
+        with tempfile.TemporaryDirectory() as td:
+            run = make_run(Path(td))
+            stub = StubRunner()
+            stub.canned.append((lambda j: "stem_quality.py" in j, 1, "FAIL Q1: thin stem"))
+            out = io.StringIO()
+            with redirect_stdout(out):
+                rc = rg.cmd_build(build_args(run, grade=11), runner=stub)
+            self.assertEqual(rc, 1)
+            self.assertIn("stage stem-quality: exit 1 — stopping", out.getvalue())
+            self.assertEqual(stub.calls[-1][-2:], ["--grade", "11"])
+            self.assertEqual(json.loads((run / "gates.json").read_text())["stem-quality"], 1)
 
     def test_precritic_checks_figures_without_cards(self):
         with tempfile.TemporaryDirectory() as td:
@@ -589,7 +602,7 @@ class BuildTest(unittest.TestCase):
             run = make_run(Path(td))
             stub = StubRunner()
             with self.assertRaises(SystemExit) as e:
-                rg.cmd_build(build_args(run, card=["L07=7"]), runner=stub)
+                rg.cmd_build(build_args(run, card=["L07=7"], grade=None), runner=stub)
             self.assertEqual(e.exception.code, 2)
             self.assertEqual(stub.calls, [])          # refused before any stage ran
 

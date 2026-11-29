@@ -29,7 +29,7 @@ No figures unless a question needs one. Never re-read a skill or corpus file alr
    (`part_approach_no_sinhala`; `build-staged.py` now refuses it) — always add a Sinhala sentence to the approach. Easy pictograph parts are ONE read (one row, or a given count → its row); reading two rows and adding is M. A "Is X correct? Show your working" part is H — in a Medium batch ask the computation instead ("how many more …", "find the wrong entry").
 3b. **Plan critic** — follow [Plan-stage critic](#plan-stage-critic): select N OK candidates that meet the
    requested lesson/band mix before rewriting. At most two rounds, the second only for replacements. Never author unreviewed lines.
-4. Write `$A/content.yaml` (bilingual, readable layout, required `difficulty: easy|medium|hard`; questions may override it; `check:` on every leaf).
+4. Write `$A/content.yaml` (bilingual, readable layout, required `difficulty: easy|medium|hard`; questions may override it; `check:` on every leaf). Follow the [grade description depth](../creative-signals/SKILL.md#8-description-depth-by-grade); build blocks thin or repeated stems.
    **Assess Cognitive Decoding & Spatial Imagery (CDS Index)** via [`assess-spatial-imagination`](../assess-spatial-imagination/SKILL.md):
    if a question's description requires visualizing multi-point coordinate grids, 2D composite shapes, folding, or
    spatial transformations exceeding the grade benchmark (e.g. CDS > 4 for Grades 7–8), **you must provide a visual
@@ -90,8 +90,15 @@ per-row build, visual, validation, flagged publish and SQL proof gates remain in
    the card or authored cells change. Update coverage without re-approving the same revision.
 2. **Family plan critique.** Plan one line per new family with a stable Q-key, cell ID, task chain,
    proposed variant count, difficulty evidence and a sourced signal plus the student/teacher rubric.
-   Maintain a reusable grade context bank; choose one kept signal for each family plan. Contexts may be
-   clearly fictional (“suppose”), with plausible invented quantities; figures asserted as real are sourced.
+   Before critique, add a `contexts` list to the family item in `plan-items.yaml`: at least eight entries
+   and at least as many as the planned variants. Draw from the reusable grade bank. Give each entry a
+   stable ID, its own kept S# anchor from `signals.md`, and a sketch of the setting, who needs the result,
+   and which details the student must turn into maths. Use several signal categories across the bank:
+   Sri Lankan news/infrastructure, sport, culture/festivals, environment, science/space, world events and
+   everyday life. Vary the people, roles and places; where fictional names fit, reflect Sinhala, Tamil,
+   Muslim and Burgher communities naturally. Do not just rename the same person in the same story.
+   Follow the [grade description depth](../creative-signals/SKILL.md#8-description-depth-by-grade).
+   “Suppose” permits plausible fictional quantities; facts are sourced. Keep the approved reasoning chain.
    Run the family tier of [Copy check](#copy-check) against the card and live chains. Keep a private
    indexed list of reviewed live families, with each chain's row IDs; give the critic that index and a
    dedup sheet for legacy or otherwise unmapped rows. Do not treat rows missing from the index as covered.
@@ -99,17 +106,24 @@ per-row build, visual, validation, flagged publish and SQL proof gates remain in
    replacements up to four family plan rounds; at cap proceed only with OK families and report any
    shortfall. Record a per-lesson variant budget and use the default cap of 30 per family; check both
    against prior and planned rows before expansion.
-3. **Expand.** Write exact solver expressions, a separate check for every answer leaf, and one set of
-   bilingual templates per approved family (see [synthetic spec](../../tests/fixtures/scaled-family.yaml)).
+3. **Expand.** Write exact solver expressions, a separate check for every answer leaf, and shared bilingual
+   answer templates. In the family spec, supply each approved context's `id`, `signal` and complete
+   `stem`/`stem_si`; optionally override `text`/`text_si` in `parts` by label (`a`, `a.i`) or supply strings
+   in `slots` for `{ctx.name}`-style references in prose (see [synthetic spec](../../tests/fixtures/scaled-family.yaml)).
    Run `python3 tools/family-expand.py <family.yaml> --count <N> --seed <seed> --first <first-Q> --out <content.yaml> --ledger <variants.yaml>`.
-   Pass `--prior-ledger` for each available prior or pending ledger to check exact repeats and the family
-   cap. For a VDD template, also pass `--figures-out <specs/figures.json>`. Use one `id_seed` and disjoint
+   Pass `--prior-ledger` for each available prior or pending ledger: expansion prefers unused contexts,
+   then least-used, never repeats one within an expansion, and checks exact repeats and the family cap.
+   The ledger records the context ID and signal per variant. For a VDD template, also pass
+   `--figures-out <specs/figures.json>`. Use one `id_seed` and disjoint
    question-number ranges for the session; merge the family outputs' questions and figure maps and
    concatenate their figure spec lists. Keep each ledger and sample list in private run files. Apply the
-   variant tier of Copy check to the combined renderings, then run build and all pre-publish checks.
+   variant tier of Copy check to the combined renderings, then run build with `--grade` and all pre-publish
+   checks. Build compares scenario prose across families too.
 4. **Sample critique.** Before publishing, a fresh `family sample` critic reviews the solver and ledger
    sample, max(3, ceil(10%)) per family capped at its size, drawn by the expander's seed. Give paths to
-   the specs, ledgers, prepared content and scope card, not actor notes or suggestions. Fix a major
+   the specs, ledgers, `signals.md`, prepared content and scope card, not actor notes or suggestions.
+   The critic checks that the settings and purposes are distinct and the prose has the right depth
+   in both media; a repeated scenario is MAJOR even if the names or maths change. Fix a major
    finding at the family level, re-expand affected rows, re-run mechanical gates and re-sample. The
    usual independent diagram review still applies to every published figure, in chunks if needed.
    The sample replaces the per-row **content** critic, not the all-row SQL/staged reconciliation and
@@ -121,6 +135,7 @@ per-row build, visual, validation, flagged publish and SQL proof gates remain in
    for each family before the ship gates. This reuses the normal admin credentials and takes the
    lesson, key, band and cap from the expansion ledger. Expansion and build already carry the
    ledger's key as `family_key` into each staged question; never strip it when merging families.
+   Keep the private context IDs stable for future runs; do not register or ship a rejected family.
 
 Devin cloud: use the [Devin runtime](devin-runtime.md) modes for blueprint, family plan and family sample.
 
@@ -536,8 +551,9 @@ A match on one part only, where the other parts are new, is a scaffold echo (MIN
 surface wording/data against other variants and pending/live rows, not task-chain identity. Use
 embedding candidates at a recorded pilot threshold and inspect exact given-number tuple reuse
 (including legacy rows absent from the ledger). Embeddings are advisory, not a replacement for
-inspection; reject confirmed surface duplicates and repeated number tuples within a family. Vary the
-numbers, context, unknown or representation only where the approved reasoning chain still holds.
+inspection; reject confirmed surface duplicates and repeated number tuples within a family. Each variant
+needs a genuinely different situation, not just different numbers or names. The numbers, unknown and
+representation may vary only where the approved reasoning chain still holds.
 
 ### Difficulty bands
 

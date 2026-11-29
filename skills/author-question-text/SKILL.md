@@ -234,6 +234,10 @@ that would be a separate Admin proposal and ADR. See the [gate rationale](refere
 
 ## 5. Writing the stem
 
+- **Write a situation the student uses.** Follow the [grade description depth](../creative-signals/SKILL.md#8-description-depth-by-grade)
+  in both languages. Build blocks thin English stems and near-identical scenario prose. A table, extra
+  numbers or a new name cannot replace a meaningful setup.
+
 - ⭐ **Lay the stem and every part out for a phone.** A single newline is a line break; a blank
   line is a paragraph break (`remark-breaks`). One idea or step per paragraph:
 

@@ -16,6 +16,7 @@ forked or re-implemented and no gate is lowered:
           0a. check-si-terms.py content.yaml — blocking: every Sinhala maths term
              must match the corpus-cited dictionary terms/si-maths-terms.yaml
           0b. unit-notation.py content.yaml — blocking Sinhala unit-notation check
+          0c. stem_quality.py content.yaml --grade N — blocking scenario variety and depth
           1. vdd_templates.py build specs/figures.json → figures/ (skipped when the file is
              absent or [] — every figure is then hand-drawn)
           2. per figure id — ids from specs/figures.json ∪ the basenames of every file in
@@ -44,8 +45,7 @@ here too). On success build prints one line per figure (`Q1 audit ok · vdd-chec
 vc PASS 375×131`) then `gates: ok — N figures, M questions, contact sheet <path>`; ship
 quotes the key lines (validate summary, published k/n, read-back 1, t77, provenance, every
 q3: line, the q2 line) then `ship: ok`. Every run that reaches stage 1 writes
-<run>/gates.json — {stage: rc} (a die before stage 1 — missing inputs, `--card` sans
-`--grade` — exits 2 without one).
+<run>/gates.json — {stage: rc} (invalid or missing inputs exit 2).
 
 Exit: 0 ok · the first failing stage's code otherwise · 2 usage/missing input.
 """
@@ -207,8 +207,8 @@ def staged_fields(staged: dict) -> list[dict]:
 # ----------------------------------------------------------------------------- build
 def cmd_build(args, runner=run_cmd, log=print) -> int:
     run = Path(args.run)
-    if args.card and args.grade is None:
-        die("--card needs --grade N (cards resolve under maths/grade-NN/scope-cards/)")
+    if args.grade not in range(6, 12):
+        die("build needs --grade N (6–11) for the stem depth gate")
     if not run.is_dir():
         die(f"no run dir {run}")
     specs_path = run / "specs" / "figures.json"
@@ -254,6 +254,14 @@ def cmd_build(args, runner=run_cmd, log=print) -> int:
         log(unit_out.rstrip())
     if rc:
         return fail(gates, run, "unit-notation", rc, unit_out)
+    rc, out = runner([sys.executable, str(TOOLS / "stem_quality.py"), str(content),
+                      "--grade", str(args.grade)])
+    gates["stem-quality"] = rc
+    if rc:
+        shown = quote(out, r"FAIL|stem-quality:", log=log)
+        return fail(gates, run, "stem-quality", rc, out, shown)
+    if out.strip():
+        log(out.rstrip())
     hand_by_id = {fid: (fig, claims) for fid, fig, claims in hand}
     per_fig: dict[str, dict] = {f: {} for f in fig_ids}
 
@@ -545,7 +553,8 @@ def main(argv: list[str] | None = None) -> int:
     b.add_argument("--medium", required=True, choices=["sinhala", "english", "tamil"])
     b.add_argument("--vc-out", help="visual-check output dir (default: <run>/../vc)")
     b.add_argument("--card", action="append", default=[], help="KEY=NN for precritic-lint")
-    b.add_argument("--grade", type=int, help="required with --card")
+    b.add_argument("--grade", type=int, choices=range(6, 12), required=True,
+                   help="grade for stem depth and scope checks")
     b.add_argument("--cards-dir", help="passed through to precritic-lint")
     b.add_argument("--rubric", choices=["easy", "medium", "medium-hard", "by-band"], default=None,
                    help="override the rubric inferred from content.yaml difficulty")

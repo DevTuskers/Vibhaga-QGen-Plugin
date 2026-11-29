@@ -4,7 +4,9 @@
     family-expand.py FAMILY --count 12 --seed 5 --out content.yaml --ledger variants.yaml
 
 The spec declares `id`, `cell_id`, `id_seed`, `difficulty`, `lessons`, `params`,
-`constraints`, `solver` and a normal `question` without `n` (see the fixture).
+`constraints`, `solver`, `contexts` and a normal `question` without `n` (see
+the fixture). Each context supplies bilingual stems, a signal ID, optional
+bilingual part text by dotted label and optional strings in `slots`.
 Solver entries are ordered exact arithmetic expressions over parameters and
 earlier entries. Constraints use the existing answers-as-code whitelist.
 Optional `figure` is an existing VDD builder template; pass `--figures-out` for
@@ -25,10 +27,13 @@ import random
 import re
 import sys
 import unicodedata
+from collections import Counter
 from fractions import Fraction
 from pathlib import Path
 
 import yaml
+
+from stem_quality import scenario_findings, stems
 
 TOOLS = Path(__file__).resolve().parent
 loader = importlib.util.spec_from_file_location("question_blueprint", TOOLS / "blueprint.py")
@@ -38,6 +43,7 @@ bs = bp.ca._bs()
 
 MAX_SPACE = 100_000
 IDENTIFIER = re.compile(r"\b[A-Za-z_][A-Za-z0-9_]*\b")
+FAMILY_SLOT_RE = re.compile(r"\{((?:ctx\.)?[A-Za-z][A-Za-z0-9_]*)\}")
 
 
 def positive_int(value, name):
@@ -98,7 +104,7 @@ def display(value):
     return sign + r"\frac{" + str(abs(value.numerator)) + "}{" + str(value.denominator) + "}"
 
 
-def render(value, env, *, typed=False, arithmetic=False):
+def render(value, env, *, context=None, typed=False, arithmetic=False):
     if isinstance(value, str):
         slot = bp.SLOT_RE.fullmatch(value)
         if typed and slot and slot[1] in env:
@@ -108,6 +114,13 @@ def render(value, env, *, typed=False, arithmetic=False):
             return int(number) if number.denominator == 1 else float(number)
         def replace(match):
             name = match[1]
+            if name.startswith("ctx."):
+                if arithmetic or typed:
+                    raise ValueError(f"context slot {{{name}}} is only for question prose")
+                key = name[4:]
+                if context is None or key not in context:
+                    raise ValueError(f"unknown context slot {{{name}}}")
+                return context[key]
             prefix = value[:match.start()]
             latex_group = bp.CMD_GROUP_RE.search(prefix) or prefix.endswith(("^", "_", "}"))
             if name not in env:
@@ -118,16 +131,17 @@ def render(value, env, *, typed=False, arithmetic=False):
                 raise ValueError(f"ambiguous template slot {{{name}}} directly inside a LaTeX text group")
             result = f"({env[name]})" if arithmetic else display(env[name])
             return "{" + result + "}" if latex_group else result
-        return bp.SLOT_RE.sub(replace, value)
+        return FAMILY_SLOT_RE.sub(replace, value)
     if isinstance(value, dict):
-        return {key: render(item, env, typed=typed, arithmetic=key == "check") for key, item in value.items()}
+        return {key: render(item, env, context=context, typed=typed, arithmetic=key == "check")
+                for key, item in value.items()}
     if isinstance(value, list):
-        return [render(item, env, typed=typed) for item in value]
+        return [render(item, env, context=context, typed=typed) for item in value]
     return value
 
 
 def validate_template(node, solver, depth=0):
-    fields = ("stem", "stem_si") if depth == 0 else ("text", "text_si")
+    fields = ("text", "text_si") if depth else ()
     if not isinstance(node, dict):
         raise ValueError("question and parts must be mappings")
     parts = node.get("parts", [])
@@ -148,6 +162,53 @@ def validate_template(node, solver, depth=0):
             raise ValueError(f"question template needs nonempty {key}")
     for part in parts:
         validate_template(part, solver, depth + 1)
+
+
+def contextualize(node, overrides, prefix=""):
+    parts = node.get("parts")
+    if not parts:
+        return node
+    children = []
+    for part in parts:
+        label = prefix + str(part.get("label", ""))
+        updated = {**part, **overrides.pop(label, {})}
+        children.append(contextualize(updated, overrides, f"{label}."))
+    return {**node, "parts": children}
+
+
+def context_bank(raw, question):
+    if not isinstance(raw, list) or not raw:
+        raise ValueError("contexts must be a nonempty list")
+    bank = {}
+    for context in raw:
+        if not isinstance(context, dict) or set(context) - {
+                "id", "signal", "stem", "stem_si", "parts", "slots"}:
+            raise ValueError("each context needs id, signal, stem and stem_si (optional parts and slots)")
+        key, signal = context.get("id"), context.get("signal")
+        if not isinstance(key, str) or not bp.BP_ID_RE.fullmatch(key) or key in bank:
+            raise ValueError("context ids must be unique lowercase keys")
+        if not isinstance(signal, str) or not re.fullmatch(r"S[1-9][0-9]*", signal):
+            raise ValueError(f"context {key}: signal must be a kept S# ID")
+        fields = ("stem", "stem_si")
+        if any(not isinstance(context.get(f), str) or not context[f].strip() for f in fields):
+            raise ValueError(f"context {key}: stem and stem_si must be nonempty")
+        slots = context.get("slots", {})
+        if not isinstance(slots, dict) or any(
+                not isinstance(k, str) or not bp.NAME_RE.fullmatch(k) or not isinstance(v, str)
+                for k, v in slots.items()):
+            raise ValueError(f"context {key}: slots must map names to strings")
+        parts = context.get("parts", {})
+        if not isinstance(parts, dict) or any(
+                not isinstance(v, dict) or set(v) != {"text", "text_si"}
+                or any(not isinstance(t, str) or not t.strip() for t in v.values())
+                for v in parts.values()):
+            raise ValueError(f"context {key}: part overrides need nonempty text and text_si")
+        remaining = dict(parts)
+        template = contextualize({**question, **{f: context[f] for f in fields}}, remaining)
+        if remaining:
+            raise ValueError(f"context {key}: unknown part labels {', '.join(map(str, remaining))}")
+        bank[key] = signal, slots, template
+    return bank
 
 
 def surface_key(question, figure=None):
@@ -223,6 +284,9 @@ def expand(spec, count, seed, first, history=()):
     if not isinstance(constraints, list) or not all(isinstance(x, str) for x in constraints):
         raise ValueError("constraints must be expression strings")
     validate_template(question, set(solver))
+    bank = context_bank(spec.get("contexts"), question)
+    if count > len(bank):
+        raise ValueError(f"{family}: requested {count} variants but only {len(bank)} distinct contexts")
     max_den = positive_int(spec.get("max_denominator", 100), "max_denominator")
     max_abs = positive_int(spec.get("max_abs", 10_000), "max_abs")
 
@@ -232,6 +296,10 @@ def expand(spec, count, seed, first, history=()):
     draws = list(itertools.product(*values.values()))
     rng = random.Random(seed)
     rng.shuffle(draws)
+    uses = Counter(row.get("context_id") for row in colliding)
+    context_ids = list(bank)
+    rng.shuffle(context_ids)
+    context_ids.sort(key=uses.__getitem__)
     for draw in draws:
         number_key = tuple(sorted(draw))
         if number_key in seen_numbers or any(abs(x) > max_abs for x in draw):
@@ -248,7 +316,9 @@ def expand(spec, count, seed, first, history=()):
         answers = {name: env[name] for name in solver}
         if any(x.denominator > max_den or abs(x) > max_abs for x in answers.values()):
             continue
-        item = render(question, env)
+        context_id = context_ids[len(questions)]
+        signal, slots, template = bank[context_id]
+        item = render(template, env, context=slots)
         fig = render(figure, env, typed=True) if figure is not None else None
         surface = surface_key(item, fig)
         if surface in seen_surface:
@@ -264,6 +334,7 @@ def expand(spec, count, seed, first, history=()):
             figures.append({**fig, "figure_id": fid, "stem": fig.get("stem") or item["stem"]})
             item["figure"] = fid
         ledger.append({"family_id": family, "cell_id": cell, "n": n, "seed": seed,
+                       "context_id": context_id, "signal": signal,
                        "lesson_id": next(iter(lessons.values())), "band": difficulty, "variant_cap": limit,
                        "question_id": bs.q_id(id_seed.strip(), f"q{n}"),
                        "params": params, "number_key": list(number_key), "surface_sha256": surface,
@@ -276,6 +347,9 @@ def expand(spec, count, seed, first, history=()):
     if len(questions) != count:
         raise ValueError(f"{family}: only {len(questions)} distinct friendly variants for requested {count}")
     content = {"id_seed": id_seed, "difficulty": difficulty, "lessons": lessons, "questions": questions}
+    findings = scenario_findings(stems(content))
+    if findings:
+        raise ValueError(f"{family}: " + "\n".join(findings))
     if figures:
         content["figures"] = {fig["figure_id"]: f"figures/{fig['figure_id']}.json" for fig in figures}
     sample_size = min(count, max(3, (count + 9) // 10))

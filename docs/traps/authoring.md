@@ -163,3 +163,13 @@ point labels in English. The blocking `unit-notation.py` gate refuses Sinhala un
 abbreviations immediately before or after numbers.
 
 *Source: this plugin — unit-notation gate and blind-planning work.*
+
+<a name="t-qg-16"></a>
+
+## T-QG-16 — Family variants can be number reskins with thin stems
+
+An exact fingerprint changed with every number tuple, but whole batches of variants told the same story.
+A table with a one-line introduction is still a thin setup. Keep the family reasoning chain and use a
+different full bilingual context per variant, anchored to a kept signal. The build checks prose depth by
+grade and compares scenarios after stripping data and maths; family critics also reject paraphrased
+repeats and filler. See [description depth](../../skills/creative-signals/SKILL.md#8-description-depth-by-grade).

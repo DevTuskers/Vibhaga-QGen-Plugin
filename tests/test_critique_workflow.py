@@ -185,7 +185,8 @@ class CritiqueWorkflowTests(unittest.TestCase):
         for stage, tag, inputs, expected in (
             ("blueprint", "lesson blueprint", {"blueprint": "/test/grid.yaml"}, "blueprint /test/grid.yaml"),
             ("sample", "family sample", {"content": "/test/content.yaml", "families": ["/test/family.yaml"],
-                                         "ledgers": ["/test/ledger.yaml"]}, 'ledgers ["/test/ledger.yaml"]'),
+                                         "ledgers": ["/test/ledger.yaml"], "signals": "/test/signals.md"},
+             'ledgers ["/test/ledger.yaml"]; signals /test/signals.md'),
         ):
             with self.subTest(stage=stage):
                 self.events.clear()
