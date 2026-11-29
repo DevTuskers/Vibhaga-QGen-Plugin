@@ -106,12 +106,12 @@ Use equivalent depth in Sinhala and English; lay out one idea per paragraph.
 
 | Grade | English prose floor | What the student should read and model |
 |---|---:|---|
-| 6 | 20 | Two or three short sentences about a familiar activity, with concrete givens and one clear goal. |
-| 7 | 25 | A slightly fuller everyday situation: who needs the answer and one condition that matters. |
-| 8 | 30 | A recognisable setting with linked givens or a small data display to interpret. |
-| 9 | 36 | A developed situation with a clear purpose and linked conditions; the student selects relevant givens. |
-| 10 | 44 | At least two prose paragraphs; relate multiple facts or representations before deciding what to calculate. |
-| 11 | 55 | At least two prose paragraphs in an O/L Paper II-style setup: establish a purpose, explain how the givens or a constraint arise, then pose a task that requires modelling the situation. |
+| 6 | 21 | Two or three short sentences about a familiar activity, with concrete givens and one clear goal. |
+| 7 | 24 | A slightly fuller everyday situation: who needs the answer and one condition that matters. |
+| 8 | 27 | A recognisable setting with linked givens or a small data display to interpret. |
+| 9 | 30 | A developed situation with a clear purpose and linked conditions; the student selects relevant givens. |
+| 10 | 33 | At least two prose paragraphs; relate multiple facts or representations before deciding what to calculate. |
+| 11 | 36 | At least two prose paragraphs in an O/L Paper II-style setup: establish a purpose, explain how the givens or a constraint arise, then pose a task that requires modelling the situation. |
 
 `run-gates.py build --grade N` checks both languages; `--exam ol|al` uses the G11 rules.
 Hard questions add 8 to the [English floor](../../tools/description-depth.yaml).

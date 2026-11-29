@@ -301,7 +301,11 @@ class FamilyExpandTests(unittest.TestCase):
         self.assertIn("unknown part labels a.ii", result.stderr)
 
     def test_optional_grade_checks_bilingual_depth_before_any_output(self):
-        result = self.run_tool(count=9, extra=("--grade", "11"))
+        spec = yaml.safe_load(FIXTURE.read_text())
+        spec["contexts"][0]["stem_si"] = "හිඩැස මනින්න."
+        thin_path = self.work / "thin.yaml"
+        thin_path.write_text(yaml.safe_dump(spec))
+        result = self.run_tool(thin_path, count=9, extra=("--grade", "11"))
         self.assertEqual(result.returncode, 2, result.stderr)
         self.assertIn("G11 English stem", result.stderr)
         self.assertIn("Sinhala stem", result.stderr)

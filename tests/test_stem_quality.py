@@ -28,11 +28,11 @@ class StemQualityTests(unittest.TestCase):
     def test_depth_floor_increases_every_grade_and_applies_at_boundary(self):
         floors = sq.minimums(Path(__file__).resolve().parents[1] / "tools" / "description-depth.yaml")
         self.assertEqual(set(floors), set(range(6, 12)))
-        self.assertEqual(list(floors.values()), [20, 25, 30, 36, 44, 55])
+        self.assertEqual(list(floors.values()), [21, 24, 27, 30, 33, 36])
         for grade, floor in floors.items():
             with self.subTest(grade=grade):
                 if grade > 6:
-                    self.assertGreater(floor, floors[grade - 1])
+                    self.assertGreaterEqual(floor - floors[grade - 1], 3)
                 en = tuple(map(str, range(floor)))
                 si = tuple(map(str, range((3 * floor + 4) // 5)))
                 self.assertEqual(sq.depth_findings([sq.Stem(1, en, 2, si, 2)], grade), [])
@@ -64,26 +64,26 @@ class StemQualityTests(unittest.TestCase):
                          [("ශ්‍රී", "ලංකාවේ", "ශිෂ්‍යයෝ", "ක්‍රියා", "කරති")])
 
     def test_sinhala_depth_needs_both_absolute_and_relative_floors(self):
-        si = tuple(map(str, range(12)))
-        en = tuple(map(str, range(20)))
-        self.assertIn("Sinhala stem: 11 prose tokens; needs 12",
-                      sq.depth_findings([sq.Stem(1, en, 1, si[:-1], 1)], 6)[0])
+        si = tuple(map(str, range(13)))
+        en = tuple(map(str, range(21)))
         self.assertIn("Sinhala stem: 12 prose tokens; needs 13",
-                      sq.depth_findings([sq.Stem(1, en + ("x", "y", "z", "aa", "bb"), 1, si, 1)], 6)[0])
+                      sq.depth_findings([sq.Stem(1, en, 1, si[:-1], 1)], 6)[0])
+        self.assertIn("Sinhala stem: 13 prose tokens; needs 14",
+                      sq.depth_findings([sq.Stem(1, en + ("x", "y", "z", "aa", "bb", "cc"), 1, si, 1)], 6)[0])
 
     def test_hard_band_uplift_and_filler_refusals(self):
-        en = tuple(map(str, range(28)))
-        si = tuple(map(str, range(17)))
+        en = tuple(map(str, range(29)))
+        si = tuple(map(str, range(18)))
         [hard] = sq.stems({"difficulty": "hard", "questions": [{}]})
         hard = hard._replace(words=en, si_words=si)
         self.assertEqual(sq.depth_findings([hard], 6), [])
-        self.assertIn("needs 28", sq.depth_findings([hard._replace(words=en[:-1])], 6)[0])
-        repeated = ("word",) * 17 + en[:11]
+        self.assertIn("needs 29", sq.depth_findings([hard._replace(words=en[:-1])], 6)[0])
+        repeated = ("word",) * 17 + en[:12]
         finding = sq.depth_findings([hard._replace(words=repeated)], 6)[0]
-        self.assertIn("12 distinct prose tokens; needs 17", finding)
+        self.assertIn("13 distinct prose tokens; needs 18", finding)
         self.assertIn("exceeds 20%", finding)
         self.assertIn("list items do not count", finding)
-        self.assertEqual(sq.depth_findings([hard._replace(words=("word",) * 5 + en[:23])], 6), [])
+        self.assertEqual(sq.depth_findings([hard._replace(words=("word",) * 6 + en[:24])], 6), [])
         [easy] = sq.stems({"difficulty": "hard", "questions": [{"difficulty": "easy"}]})
         self.assertEqual(easy.band, "easy")
 
