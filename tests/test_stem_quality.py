@@ -38,6 +38,16 @@ class StemQualityTests(unittest.TestCase):
                               "stem_si": q["stem_si"] + separator + sinhala} for q in (first, second)]
                 self.assertEqual(sq.scenario_findings(sq.stems({"questions": questions})), [])
 
+    def test_shared_table_instruction_stays_out_of_setup_runs(self):
+        task = "Use the information in the table to calculate the total cost of the order."
+        questions = [{"stem": story + "\n\n" + task} for story in (
+            "Students at a Kandy school are building Vesak lanterns for the zone near the temple and must buy paper and bamboo.",
+            "A cricket coach in Galle records the runs scored by his under fifteen squad across a short tournament on the coast.",
+        )]
+        rows = sq.stems({"questions": questions})
+        self.assertEqual(sq.scenario_findings(rows), [])
+        self.assertEqual(rows[0].words[-14:], tuple(task.lower().rstrip(".").split()))
+
     def test_repeated_proper_names_warn_across_families(self):
         rows = sq.stems({"questions": [
             {"stem": "Nila records distances for a school trip.", "family_key": "trip"},

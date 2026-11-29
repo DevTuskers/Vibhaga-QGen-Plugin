@@ -25,7 +25,7 @@ WORD = re.compile(r"[^\W\d_]+(?:['’-][^\W\d_]+)*")
 DATA_NOTE = "maths, tables and list items do not count"
 TASK_STARTS = frozenset(
     "calculate determine draw estimate explain find give hence how identify measure show state "
-    "using what when where which why write".split()
+    "use using what when where which why write".split()
 )
 SINHALA_TASK_ENDS = frozenset(
     "කරන්න දෙන්න දක්වන්න පෙන්වන්න ලියන්න සොයන්න මනින්න කීය කොපමණ ද".split()
