@@ -157,8 +157,11 @@ class BuildStagedTest(unittest.TestCase):
         for fields, error in (
             ({"signal_key": "river-tour", "signal_source_url": "https://news.example.test/river"},
              "requires a family reference"),
+            ({"family_key": "routes"}, "family_key requires both signal_source_url and signal_key"),
             ({"family_key": "routes", "signal_source_url": "https://news.example.test/river"},
-             "signal_key must match"),
+             "family_key requires both signal_source_url and signal_key"),
+            ({"family_key": "routes", "signal_key": "river-tour"},
+             "family_key requires both signal_source_url and signal_key"),
             ({"family_key": "routes", "signal_key": "river-tour",
               "signal_source_url": "https://news.example.test/" + "🏞" * 1024}, "HTTP(S) URL"),
         ):

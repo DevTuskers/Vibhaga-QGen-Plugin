@@ -351,6 +351,8 @@ def build_question(node, index, figures, lessons, base, seed, default_difficulty
         if not isinstance(key, str) or not re.fullmatch(r"[a-z0-9][a-z0-9_-]{0,79}", key):
             die(f"{where} (q{n}): invalid family_key")
         out["family_key"] = key
+        if any(node.get(field) is None for field in SIGNAL_FIELDS):
+            die(f"{where} (q{n}): family_key requires both signal_source_url and signal_key")
     if any(field in node for field in SIGNAL_FIELDS):
         if "family_key" not in out:
             die(f"{where} (q{n}): signal metadata requires a family reference")
