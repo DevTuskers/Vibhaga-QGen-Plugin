@@ -45,6 +45,7 @@ q2's URL comes from critic-read's resolve_db_url, which keeps its own exit 2).""
 from __future__ import annotations
 
 import argparse
+import base64
 import datetime as dt
 import importlib.util
 import json
@@ -176,8 +177,8 @@ def run_proof(pg: dict[str, str], block: str, variables: list[tuple[str, str]], 
         if tag == "family-stems":
             read_only += "set row_security=off;\n"
         if expected_signals is not None:
-            env["QGEN_EXPECTED_SIGNALS"] = json.dumps(expected_signals)
-            read_only += "\\getenv expected_signals QGEN_EXPECTED_SIGNALS\n"
+            payload = base64.b64encode(json.dumps(expected_signals).encode("utf-8")).decode("ascii")
+            read_only += f"\\set expected_signals_b64 {payload}\n"
         proc = subprocess.run(argv, input=read_only + block,
                               capture_output=True, text=True, env=env)
     except FileNotFoundError:

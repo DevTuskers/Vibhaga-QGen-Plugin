@@ -10,6 +10,7 @@
 
 All ids are synthetic (00000000-0000-4000-8000-0000000000NN); the URLs are *.invalid.test.
 """
+import base64
 import contextlib
 import importlib.util
 import io
@@ -57,7 +58,8 @@ fi
 case "$data" in
   *"-- Q2c"*)
     if [ -n "$FAKE_Q2C_ERROR" ]; then echo "$FAKE_Q2C_ERROR" >&2; exit 3; fi
-    [ "$QGEN_EXPECTED_SIGNALS" = "$FAKE_EXPECTED_SIGNALS" ] || exit 6
+    payload=$(printf '%s\\n' "$data" | sed -n 's/^\\\\set expected_signals_b64 //p')
+    [ "$payload" = "$(cat "$FAKE_EXPECTED_SIGNALS_FILE")" ] || exit 6
     printf '%s\\n' "$FAKE_PSQL_OUT_C";;
   *"-- Q2b"*) printf '%s\\n' "${FAKE_PSQL_OUT_B:-$FAKE_PSQL_OUT}";;
   *)          printf '%s\\n' "$FAKE_PSQL_OUT";;
@@ -148,7 +150,7 @@ class FailingTests(unittest.TestCase):
 
 
 class EndToEnd(unittest.TestCase):
-    """A fake `psql` executable on PATH; synthetic URLs arrive via env vars only."""
+    """A fake `psql` executable on PATH checks DB credentials and signal transport."""
 
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -163,6 +165,7 @@ class EndToEnd(unittest.TestCase):
         self.staged.write_text(json.dumps({"questions": [{"question_id": SID}]}))
         self.ids = root / "ids.json"
         self.ids.write_text(json.dumps([SID]))
+        self.expected_signals_file = root / "expected-signals.b64"
         self.env = {
             "PATH": f"{self.bindir}{os.pathsep}{os.environ.get('PATH', '')}",
             "FAKE_PSQL_ARGV": str(self.argv_log),
@@ -173,7 +176,7 @@ class EndToEnd(unittest.TestCase):
             "FAKE_PSQL_OUT": "",
             "FAKE_PSQL_OUT_B": "",
             "FAKE_PSQL_OUT_C": out_line(["signal_questions", "signal_mismatches", "ok"], [0, 0, "t"]),
-            "FAKE_EXPECTED_SIGNALS": "[]",
+            "FAKE_EXPECTED_SIGNALS_FILE": str(self.expected_signals_file),
             "FAKE_Q2C_ERROR": "",
             "FAKE_PSQL_EXIT": "",
             "FAKE_PSQL_ERR": "",
@@ -182,11 +185,12 @@ class EndToEnd(unittest.TestCase):
     def tearDown(self):
         self.tmp.cleanup()
 
-    def run_main(self, *args, drop=(), extra=None):
+    def run_main(self, *args, drop=(), extra=None, expected_signals=()):
         if args[0] == "q2" and "--staged" not in args:
             args += ("--staged", str(self.staged))
         if args[0] == "q2" and "--ids-file" not in args:
             args += ("--ids-file", str(self.ids))
+        self.expected_signals_file.write_bytes(base64.b64encode(json.dumps(expected_signals).encode("utf-8")))
         env = {**self.env, **(extra or {})}
         out, err = io.StringIO(), io.StringIO()
         with patch.dict(os.environ, env), \
@@ -395,8 +399,7 @@ class EndToEnd(unittest.TestCase):
         self.staged.write_text(json.dumps({"questions": [{"question_id": SID}, signal]}))
         self.ids.write_text(json.dumps([SID, ACTOR]))
         vals = [1, 4, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, "t"]
-        env = {"FAKE_PSQL_OUT": out_line(Q2_COLS, vals),
-               "FAKE_EXPECTED_SIGNALS": json.dumps([signal])}
+        env = {"FAKE_PSQL_OUT": out_line(Q2_COLS, vals)}
         block = sp.slice_proof(QUERIES.read_text(), "Q2c")
         self.assertIn("q.source_batch_id = :'batch_id'::uuid", block)
         for field in ("signal_source_url", "signal_key"):
@@ -405,12 +408,13 @@ class EndToEnd(unittest.TestCase):
             result = out_line(["signal_questions", "signal_mismatches", "ok"],
                               [1, mismatches, "f" if mismatches else "t"])
             rc, out, err = self.run_main("q2", SID, "--expected", "4",
-                                         extra={**env, "FAKE_PSQL_OUT_C": result})
+                                         extra={**env, "FAKE_PSQL_OUT_C": result}, expected_signals=[signal])
             self.assertEqual(rc, mismatches, err)
             self.assertIn("q2c: NOT ok" if mismatches else "q2c: ok", out)
             self.assertNotIn(signal["signal_source_url"], self.argv_log.read_text())
         rc, out, err = self.run_main("q2", SID, "--expected", "4",
-                                     extra={**env, "FAKE_Q2C_ERROR": "ERROR: column q.signal_key does not exist"})
+                                     extra={**env, "FAKE_Q2C_ERROR": "ERROR: column q.signal_key does not exist"},
+                                     expected_signals=[signal])
         self.assertEqual(rc, 1)
         self.assertNotIn("q2c: ok", out)
         self.assertIn("column q.signal_key does not exist", err)
@@ -424,9 +428,9 @@ class EndToEnd(unittest.TestCase):
         self.ids.write_text(json.dumps([SID.upper()]))
         vals = [1, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, "t"]
         rc, out, err = self.run_main("q2", SID, "--expected", "1", extra={
-            "FAKE_PSQL_OUT": out_line(Q2_COLS, vals), "FAKE_EXPECTED_SIGNALS": json.dumps([chosen]),
+            "FAKE_PSQL_OUT": out_line(Q2_COLS, vals),
             "FAKE_PSQL_OUT_C": out_line(["signal_questions", "signal_mismatches", "ok"], [1, 0, "t"]),
-        })
+        }, expected_signals=[chosen])
         self.assertEqual(rc, 0, err)
         self.assertIn("q2c: ok", out)
 
@@ -438,6 +442,23 @@ class EndToEnd(unittest.TestCase):
                 rc, _, err = self.run_main("q2", SID, "--expected", "1")
                 self.assertEqual(rc, 2)
                 self.assertIn(message, err)
+
+    def test_q2c_streams_a_signal_payload_larger_than_the_exec_entry_limit(self):
+        url = "https://news.example.test/" + "a" * 1900 + "?q=';/\\data"
+        signals = [{"question_id": f"00000000-0000-4000-8000-{i:012x}",
+                    "signal_source_url": url, "signal_key": f"topic-{i}"}
+                   for i in range(100)]
+        self.assertGreater(len(json.dumps(signals)), 128 * 1024)
+        self.staged.write_text(json.dumps({"questions": signals}))
+        self.ids.write_text(json.dumps([signal["question_id"] for signal in signals]))
+        vals = [1, 100, 0, 0, 0, 0, 0, 0, 100, 0, 0, 0, 0, "t"]
+        rc, out, err = self.run_main("q2", SID, "--expected", "100", extra={
+            "FAKE_PSQL_OUT": out_line(Q2_COLS, vals),
+            "FAKE_PSQL_OUT_C": out_line(["signal_questions", "signal_mismatches", "ok"], [100, 0, "t"]),
+        }, expected_signals=signals)
+        self.assertEqual(rc, 0, err)
+        self.assertIn("q2c: ok", out)
+        self.assertNotIn(self.expected_signals_file.read_text(), self.argv_log.read_text())
 
     # ---- q3 -----------------------------------------------------------------
     def test_q3_ok_t_exits_0(self):

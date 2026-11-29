@@ -147,7 +147,7 @@ FROM r;
 -- Q2c — staged family provenance persisted in the published batch
 WITH expected AS (
   SELECT *
-  FROM jsonb_to_recordset(:'expected_signals'::jsonb)
+  FROM jsonb_to_recordset(convert_from(decode(:'expected_signals_b64', 'base64'), 'UTF8')::jsonb)
        AS e(question_id uuid, signal_source_url text, signal_key text)
 ), counts AS (
   SELECT count(*) AS signal_questions,
