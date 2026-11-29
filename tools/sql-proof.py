@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """sql-proof.py — the generate flow's two queries.sql proofs as ONE command (W7).
 
-    sql-proof.py q2 <session_id> --expected N --staged staged.json [--db-env FILE] [--out FILE.json]
+    sql-proof.py q2 <session_id> --expected N --staged staged.json --ids-file ids.json [--db-env FILE] [--out FILE.json]
     sql-proof.py q3 --actor <uuid> [--auth-env FILE] [--out FILE.json]
     sql-proof.py family-stems (--family-id UUID | --family-key KEY --lesson-id UUID) --out published.json
 
@@ -288,7 +288,21 @@ def out_payload(tag: str, id_key: str, id_val: str, counts: dict, ok: bool) -> d
             "checked_at": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")}
 
 
-def staged_signals(path: Path) -> list[dict]:
+def read_publish_ids(path: Path) -> set[str]:
+    try:
+        ids = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        die("cannot read --ids-file JSON")
+    error = "--ids-file must be a nonempty JSON list of unique question UUIDs"
+    if not isinstance(ids, list) or not ids or not all(_auth.valid_uuid(qid) for qid in ids):
+        die(error)
+    selected = {qid.lower() for qid in ids}
+    if len(selected) != len(ids):
+        die(error)
+    return selected
+
+
+def staged_signals(path: Path, selected: set[str]) -> list[dict]:
     try:
         doc = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
@@ -297,16 +311,21 @@ def staged_signals(path: Path) -> list[dict]:
     if not isinstance(rows, list) or not rows or not all(isinstance(row, dict) for row in rows):
         die("--staged must contain a nonempty questions list")
     signals = []
+    found = set()
     for row in rows:
+        question_id = row.get("question_id")
+        if not isinstance(question_id, str) or question_id.lower() not in selected:
+            continue
+        question_id = question_id.lower()
+        found.add(question_id)
         if not any(field in row for field in SIGNAL_FIELDS):
             continue
-        question_id = row.get("question_id")
-        if not isinstance(question_id, str) or not UUID_RE.fullmatch(question_id):
-            die("--staged signal question needs a question_id UUID")
         try:
             signals.append({"question_id": question_id, **signal_metadata(row)})
         except ValueError as exc:
             die(f"--staged signal metadata: {exc}")
+    if found != selected:
+        die("--staged is missing question IDs from --ids-file")
     return signals
 
 
@@ -321,6 +340,7 @@ def main(argv: list[str] | None = None) -> int:
     q2.add_argument("--expected", type=int, required=True,
                     help="how many questions the batch must hold (positive int)")
     q2.add_argument("--staged", type=Path, required=True, help="staged.json with expected question signals")
+    q2.add_argument("--ids-file", type=Path, required=True, help="ids.json used for this publish")
     q2.add_argument("--db-env", help="a dotenv file to read DATABASE_URL from (wins over the env var)")
     q2.add_argument("--out", help="write the counts JSON to this path")
     q3 = sub.add_parser("q3", help="auth revocation proof for an actor (merged content project)")
@@ -366,7 +386,7 @@ def main(argv: list[str] | None = None) -> int:
             die(f"session_id {a.session_id!r} is not a uuid")
         if not isinstance(a.expected, int) or a.expected < 1:
             die("--expected must be a positive integer (how many questions you published)")
-        signals = staged_signals(a.staged)
+        signals = staged_signals(a.staged, read_publish_ids(a.ids_file))
         block = slice_proof(sql_text, "Q2")
         block_b = slice_proof(sql_text, "Q2b")
         block_c = slice_proof(sql_text, "Q2c")

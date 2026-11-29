@@ -39,7 +39,7 @@ No figures unless a question needs one. Never re-read a skill or corpus file alr
    → exit 0. Rubric defaults from content difficulty (easy→easy, medium→medium, hard→medium-hard); a mixed batch (`difficulty: medium` + per-question `difficulty: hard`) defaults to `--rubric by-band`, which checks each question against its own band (Hard: R only as (a), last leaf H); `--rubric` overrides. Build also runs warning-only `si-style.py` followed by blocking `unit-notation.py`; a figureless run skips figure stages.
 6. `session create --name "<standard name>" --scope "grade=<g>,subject=Mathematics,medium=<medium>" --lessons <ids> --difficulty <content band>
    --ledger $A/ledger.json` → `run-gates.py ship …` (takes ~5 min for 10 questions; run in the background, not
-   under a short timeout) → `sql-proof.py q2 <sid> --expected <N> --staged $A/staged.json` (`q2: ok`, `q2b: ok`, `q2c: ok`) →
+   under a short timeout) → `sql-proof.py q2 <sid> --expected <N> --staged $A/staged.json --ids-file $A/ids.json` (`q2: ok`, `q2b: ok`, `q2c: ok`) →
    `embeddings-refresh --grade <g> --subject Mathematics`.
 7. Run the [batch self-check and critics](#batch-critique-and-fixes). Start the two critics together when
    figures exist; at most three batch rounds, with unchanged chunks carried forward.
@@ -440,7 +440,7 @@ same two checkout paths in the critic's spawn prompt.
     **Then refresh the similarity vectors** for the pool so the critic's Q4e (and the next run's `similar`) sees
     these rows: `python3 $T embeddings-refresh --grade <g> --subject Mathematics` → `remaining 0`. It writes only
     derived vectors, never content; a 502 `embedding_unavailable` does not undo the publish — retry it later.
-11. **Prove it by SQL:** `python3 tools/sql-proof.py q2 <sid> --expected <N> --staged $A/staged.json --out $A/q2.json`
+11. **Prove it by SQL:** `python3 tools/sql-proof.py q2 <sid> --expected <N> --staged $A/staged.json --ids-file $A/ids.json --out $A/q2.json`
     must report `q2: ok` (flagged, published, paperless, in scope, no signatures or unanswered leaves),
     `q2b: ok` (bilingual completeness), and `q2c: ok` (stored signal URL and key match the staged values).
     Q3 is now automatic: every **write**

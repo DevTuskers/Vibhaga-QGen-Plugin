@@ -674,6 +674,7 @@ class ShipTest(unittest.TestCase):
             q2call = next(c for c in stages if "sql-proof" in c)
             self.assertIn("--expected 2", q2call)
             self.assertIn("--staged ", q2call)
+            self.assertIn(f"--ids-file {run / 'ids.json'}", q2call)
             self.assertIn("q2c: ok", o)
             gates = json.loads((run / "gates.json").read_text())
             self.assertEqual(gates["publish"], 0)

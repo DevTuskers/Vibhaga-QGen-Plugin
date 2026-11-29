@@ -161,6 +161,8 @@ class EndToEnd(unittest.TestCase):
         self.argv_log = root / "argv.log"
         self.staged = root / "staged.json"
         self.staged.write_text(json.dumps({"questions": [{"question_id": SID}]}))
+        self.ids = root / "ids.json"
+        self.ids.write_text(json.dumps([SID]))
         self.env = {
             "PATH": f"{self.bindir}{os.pathsep}{os.environ.get('PATH', '')}",
             "FAKE_PSQL_ARGV": str(self.argv_log),
@@ -183,6 +185,8 @@ class EndToEnd(unittest.TestCase):
     def run_main(self, *args, drop=(), extra=None):
         if args[0] == "q2" and "--staged" not in args:
             args += ("--staged", str(self.staged))
+        if args[0] == "q2" and "--ids-file" not in args:
+            args += ("--ids-file", str(self.ids))
         env = {**self.env, **(extra or {})}
         out, err = io.StringIO(), io.StringIO()
         with patch.dict(os.environ, env), \
@@ -389,6 +393,7 @@ class EndToEnd(unittest.TestCase):
         signal = {"question_id": ACTOR, "signal_source_url": "https://news.example.test/river",
                   "signal_key": "river-tour"}
         self.staged.write_text(json.dumps({"questions": [{"question_id": SID}, signal]}))
+        self.ids.write_text(json.dumps([SID, ACTOR]))
         vals = [1, 4, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, "t"]
         env = {"FAKE_PSQL_OUT": out_line(Q2_COLS, vals),
                "FAKE_EXPECTED_SIGNALS": json.dumps([signal])}
@@ -409,6 +414,30 @@ class EndToEnd(unittest.TestCase):
         self.assertEqual(rc, 1)
         self.assertNotIn("q2c: ok", out)
         self.assertIn("column q.signal_key does not exist", err)
+
+    def test_q2c_ignores_signals_on_unselected_staged_drafts(self):
+        chosen = {"question_id": SID, "signal_source_url": "https://news.example.test/river",
+                  "signal_key": "river-plan"}
+        draft = {"question_id": ACTOR, "signal_source_url": "https://news.example.test/parks",
+                 "signal_key": "park-plan"}
+        self.staged.write_text(json.dumps({"questions": [chosen, draft]}))
+        self.ids.write_text(json.dumps([SID.upper()]))
+        vals = [1, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, "t"]
+        rc, out, err = self.run_main("q2", SID, "--expected", "1", extra={
+            "FAKE_PSQL_OUT": out_line(Q2_COLS, vals), "FAKE_EXPECTED_SIGNALS": json.dumps([chosen]),
+            "FAKE_PSQL_OUT_C": out_line(["signal_questions", "signal_mismatches", "ok"], [1, 0, "t"]),
+        })
+        self.assertEqual(rc, 0, err)
+        self.assertIn("q2c: ok", out)
+
+    def test_q2c_refuses_empty_duplicate_or_unmatched_publish_ids(self):
+        for ids, message in (([], "unique question UUIDs"), ([SID, SID.upper()], "unique question UUIDs"),
+                             ([ACTOR], "--staged is missing question IDs")):
+            with self.subTest(ids=ids):
+                self.ids.write_text(json.dumps(ids))
+                rc, _, err = self.run_main("q2", SID, "--expected", "1")
+                self.assertEqual(rc, 2)
+                self.assertIn(message, err)
 
     # ---- q3 -----------------------------------------------------------------
     def test_q3_ok_t_exits_0(self):
