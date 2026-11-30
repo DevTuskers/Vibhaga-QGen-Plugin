@@ -180,3 +180,15 @@ A solver input is not always a given: an option shuffle or a digit calculated in
 should not appear in the question. If raw parameters differ from the values students see, list
 the actual bilingual givens in the family spec's `student_givens`, using computed display slots
 where needed. Without that list the expander still requires raw solver/check parameters.
+
+<a name="t-qg-17"></a>
+
+## T-QG-17 — Translated-feeling Sinhala in family contexts
+
+**Looked true:** the bilingual context met the depth floor, so its Sinhala was ready.
+**Actually:** a word-for-word translation with long clauses can meet the floor and still make a
+student read twice. The same problem in a shared `*_si` template repeats across the family.
+**The check:** write the English first, then write short, natural textbook Sinhala using
+[Writing natural Sinhala](../../skills/author-question-text/SKILL.md#writing-natural-sinhala).
+Use the grade's maths terms and English in brackets for translated technical terms. Run
+`check-si-terms.py`; the family sample critic reads the Sinhala alone and gives rewrites where needed.
