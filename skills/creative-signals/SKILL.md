@@ -117,7 +117,8 @@ Use equivalent depth in Sinhala and English; lay out one idea per paragraph.
 
 `run-gates.py build --grade N` checks both languages; `--exam ol|al` uses the G11 rules.
 Hard questions add 8 to the [English floor](../../tools/description-depth.yaml).
-These numbers are minimums, not writing targets.
+These floors are minimums for scenario content, not targets for sentence length. Keep Sinhala natural
+and easy to read: one idea per short sentence, with no padding.
 Sinhala uses whitespace tokens and needs at least 60% of the adjusted floor and 50% of the English
 token count, rounded up. In each language at least 60% of its floor must be distinct words, and
 no single word may account for more than 20% of prose tokens. Maths, numerals, tables, list items,

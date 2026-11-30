@@ -30,6 +30,11 @@ No figures unless a question needs one. Never re-read a skill or corpus file alr
 3b. **Plan critic** — follow [Plan-stage critic](#plan-stage-critic): select N OK candidates that meet the
    requested lesson/band mix before rewriting. At most two rounds, the second only for replacements. Never author unreviewed lines.
 4. Write `$A/content.yaml` (bilingual, readable layout, required `difficulty: easy|medium|hard`; questions may override it; `check:` on every leaf). Follow the [grade description depth](../creative-signals/SKILL.md#8-description-depth-by-grade); build blocks thin or repeated stems.
+   Write the English stem first, then write `stem_si` in the lesson's natural textbook Sinhala, not word for word.
+   Follow [Writing natural Sinhala](../author-question-text/SKILL.md#writing-natural-sinhala) in every `*_si` field:
+   look up each maths term for the grade in [the dictionary](../../terms/si-maths-terms.yaml) and put the English
+   term in brackets immediately after a translated technical or non-curriculum term. Use short sentences,
+   one idea each. Add meaningful scenario details for depth, not longer sentences or padding.
    **Assess Cognitive Decoding & Spatial Imagery (CDS Index)** via [`assess-spatial-imagination`](../assess-spatial-imagination/SKILL.md):
    if a question's description requires visualizing multi-point coordinate grids, 2D composite shapes, folding, or
    spatial transformations exceeding the grade benchmark (e.g. CDS > 4 for Grades 7–8), **you must provide a visual
@@ -119,6 +124,13 @@ per-row build, visual, validation, flagged publish and SQL proof gates remain in
    or worked steps. Override `text`/`text_si` in `parts` by label (`a`, `a.i`) for anything
    longer than a short task phrase (eight or more prose tokens). Supply strings in `slots` for
    `{ctx.name}`-style references.
+   **Write the English stem first.** Then write `stem_si` in the lesson's natural textbook Sinhala, not
+   word for word. Follow [Writing natural Sinhala](../author-question-text/SKILL.md#writing-natural-sinhala)
+   for contexts, part overrides and shared `text_si`, `approach_si` and `final_si` templates. Look up each
+   maths term for the grade in [the dictionary](../../terms/si-maths-terms.yaml); put the English term in
+   brackets immediately after a translated technical or non-curriculum term. Use short sentences, one
+   idea each, so students can read each sentence once. Build depth with meaningful scenario details,
+   not longer sentences or Sinhala padding.
    **Required before expansion:** run
    `python3 tools/sql-proof.py family-stems --family-key <key> --lesson-id <lesson-UUID> --out <published.json>`
    (or use `--family-id <UUID>` instead of key and lesson). This reads both stems and signal metadata
@@ -146,8 +158,8 @@ per-row build, visual, validation, flagged publish and SQL proof gates remain in
    sample, max(3, ceil(10%)) per family capped at its size, drawn by the expander's seed. Give paths to
    the specs, run contexts, published snapshots, ledgers, `signals.md`, prepared content and scope card,
    not actor notes or suggestions.
-   The critic checks that the settings and purposes are distinct and the prose has the right depth
-   in both media; a repeated scenario is MAJOR even if the names or maths change. Fix a major
+   The critic checks for distinct settings and purposes, depth in both languages and natural Sinhala
+   in the sample and shared templates; a repeated scenario is MAJOR even if the names or maths change. Fix a major
    finding at the family level, re-expand affected rows, re-run mechanical gates and re-sample. The
    usual independent diagram review still applies to every published figure, in chunks if needed.
    The sample replaces the per-row **content** critic, not the all-row SQL/staged reconciliation and

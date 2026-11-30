@@ -223,8 +223,16 @@ notes or a transcript, and do not access the DB/API in these modes.
 - **Mode: family sample.** Use the family specs, run contexts, published snapshots, ledgers, signals, prepared content, scope card and visual
   evidence paths. Verify the sample IDs against the ledgers and independently derive each sampled
   answer from its stem, parts and diagram data before reading the answer or solver; then check the
-  solver's general derivation and constraints (including edge cases). Check age, band, layout, both
-  languages, and surface duplicates, not chain identity inside one family. Check each ledger's context
+  solver's general derivation and constraints (including edge cases). Check age, band, layout and
+  surface duplicates, not chain identity inside one family. Apply the full **Language** and **Sinhala
+  fluency** checks above to every sampled variant and all shared `*_si` templates, except that with
+  no session, Q4a and the session-based checks do not apply: for medium, check that stems and parts
+  are present in both English and Sinhala. Run `check-si-terms.py` for the grade on the rendered
+  `content.yaml`, including the text from shared templates. Flag a translated technical or
+  non-curriculum term without its English term in brackets. The banned list, unit notation and
+  `markdown-gate` checks still apply. Read the Sinhala on
+  its own first; a stem a student must read twice is a finding: quote it and give a natural rewrite.
+  Check each ledger's context
   IDs and stable signal metadata against the run file and kept signals. Compare rendered scenarios
   across variants and against the family's stored stems; reject reused topic keys. A repeated
   situation with different numbers or names, or a thin description that fails grade depth in either
