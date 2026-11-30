@@ -225,9 +225,11 @@ notes or a transcript, and do not access the DB/API in these modes.
   answer from its stem, parts and diagram data before reading the answer or solver; then check the
   solver's general derivation and constraints (including edge cases). Check age, band, layout and
   surface duplicates, not chain identity inside one family. Apply the full **Language** and **Sinhala
-  fluency** checks above to every sampled variant and all shared `*_si` templates, including English
-  terms in brackets after translated technical or non-curriculum terms. Run `check-si-terms.py` for
-  the grade on the rendered content, including the text from shared templates. Read the Sinhala on
+  fluency** checks above to every sampled variant and all shared `*_si` templates, except that with
+  no session, Q4a and the session-based checks do not apply: for medium, check that stems and parts
+  are present in both English and Sinhala. Run `check-si-terms.py` for the grade on the rendered
+  `content.yaml`, including the text from shared templates. The banned list, English terms in
+  brackets, unit notation and `markdown-gate` checks still apply. Read the Sinhala on
   its own first; a stem a student must read twice is a finding: quote it and give a natural rewrite.
   Check each ledger's context
   IDs and stable signal metadata against the run file and kept signals. Compare rendered scenarios
