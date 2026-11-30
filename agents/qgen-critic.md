@@ -228,8 +228,9 @@ notes or a transcript, and do not access the DB/API in these modes.
   fluency** checks above to every sampled variant and all shared `*_si` templates, except that with
   no session, Q4a and the session-based checks do not apply: for medium, check that stems and parts
   are present in both English and Sinhala. Run `check-si-terms.py` for the grade on the rendered
-  `content.yaml`, including the text from shared templates. The banned list, English terms in
-  brackets, unit notation and `markdown-gate` checks still apply. Read the Sinhala on
+  `content.yaml`, including the text from shared templates. Flag a translated technical or
+  non-curriculum term without its English term in brackets. The banned list, unit notation and
+  `markdown-gate` checks still apply. Read the Sinhala on
   its own first; a stem a student must read twice is a finding: quote it and give a natural rewrite.
   Check each ledger's context
   IDs and stable signal metadata against the run file and kept signals. Compare rendered scenarios
