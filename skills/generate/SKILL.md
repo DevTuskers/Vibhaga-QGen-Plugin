@@ -166,7 +166,10 @@ per-row build, visual, validation, flagged publish and SQL proof gates remain in
    the specs, run contexts, published snapshots, ledgers, `signals.md`, prepared content and scope card,
    not actor notes or suggestions.
    The critic checks for distinct settings and purposes, depth in both languages and natural Sinhala
-   in the sample and shared templates; a repeated scenario is MAJOR even if the names or maths change. Fix a major
+   in the sample and shared templates; a repeated scenario is MAJOR even if the names or maths change.
+   Additionally, audit Sinhala templates and the sample with [`qgen-term-gloss-critic`](../../agents/qgen-term-gloss-critic.md)
+   to confirm all specialized technical terms carry parenthetical English glosses and that standard curriculum maths terms
+   are kept free of bloat. Fix a major
    finding at the family level, re-expand affected rows, re-run mechanical gates and re-sample. The
    usual independent diagram review still applies to every published figure, in chunks if needed.
    The sample replaces the per-row **content** critic, not the all-row SQL/staged reconciliation and
@@ -241,6 +244,7 @@ Devin cloud: use the [Devin runtime](devin-runtime.md) modes for blueprint, fami
 | 5–6 `run-gates.py build` · 7 session create · 8–11 `run-gates.py ship` · 12 pre-critic lint FAILs | mechanical (delegable: give exact commands and the run dir; ask for exit codes + the quoted lines) | each is one command whose exit code is the verdict |
 | 6b the contact sheet look | **lead** | gates authoring; independent rendered-pixel judgment belongs to the diagram critic |
 | 13 diagram critique (batches with figures) | **qgen-diagram-critic** | independent description-match and mathematical-tidiness judgment from PNGs, not metrics alone |
+| 13 Sinhala technical gloss audit | **qgen-term-gloss-critic** | audit Sinhala text for missed English technical terms in parentheses; enforce strict anti-bloat boundary against curriculum maths terms |
 | 13 critic spawn, finding triage, R/M/H comparison · 14 fix decisions · 15 logbook line | **lead** | independence and judgment; the critic is not told what you doubt |
 
 ### Run layout (set once)
@@ -515,9 +519,17 @@ same two checkout paths in the critic's spawn prompt.
     Critique the diagrams of playground batch <sid> per your profile. Paths: plugin <checkout>; content-DB env <Vibhaga-DB/.env>; visual-check output <wt/<topic>/vc>; write the report to <wt/<topic>/critic/rN/diagram/diagram-rN.md>. [Chunk: questions <n..m>.] [Previous report: <path>.] [Previous rows: <path>.]
     ```
     On re-runs add only the previous critic report and rows/hashes paths, never actor files or hints (T25).
+    Start a fresh-context [`qgen-term-gloss-critic`](../../agents/qgen-term-gloss-critic.md) to audit Sinhala technical
+    terms and parenthetical English glosses:
+    ```
+    Audit Sinhala technical terms and English glosses for playground batch <sid> per your profile. Paths: plugin <checkout>; content-DB env <Vibhaga-DB/.env>; write the report to <wt/<topic>/critic/rN/gloss/gloss-rN.md>. [Chunk: questions <n..m>.] [Previous report: <path>.]
+    ```
+    The gloss critic checks that every complex/unfamiliar technical, scientific, infrastructure, apparatus, and IT term has its
+    standard English equivalent in parentheses right next to the Sinhala term, while enforcing zero bloat (core curriculum maths
+    terms from `terms/si-maths-terms.yaml` and everyday conversational words must never be glossed).
 14. **Fix and re-critique, at most three batch rounds** (five total including plan rounds). After round 3,
     stop and report open BLOCKERs, MAJORs or unresolved required checks as owner notes, not SATISFIED.
-    SATISFIED requires both critics at 0 BLOCKER and 0 MAJOR
+    SATISFIED requires all applicable critics at 0 BLOCKER and 0 MAJOR
     (diagram critic not applicable for figureless batches), with no unresolved required checks. Fix every BLOCKER/MAJOR; fix a
     MINOR only when it is a one-line edit, otherwise write it down as an owner note (with the reason) — a MINOR
     alone never buys another critic round (lean runs, owner ruling 2026-10-20). A fix is: edit `content.yaml` (same `id_seed`, `n`, labels) → `run-gates.py build` → 6b (only
@@ -648,7 +660,7 @@ For an Easy question, "new" means one of these: a context the lesson does not us
    student `GET /v1/questions` is supporting evidence only (§1).
 7. `sql-proof.py q3` prints `q3: ok` on the merged project for the actor — an admin identity that
    exists there.
-8. The last fresh `qgen-critic` and, for figures, `qgen-diagram-critic` reported SATISFIED; every BLOCKER, MAJOR and MINOR on the way is FIXED (republished
+8. The last fresh `qgen-critic`, and, for figures, `qgen-diagram-critic`, and `qgen-term-gloss-critic` reported SATISFIED; every BLOCKER, MAJOR and MINOR on the way is FIXED (republished
    flagged) or recorded as an owner question.
 9. The ledger (session id, question ids) is in the run's logbook entry.
 

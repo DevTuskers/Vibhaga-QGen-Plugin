@@ -101,6 +101,18 @@ class CritiqueWorkflowTests(unittest.TestCase):
         self.assertEqual(len(self.events), 2)
         self.assertIn("qgen-critic.md", self.events[1][0])
 
+    def test_gloss_critic_dispatches_with_gloss_flag(self):
+        config = self.batch(figures=False)
+        config["gloss"] = True
+        config["chunks"][0]["reports"]["gloss"] = str(self.critic / "chunk/gloss/r1.md")
+        self.run_round(config)
+        registered, parallel, (content, content_args), (gloss, gloss_args) = self.events
+        self.assertEqual((registered, parallel), ("register", "parallel"))
+        self.assertIn("qgen-critic.md", content)
+        self.assertIn("qgen-term-gloss-critic.md", gloss)
+        self.assertIn("Audit Sinhala technical terms and English glosses", gloss)
+        self.assertEqual(gloss_args["vm_mode"], "shared")
+
     def test_split_batch_carries_one_diagram_critic(self):
         config = self.batch(figures=True)
         first = {
