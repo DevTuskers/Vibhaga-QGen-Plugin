@@ -170,8 +170,8 @@ def part_words(parts, *, sinhala=False):
 def collect_part_texts(parts, *, sinhala=False, prefix=""):
     key = "text_si" if sinhala else "text"
     for idx, part in enumerate(parts, 1):
-        raw_label = part.get("label")
-        label = prefix + (str(raw_label) if raw_label not in (None, "") else str(idx))
+        raw_label = str(part.get("label") or "").strip()
+        label = prefix + (raw_label or str(idx))
         tokens = tuple(word for p in prose_paragraphs(part.get(key) or "", sinhala=sinhala) for word in p)
         yield label, tokens
         yield from collect_part_texts(part.get("parts", []), sinhala=sinhala, prefix=f"{label}.")
