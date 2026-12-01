@@ -82,6 +82,8 @@ class FrontmatterLint(unittest.TestCase):
     def test_agent_name_not_dir_checked(self):
         agent = "---\nname: qgen-critic\ndescription: reviews output\n---\n"
         self.assertEqual(SUITE.frontmatter_errors("agents/qgen-critic.md", agent), [])
+        gloss_agent = "---\nname: qgen-term-gloss-critic\ndescription: audits sinhala technical glosses\n---\n"
+        self.assertEqual(SUITE.frontmatter_errors("agents/qgen-term-gloss-critic.md", gloss_agent), [])
 
 
 if __name__ == "__main__":

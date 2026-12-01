@@ -36,18 +36,23 @@ stem you author. These rules hold in every session that loads the plugin.
    ([`creative-signals`](skills/creative-signals/SKILL.md), generate step 2b). Real figures stated as fact are true
    (TRAPS T155). The copy check still runs on every line.
 10. **In Sinhala, follow translated technical terms immediately with the English term in brackets**
-    (e.g. `අංශු ත්වරක වළලු (particle accelerator ring sectors)`, `වෙන්කිරීම් කුට්ටි (allocation blocks)`),
-    even for standard curriculum terms. This covers ALL technical, scientific, engineering, infrastructure,
-    apparatus, specialized equipment, industrial process, and IT/ICT concepts. In Sinhala, the English
-    term is widely used and understood by students, whereas pure or coined Sinhala technical terms alone
-    make it hard for students to understand what the question is referring to. Providing the English term
-    in parentheses immediately next to the Sinhala term eliminates ambiguity and cognitive friction.
-    For everyday IT terms and acronyms use English or natural transliteration (mouse / මවුසය, RAM),
-    never outdated, unnatural or overly literal Sinhala.
+    (e.g. `අංශු ත්වරක වළලු (particle accelerator ring sectors)`, `වෙන්කිරීම් කුට්ටි (allocation blocks)`).
+    This covers ALL technical, scientific, engineering, infrastructure, apparatus, specialized equipment,
+    industrial process, and IT/ICT concepts. In Sinhala, the English term is widely used and understood by students,
+    whereas pure or coined Sinhala technical terms alone make it hard for students to understand what the question
+    is referring to. Providing the English term in parentheses immediately next to the Sinhala term eliminates ambiguity
+    and cognitive friction. For everyday IT terms and acronyms use English or natural transliteration
+    (mouse / මවුසය, RAM), never outdated, unnatural or overly literal Sinhala.
+    **Strict anti-bloat rule:** Do NOT bloat the Sinhala text with unnecessary English words. Only suitable,
+    complex, rarely used technical terms get English glosses. Standard school curriculum mathematics terms
+    (e.g. ත්‍රිකෝණය, පරිමිතිය, වර්ගඵලය, පරිමාව, වටයන්න, ආසන්න අගය, විද්‍යාත්මක අංකනය, දර්ශක, ලඝුගණක, සාධක,
+    ප්‍රතිශත, අනුපාත, ඛණ්ඩාංක, සම්භාවිතාව) and everyday conversational words (පාසල, සිසුන්, ගංගාව, දුම්රිය)
+    must **NEVER** be glossed. Audit with [`qgen-term-gloss-critic`](agents/qgen-term-gloss-critic.md).
 11. **Independent critics.** Use a fresh context with paths only (T25), never a self-review in the
-    authoring context. Devin cloud follows [Devin runtime](skills/generate/devin-runtime.md).
+    authoring context: content (`qgen-critic`), diagrams (`qgen-diagram-critic`), and Sinhala technical glosses
+    (`qgen-term-gloss-critic`). Devin cloud follows [Devin runtime](skills/generate/devin-runtime.md).
     Other hosts (Gemini CLI, Claude Code, Codex, …) use native subagents or fresh conversations
-    and can run content and diagram critics concurrently when supported.
+    and can run critics concurrently when supported.
 
 ## Session discipline
 - **Session names follow the standard** (owner ruling 2026-10-15): `G<grade> Maths · <Easy|Medium|Hard> · <N>Q · <d Mon YYYY, h:mm AM/PM>`
