@@ -331,6 +331,25 @@ SELECT jsonb_build_object(
       'question_id', q.question_id,
       'stem', q.question_text_english,
       'stem_si', q.question_text_sinhala,
+      'parts', COALESCE((
+        SELECT jsonb_agg(jsonb_build_object(
+          'label', s.label,
+          'text', s.text_english,
+          'text_si', s.text_sinhala,
+          'parts', COALESCE((
+            SELECT jsonb_agg(jsonb_build_object(
+              'label', c.label,
+              'text', c.text_english,
+              'text_si', c.text_sinhala
+            ) ORDER BY c.sort_order, c.label)
+            FROM public.sub_questions c
+            WHERE c.parent_sub_question_id = s.sub_question_id
+          ), '[]'::jsonb)
+        ) ORDER BY s.sort_order, s.label)
+        FROM public.sub_questions s
+        WHERE s.question_id = q.question_id
+          AND s.parent_sub_question_id IS NULL
+      ), '[]'::jsonb),
       'signal_source_url', q.signal_source_url,
       'signal_key', q.signal_key
     ) ORDER BY q.question_id)

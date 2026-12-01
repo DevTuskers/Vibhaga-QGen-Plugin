@@ -40,7 +40,7 @@ import yaml
 
 from signal_metadata import SIGNAL_FIELDS, signal_metadata
 from stem_quality import (BANDS, GRADES, MIN_COMMON_RUN, capitalized_tokens, depth_findings, mask_math,
-                          prose_paragraphs, scenario_capitals, scenario_findings, stems)
+                          part_variety_findings, prose_paragraphs, scenario_capitals, scenario_findings, stems)
 
 TOOLS = Path(__file__).resolve().parent
 loader = importlib.util.spec_from_file_location("question_blueprint", TOOLS / "blueprint.py")
@@ -230,10 +230,19 @@ def student_givens(spec, params, solver, question):
     return names
 
 
-def skeleton(node):
-    result = {key: FAMILY_SLOT_RE.sub(" slot ", mask_math(node[key]))
+def skeleton(node, slots=None):
+    def render(text):
+        if slots:
+            text = FAMILY_SLOT_RE.sub(
+                lambda m: str(slots[m[1][4:]]) if m[1].startswith("ctx.") and m[1][4:] in slots else m[0],
+                text,
+            )
+        return FAMILY_SLOT_RE.sub(" slot ", mask_math(text))
+    result = {key: render(node[key])
               for key in ("stem", "stem_si", "text", "text_si") if key in node}
-    result["parts"] = [skeleton(part) for part in node.get("parts", [])]
+    if "label" in node:
+        result["label"] = node["label"]
+    result["parts"] = [skeleton(part, slots=slots) for part in node.get("parts", [])]
     return result
 
 
@@ -334,7 +343,11 @@ def context_bank(raw, question, givens, kept_signals):
     if missing_givens:
         raise ValueError("\n".join(missing_givens))
     skeletons = {"questions": [{"n": key, **skeleton(template)} for key, (_, _, _, template) in bank.items()]}
-    if findings := scenario_findings(stems(skeletons), label="context "):
+    findings = scenario_findings(stems(skeletons), label="context ")
+    part_skeletons = {"questions": [{"n": key, **skeleton(template, slots)}
+                                    for key, (_, _, slots, template) in bank.items()]}
+    findings += part_variety_findings(stems(part_skeletons), label="context ", same_family_only=False)
+    if findings:
         raise ValueError("raw context bank: " + "\n".join(findings))
     return bank
 
@@ -374,6 +387,18 @@ def bind_figure_refs(question, alias, figure_id):
     for ref in refs:
         if ref["figure"] == alias:
             ref["figure"] = figure_id
+
+
+def ledger_parts(node):
+    return [
+        {
+            "label": part["label"],
+            "text": part.get("text", ""),
+            "text_si": part.get("text_si", ""),
+            **({"parts": ledger_parts(part)} if part.get("parts") else {}),
+        }
+        for part in node.get("parts", [])
+    ]
 
 
 def published_questions(snapshot, family, lesson):
@@ -504,7 +529,8 @@ def expand(spec, count, seed, first, history=(), *, contexts, published, kept_si
                        "question_id": bs.q_id(id_seed.strip(), f"q{n}"),
                        "params": params, "number_key": list(number_key), "surface_sha256": surface,
                        "answers": {name: str(value) for name, value in answers.items()},
-                       "stem": item["stem"], "stem_si": item["stem_si"]})
+                       "stem": item["stem"], "stem_si": item["stem_si"],
+                       **({"parts": ledger_parts(item)} if item.get("parts") else {})})
         variant = ledger[-1]
         questions.append({"n": n, "difficulty": difficulty, "family_key": variant["family_id"],
                           **{field: variant[field] for field in SIGNAL_FIELDS}, **item})
@@ -518,9 +544,11 @@ def expand(spec, count, seed, first, history=(), *, contexts, published, kept_si
     content = {"id_seed": id_seed, "difficulty": difficulty, "lessons": lessons, "questions": questions}
     rows = stems(content)
     findings = scenario_findings(rows)
+    findings += part_variety_findings(rows, same_family_only=False)
     existing = stems({"questions": [{**row, "n": row["question_id"]} for row in previous
-                                    if row.get("stem") or row.get("stem_si")]})
+                                    if row.get("stem") or row.get("stem_si") or row.get("parts")]})
     findings += scenario_findings(rows, against=existing)
+    findings += part_variety_findings(rows, against=existing, same_family_only=False)
     if grade is not None:
         findings += depth_findings(rows, grade)
     if findings:

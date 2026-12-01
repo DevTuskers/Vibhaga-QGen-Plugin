@@ -180,6 +180,53 @@ class StemQualityTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "strictly increasing"):
                 sq.minimums(path)
 
+    def test_part_variety_flags_identical_and_near_identical_same_family_parts(self):
+        q1 = {
+            "n": 1, "family_key": "fam-a",
+            "stem": "A gardener marks out a long rectangular plot beside the fence.",
+            "stem_si": "ගෙවතු සේවකයෙක් වැට අසල දිගු බිම් කොටසක් සලකුණු කරයි.",
+            "parts": [
+                {"label": "a", "text": "Find the term when $n = 7$.", "text_si": "$n = 7$ වන විට පදය සොයන්න."},
+                {"label": "b", "text": "Give the perimeter in simplest surd form.",
+                 "text_si": "පරිමිතිය සරල ම කරණි ආකාරයෙන් දක්වන්න."},
+            ],
+        }
+        q2 = {
+            "n": 2, "family_key": "fam-a",
+            "stem": "A stage crew hangs lanterns evenly across the theatre ceiling.",
+            "stem_si": "වේදිකා කණ්ඩායමක් පහන් සමාන පරතරවලින් එල්ලයි.",
+            "parts": [
+                {"label": "a", "text": "Find the term when $n = 12$.", "text_si": "$n = 12$ වන විට පදය සොයන්න."},
+                {"label": "b", "text": "Write the perimeter in simplest surd form.",
+                 "text_si": "පරිමිතිය සරල ම කරණි ආකාරයෙන් ලියන්න."},
+            ],
+        }
+        rows = sq.stems({"questions": [q1, q2]})
+        findings = sq.part_variety_findings(rows, same_family_only=True)
+        self.assertEqual(len(findings), 1)
+        self.assertIn("English part (a) identical template phrasing", findings[0])
+        self.assertIn("Sinhala part (a) identical template phrasing", findings[0])
+        self.assertIn("English part (b) similarity", findings[0])
+        self.assertIn("Sinhala part (b) similarity", findings[0])
+
+        # Different families sharing a short part phrase are allowed under same_family_only=True.
+        q2_other_family = {**q2, "family_key": "fam-b"}
+        self.assertEqual(sq.part_variety_findings(sq.stems({"questions": [q1, q2_other_family]}),
+                                                  same_family_only=True), [])
+
+        # Distinct natural part wording in both languages passes cleanly.
+        q2_varied = {
+            **q2,
+            "parts": [
+                {"label": "a", "text": "Calculate the value of the $12$th lamp position.",
+                 "text_si": "$12$ වන පහනේ අගය ගණනය කරන්න."},
+                {"label": "b", "text": "Express the total border length of the ceiling frame as a simplified surd.",
+                 "text_si": "වේදිකා රාමුවේ මුළු වටප්‍රමාණය සරල කරණියක් ලෙස පෙන්වන්න."},
+            ],
+        }
+        self.assertEqual(sq.part_variety_findings(sq.stems({"questions": [q1, q2_varied]}),
+                                                  same_family_only=True), [])
+
     def test_cli_combines_findings_and_fails(self):
         with tempfile.TemporaryDirectory() as work:
             path = Path(work) / "content.json"

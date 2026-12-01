@@ -127,8 +127,11 @@ dollar signs delimit maths.
 
 For each language, the gate compares stems alone and stems with nested part text. It fails at ≥0.85
 ordered prose-token similarity or a shared run of at least eight tokens in the setup. Final task
-paragraphs, part text and standard instructions are not checked for shared runs. The family expander
+paragraphs and standard instructions are not checked for shared runs. For multipart questions from
+the same family, `stem_quality.py` and `family-expand.py` also compare matching sub-part labels
+(`a`, `b`, `a.i`, …) in both English and Sinhala after masking maths and numerals, blocking identical
+templates and ≥0.80 near-identical phrasing on parts with four or more prose tokens. The family expander
 also checks the per-run raw contexts and part text after masking math and normalizing slots, then
 compares new stems with the family's stored stems in both languages. These checks
 catch reskins, not every paraphrase. A critic checks grade fit and genuine differences in setting,
-purpose and characters. An Easy question can have a short reasoning chain without being context-free.
+purpose, sub-part wording and characters. An Easy question can have a short reasoning chain without being context-free.

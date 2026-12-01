@@ -234,9 +234,11 @@ notes or a transcript, and do not access the DB/API in these modes.
   its own first; a stem a student must read twice is a finding: quote it and give a natural rewrite.
   Check each ledger's context
   IDs and stable signal metadata against the run file and kept signals. Compare rendered scenarios
-  across variants and against the family's stored stems; reject reused topic keys. A repeated
-  situation with different numbers or names, or a thin description that fails grade depth in either
-  language, is MAJOR. Do not claim to have seen
+  and matching sub-part wordings across variants and against the family's stored stems; reject reused
+  topic keys. A repeated situation with different numbers or names, identical or near-identical sub-part
+  wording across variants of the same family in either language (including number-swap-only sub-parts),
+  or a thin description that fails grade depth in either language, is MAJOR. Sub-part wording should stay
+  concise and natural — not artificially complex — while varying clearly in phrasing and context references. Do not claim to have seen
   PNGs. A solver, scope or template error is a finding against the whole family. Give the sample IDs,
   per-family findings, and a SATISFIED or NOT SATISFIED verdict; unresolved required checks prevent
   SATISFIED. The report never changes the review flag or replaces all-row mechanical verification.

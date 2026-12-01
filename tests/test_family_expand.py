@@ -299,11 +299,21 @@ class FamilyExpandTests(unittest.TestCase):
         }]
         figure_dir = self.work / "figures"
         path, figures = self.work / "family.yaml", self.work / "figures.json"
+        contexts = yaml.safe_load(CONTEXTS.read_text())["contexts"][:2]
+        contexts[0]["parts"] = {
+            "a": {"text": "Inspect the garden layout diagram.", "text_si": "පාත්ති සැලැස්මේ රූපය බලන්න."},
+            "a.i": {"text": "Find the width of one seedbed.", "text_si": "එක් පාත්තියක පළල සොයන්න."},
+        }
+        contexts[1]["parts"] = {
+            "a": {"text": "Refer to the stage lighting sketch.", "text_si": "වේදිකා පහන් සටහන පරීක්ෂා කරන්න."},
+            "a.i": {"text": "Calculate the spacing between lamps.", "text_si": "පහන් අතර පරතරය ගණනය කරන්න."},
+        }
+        ctx_path = self.write_contexts(contexts)
         for alias in ({}, {"figure_id": "corner"}):
             with self.subTest(alias=alias):
                 spec["figure"] = {"template": "rectangle_points", "length": "{span}", "width": "{gaps}", **alias}
                 path.write_text(yaml.safe_dump(spec))
-                result = self.run_tool(path, count=2, extra=("--first", "9", "--figures-out", figures))
+                result = self.run_tool(path, count=2, contexts=ctx_path, extra=("--first", "9", "--figures-out", figures))
                 self.assertEqual(result.returncode, 0, result.stderr)
                 result = subprocess.run([sys.executable, ROOT / "tools/vdd_templates.py", "build", figures,
                                          "--out", figure_dir], capture_output=True, text=True)
@@ -477,8 +487,19 @@ class FamilyExpandTests(unittest.TestCase):
         answer = {key: question.pop(key) for key in
                   ("approach", "approach_si", "final", "final_si", "check", "level")}
         question["parts"] = [{"label": "a", "text": "Find the width.", "text_si": "පළල සොයන්න.", **answer}]
-        canoe["parts"] = {"a": {"text": "The pier measures ${span}$ units.", "text_si": "පළල සොයන්න."}}
-        cloth["parts"] = {"a": {"text": "Find the width.", "text_si": "ඉරි ගණන ${gaps}$ කි."}}
+        part_variants = [
+            ("Determine the bed width.", "පාත්ති පළල ගණනය කරන්න."),
+            ("Calculate the lamp spacing.", "පහන් පරතරය කීය ද?"),
+            ("The pier measures ${span}$ units.", "කොටසක දිග ලියන්න."),
+            ("Work out each stripe's width.", "ඉරි ගණන ${gaps}$ කි."),
+            ("Compute one team's stretch.", "කණ්ඩායමක කොටස සොයන්න."),
+            ("Find one robot step length.", "චලන දුර ගණනය කරන්න."),
+            ("State one runner's leg.", "ධාවකයකුගේ දුර දක්වන්න."),
+            ("Measure one shelf opening.", "රාක්ක කොටසක පළල කීය ද?"),
+            ("Work out one inspector's section.", "පරීක්ෂක කොටස සොයන්න."),
+        ]
+        for ctx, (en_part, si_part) in zip(contexts, part_variants):
+            ctx["parts"] = {"a": {"text": en_part, "text_si": si_part}}
         path.write_text(yaml.safe_dump(spec))
         result = self.run_tool(path, count=9, contexts=self.write_contexts(contexts))
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -640,10 +661,43 @@ class FamilyExpandTests(unittest.TestCase):
                 if field != "text":
                     part[field] = answer[field]
         question["parts"][0]["text"] = "Help Nila find the width."
-        for context in contexts:
-            context["parts"] = {"a": {"text": "Help Nila find the width.", "text_si": "පළල සොයන්න."}}
+        contexts = contexts[:1]
+        contexts[0]["parts"] = {"a": {"text": "Help Nila find the width.", "text_si": "පළල සොයන්න."}}
         path.write_text(yaml.safe_dump(spec))
         result = self.run_tool(path, count=1, contexts=self.write_contexts(contexts))
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_multipart_family_refuses_identical_or_near_identical_subpart_wording(self):
+        spec = yaml.safe_load(FIXTURE.read_text())
+        contexts = yaml.safe_load(CONTEXTS.read_text())["contexts"][:2]
+        question = spec["question"]
+        answer = {key: question.pop(key) for key in
+                  ("approach", "approach_si", "final", "final_si", "check", "level")}
+        question["parts"] = [{"label": "a", "text": "Find the width.", "text_si": "පළල සොයන්න.", **answer}]
+        path = self.work / "multipart.yaml"
+        path.write_text(yaml.safe_dump(spec))
+
+        # Omitting part overrides leaves identical shared part text across both contexts.
+        result = self.run_tool(path, count=2, contexts=self.write_contexts(contexts))
+        self.assertEqual(result.returncode, 2, result.stderr)
+        self.assertIn("English part (a) identical template phrasing", result.stderr)
+        self.assertIn("Sinhala part (a) identical template phrasing", result.stderr)
+
+        # Near-identical wording on a 5+ token part is also blocked.
+        contexts[0]["parts"] = {"a": {"text": "Calculate the width of each gap.",
+                                      "text_si": "එක් එක් පරතරයේ පළල සොයන්න."}}
+        contexts[1]["parts"] = {"a": {"text": "Find the width of each gap.",
+                                      "text_si": "එක් එක් පරතරයේ පළල ගණනය කරන්න."}}
+        result = self.run_tool(path, count=2, contexts=self.write_contexts(contexts))
+        self.assertEqual(result.returncode, 2, result.stderr)
+        self.assertIn("English part (a) similarity", result.stderr)
+
+        # Distinct, natural wording in both languages passes cleanly.
+        contexts[0]["parts"] = {"a": {"text": "Work out the width of one seedling bed.",
+                                      "text_si": "එක් පැළ පාත්තියක පළල සොයන්න."}}
+        contexts[1]["parts"] = {"a": {"text": "How far apart are two neighbouring stage lamps?",
+                                      "text_si": "ළඟ ළඟ ඇති පහන් දෙකක් අතර දුර කීය ද?"}}
+        result = self.run_tool(path, count=2, contexts=self.write_contexts(contexts))
         self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_shared_prose_accepts_standard_capitals_and_sentence_boundaries(self):
@@ -725,6 +779,63 @@ class FamilyExpandTests(unittest.TestCase):
                                 capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn("1 checked · 0 false · 0 warn", result.stdout)
+
+    def test_rejects_repeated_subparts_across_prior_runs(self):
+        spec = yaml.safe_load(FIXTURE.read_text())
+        part = {
+            "label": "a", "text": "Find the spacing.", "text_si": "පරතරය සොයන්න.",
+            "approach": spec["question"].pop("approach"),
+            "approach_si": spec["question"].pop("approach_si"),
+            "final": spec["question"].pop("final"),
+            "final_si": spec["question"].pop("final_si"),
+            "check": spec["question"].pop("check"),
+        }
+        spec["question"]["parts"] = [part]
+        path = self.work / "multipart.yaml"
+        path.write_text(yaml.safe_dump(spec))
+        contexts = yaml.safe_load(CONTEXTS.read_text())["contexts"][:2]
+        contexts[0]["parts"] = {"a": {"text": "Find the spacing between marks.", "text_si": "ලකුණු අතර පරතරය සොයන්න."}}
+        contexts[1]["parts"] = {"a": {"text": "Find the spacing between marks.", "text_si": "ලකුණු අතර පරතරය සොයන්න."}}
+        # Run 1 with context 0 succeeds and records parts in ledger
+        result = self.run_tool(path, count=1, contexts=self.write_contexts([contexts[0]]))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        prior = self.work / "prior.yaml"
+        self.ledger.rename(prior)
+        ledger_data = yaml.safe_load(prior.read_text())
+        self.assertIn("parts", ledger_data["variants"][0])
+        # Run 2 with context 1 (distinct stem, identical part text) is rejected against prior ledger
+        result = self.run_tool(path, count=1, extra=("--prior-ledger", prior),
+                               contexts=self.write_contexts([contexts[1]]))
+        self.assertEqual(result.returncode, 2, result.stderr)
+        self.assertIn("English part (a) identical template phrasing", result.stderr)
+        self.assertIn("Sinhala part (a) identical template phrasing", result.stderr)
+
+    def test_slot_based_distinct_subparts_pass_context_bank(self):
+        spec = yaml.safe_load(FIXTURE.read_text())
+        part = {
+            "label": "a", "text": "Find the spacing.", "text_si": "පරතරය සොයන්න.",
+            "approach": spec["question"].pop("approach"),
+            "approach_si": spec["question"].pop("approach_si"),
+            "final": spec["question"].pop("final"),
+            "final_si": spec["question"].pop("final_si"),
+            "check": spec["question"].pop("check"),
+        }
+        spec["question"]["parts"] = [part]
+        path = self.work / "slot-parts.yaml"
+        path.write_text(yaml.safe_dump(spec))
+        contexts = yaml.safe_load(CONTEXTS.read_text())["contexts"][:2]
+        contexts[0]["parts"] = {"a": {"text": "{ctx.prompt_en}", "text_si": "{ctx.prompt_si}"}}
+        contexts[0].setdefault("slots", {}).update({
+            "prompt_en": "Calculate the distance between two consecutive fence posts.",
+            "prompt_si": "අනුක්‍රමික වැට කණු දෙකක් අතර දුර ගණනය කරන්න.",
+        })
+        contexts[1]["parts"] = {"a": {"text": "{ctx.prompt_en}", "text_si": "{ctx.prompt_si}"}}
+        contexts[1].setdefault("slots", {}).update({
+            "prompt_en": "Work out the gap separating adjacent lamp poles.",
+            "prompt_si": "යාබද විදුලි කණු අතර හිඩැස කීය දැයි සොයන්න.",
+        })
+        result = self.run_tool(path, count=2, contexts=self.write_contexts(contexts))
+        self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_rejects_invalid_or_failed_solver_check(self):
         spec = yaml.safe_load(FIXTURE.read_text())
