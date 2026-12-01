@@ -230,12 +230,19 @@ def student_givens(spec, params, solver, question):
     return names
 
 
-def skeleton(node):
-    result = {key: FAMILY_SLOT_RE.sub(" slot ", mask_math(node[key]))
+def skeleton(node, slots=None):
+    def render(text):
+        if slots:
+            text = FAMILY_SLOT_RE.sub(
+                lambda m: str(slots[m[1][4:]]) if m[1].startswith("ctx.") and m[1][4:] in slots else m[0],
+                text,
+            )
+        return FAMILY_SLOT_RE.sub(" slot ", mask_math(text))
+    result = {key: render(node[key])
               for key in ("stem", "stem_si", "text", "text_si") if key in node}
     if "label" in node:
         result["label"] = node["label"]
-    result["parts"] = [skeleton(part) for part in node.get("parts", [])]
+    result["parts"] = [skeleton(part, slots=slots) for part in node.get("parts", [])]
     return result
 
 
@@ -336,9 +343,10 @@ def context_bank(raw, question, givens, kept_signals):
     if missing_givens:
         raise ValueError("\n".join(missing_givens))
     skeletons = {"questions": [{"n": key, **skeleton(template)} for key, (_, _, _, template) in bank.items()]}
-    skeleton_rows = stems(skeletons)
-    findings = scenario_findings(skeleton_rows, label="context ")
-    findings += part_variety_findings(skeleton_rows, label="context ", same_family_only=False)
+    findings = scenario_findings(stems(skeletons), label="context ")
+    part_skeletons = {"questions": [{"n": key, **skeleton(template, slots)}
+                                    for key, (_, _, slots, template) in bank.items()]}
+    findings += part_variety_findings(stems(part_skeletons), label="context ", same_family_only=False)
     if findings:
         raise ValueError("raw context bank: " + "\n".join(findings))
     return bank

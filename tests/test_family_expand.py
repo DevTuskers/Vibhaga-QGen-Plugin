@@ -810,6 +810,33 @@ class FamilyExpandTests(unittest.TestCase):
         self.assertIn("English part (a) identical template phrasing", result.stderr)
         self.assertIn("Sinhala part (a) identical template phrasing", result.stderr)
 
+    def test_slot_based_distinct_subparts_pass_context_bank(self):
+        spec = yaml.safe_load(FIXTURE.read_text())
+        part = {
+            "label": "a", "text": "Find the spacing.", "text_si": "පරතරය සොයන්න.",
+            "approach": spec["question"].pop("approach"),
+            "approach_si": spec["question"].pop("approach_si"),
+            "final": spec["question"].pop("final"),
+            "final_si": spec["question"].pop("final_si"),
+            "check": spec["question"].pop("check"),
+        }
+        spec["question"]["parts"] = [part]
+        path = self.work / "slot-parts.yaml"
+        path.write_text(yaml.safe_dump(spec))
+        contexts = yaml.safe_load(CONTEXTS.read_text())["contexts"][:2]
+        contexts[0]["parts"] = {"a": {"text": "{ctx.prompt_en}", "text_si": "{ctx.prompt_si}"}}
+        contexts[0].setdefault("slots", {}).update({
+            "prompt_en": "Calculate the distance between two consecutive fence posts.",
+            "prompt_si": "අනුක්‍රමික වැට කණු දෙකක් අතර දුර ගණනය කරන්න.",
+        })
+        contexts[1]["parts"] = {"a": {"text": "{ctx.prompt_en}", "text_si": "{ctx.prompt_si}"}}
+        contexts[1].setdefault("slots", {}).update({
+            "prompt_en": "Work out the gap separating adjacent lamp poles.",
+            "prompt_si": "යාබද විදුලි කණු අතර හිඩැස කීය දැයි සොයන්න.",
+        })
+        result = self.run_tool(path, count=2, contexts=self.write_contexts(contexts))
+        self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_rejects_invalid_or_failed_solver_check(self):
         spec = yaml.safe_load(FIXTURE.read_text())
         path = self.work / "family.yaml"
