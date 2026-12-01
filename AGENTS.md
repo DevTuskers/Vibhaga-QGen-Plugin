@@ -36,8 +36,12 @@ stem you author. These rules hold in every session that loads the plugin.
    ([`creative-signals`](skills/creative-signals/SKILL.md), generate step 2b). Real figures stated as fact are true
    (TRAPS T155). The copy check still runs on every line.
 10. **In Sinhala, follow translated technical terms immediately with the English term in brackets**
-    (e.g. `වෙන්කිරීම් කුට්ටි (allocation blocks)`), even for standard curriculum terms. This covers
-    IT/ICT, hardware/peripherals, data storage/systems, calculator/device interfaces and engineering.
+    (e.g. `අංශු ත්වරක වළලු (particle accelerator ring sectors)`, `වෙන්කිරීම් කුට්ටි (allocation blocks)`),
+    even for standard curriculum terms. This covers ALL technical, scientific, engineering, infrastructure,
+    apparatus, specialized equipment, industrial process, and IT/ICT concepts. In Sinhala, the English
+    term is widely used and understood by students, whereas pure or coined Sinhala technical terms alone
+    make it hard for students to understand what the question is referring to. Providing the English term
+    in parentheses immediately next to the Sinhala term eliminates ambiguity and cognitive friction.
     For everyday IT terms and acronyms use English or natural transliteration (mouse / මවුසය, RAM),
     never outdated, unnatural or overly literal Sinhala.
 11. **Independent critics.** Use a fresh context with paths only (T25), never a self-review in the

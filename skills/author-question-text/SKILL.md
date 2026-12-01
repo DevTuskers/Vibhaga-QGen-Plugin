@@ -70,17 +70,32 @@ or a copied side — §0.6).
    rely on pure text**. You must either provide a visual VDD diagram ([`figure-templates`](../figure-templates/SKILL.md),
    [`draw-and-verify-question-vdd`](../draw-and-verify-question-vdd/SKILL.md)) or chunk the description into clear, simple single-relation steps
    so that students are tested on the underlying mathematics rather than spatial working-memory overload.
-9. **IT & technical terms in Sinhala (English terms in brackets rule):**
-   When authoring questions related to Information Technology (IT/ICT), computing hardware/peripherals,
-   data storage/systems, or calculator/device interfaces in Sinhala:
-   - **Include the English technical term in brackets:** Whenever technical terms are translated into Sinhala
-     (even when using correct/standard curriculum terminology), always include the English technical term
-     within parentheses immediately following the Sinhala term
-     (e.g. `අධිවේගී ෆ්ලෑෂ් ආචයන (High-Speed Flash Storage)`, `වෙන්කිරීම් කුට්ටි (allocation blocks)`,
-     `දර්ශක වාර්තාවක් (index record)`, `ගොනු පද්ධතිය (file system)`, `දෘඪ තැටිය (hard disk drive)`).
-     *Rationale:* Most Sinhala-medium students are unfamiliar with coined or formal Sinhala technical terms,
-     whereas they are already familiar with the English technical terms from practical computer use, syllabi,
-     and everyday life. Providing the English term in brackets eliminates ambiguity and cognitive friction.
+9. **Technical, scientific, engineering, and IT terms in Sinhala (English terms in parentheses rule):**
+   When authoring questions in Sinhala involving technical, scientific, engineering, industrial, physical, or IT/computing concepts:
+   - **Include the English technical term in brackets:** Whenever any technical term, scientific concept,
+     engineering machinery/infrastructure, modern instrument, industrial process, or IT concept is written
+     or translated into Sinhala, always include the standard English technical term within parentheses
+     immediately following the Sinhala term:
+     - *Physics, astronomy & accelerators:* `අංශු ත්වරක වළලු (particle accelerator ring sectors)`,
+       `ද්විධ්‍රැව චුම්භක (dipole magnets)`, `අධෝරක්ත පෙරහන් (infrared filters)`,
+       `ලේසර් පරාස මිනුම් (laser ranging)`, `දුරස්ථමිතික සංවේදක (telemetry sensors)`.
+     - *Earth science, environment & hydrology:* `භූ කම්පන සංවේදක (seismic sensors)`,
+       `වාතයේ පාවෙන අංශුමය ද්‍රව්‍ය (particulate matter)`, `බැරෝමීටර (barometers)`,
+       `ඛනිජ අංශු (mineral particles / sediment grains)`.
+     - *Electrical, mechanical & civil engineering:* `පාරවිද්‍යුත් ශක්තිය (dielectric strength)`,
+       `ටර්බයින භ්‍රමණ (turbine revolutions)`, `ස්ලූස් දොරටු (sluice gates)`,
+       `භූගත නළ මාර්ග (underground conduits)`, `විදුලි බල අධි වෝල්ටීයතා (power surges)`,
+       `විකාශන සම්ප්‍රේෂක (broadcast transmitters)`.
+     - *Materials & nanotechnology:* `ක්ෂුද්‍ර තන්තු (microfibers)`, `අර්ධ සන්නායක චිප් (semiconductor chips)`,
+       `ප්‍රති-පරාවර්තන ආලේපන (anti-reflective coatings)`.
+     - *IT, computing & data storage:* `අධිවේගී ෆ්ලෑෂ් ආචයන (high-speed flash storage)`,
+       `වෙන්කිරීම් කුට්ටි (allocation blocks)`, `දර්ශක වාර්තාවක් (index record)`,
+       `ගොනු පද්ධතිය (file system)`, `දෘඪ තැටිය (hard disk drive)`.
+     *Rationale:* In Sri Lankan education and everyday parlance, the English technical terms are far more
+     widely used and recognised by students than coined, formal, or literal Sinhala translations. Presenting
+     a pure Sinhala technical term alone makes it hard for students to understand what the question is referring
+     to. Providing the English term in parentheses immediately next to the Sinhala term eliminates ambiguity
+     and cognitive friction. Question authoring agents must do this naturally and proactively.
    - **Everyday IT peripherals and hardware terms:** Use standard English technical terms (either in English
      or natural transliteration, e.g. "mouse" / "මවුසය", "keyboard", "monitor", "RAM", "CPU", "software",
      "storage", "bytes") even within the Sinhala version. Do NOT use awkward, artificial, or antiquated

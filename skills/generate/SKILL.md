@@ -33,7 +33,11 @@ No figures unless a question needs one. Never re-read a skill or corpus file alr
    Write the English stem first, then write `stem_si` in the lesson's natural textbook Sinhala, not word for word.
    Follow [Writing natural Sinhala](../author-question-text/SKILL.md#writing-natural-sinhala) in every `*_si` field:
    look up each maths term for the grade in [the dictionary](../../terms/si-maths-terms.yaml) and put the English
-   term in brackets immediately after a translated technical or non-curriculum term. Use short sentences,
+   term in brackets immediately after any translated technical, scientific, engineering, infrastructure, apparatus,
+   industrial, or IT term (e.g. `අංශු ත්වරක වළලු (particle accelerator ring sectors)`, `ද්විධ්‍රැව චුම්භක (dipole magnets)`,
+   `භූගත නළ මාර්ග (underground conduits)`). In Sinhala, English technical terms are widely used and understood by students;
+   pure or coined Sinhala translations alone make questions confusing and hard to decode. Include English glosses
+   naturally and proactively across stems, parts, and approaches. Use short sentences,
    one idea each. Add meaningful scenario details for depth, not longer sentences or padding.
    **Assess Cognitive Decoding & Spatial Imagery (CDS Index)** via [`assess-spatial-imagination`](../assess-spatial-imagination/SKILL.md):
    if a question's description requires visualizing multi-point coordinate grids, 2D composite shapes, folding, or
@@ -128,7 +132,10 @@ per-row build, visual, validation, flagged publish and SQL proof gates remain in
    word for word. Follow [Writing natural Sinhala](../author-question-text/SKILL.md#writing-natural-sinhala)
    for contexts, part overrides and shared `text_si`, `approach_si` and `final_si` templates. Look up each
    maths term for the grade in [the dictionary](../../terms/si-maths-terms.yaml); put the English term in
-   brackets immediately after a translated technical or non-curriculum term. Use short sentences, one
+   brackets immediately after any translated technical, scientific, engineering, infrastructure, apparatus,
+   industrial, or IT term (e.g. `අංශු ත්වරක වළලු (particle accelerator ring sectors)`, `ද්විධ්‍රැව චුම්භක (dipole magnets)`,
+   `භූගත නළ මාර්ග (underground conduits)`). Students find pure or coined Sinhala technical terms difficult to
+   understand, whereas English technical terms are widely recognised in practice and classrooms. Use short sentences, one
    idea each, so students can read each sentence once. Build depth with meaningful scenario details,
    not longer sentences or Sinhala padding.
    **Required before expansion:** run
