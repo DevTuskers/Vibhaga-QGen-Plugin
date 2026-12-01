@@ -96,6 +96,15 @@ or a copied side — §0.6).
      a pure Sinhala technical term alone makes it hard for students to understand what the question is referring
      to. Providing the English term in parentheses immediately next to the Sinhala term eliminates ambiguity
      and cognitive friction. Question authoring agents must do this naturally and proactively.
+   - **Strict anti-bloat boundary (do NOT over-gloss):** Do NOT bloat the Sinhala version with lots of English words.
+     Parenthetical English glosses are ONLY for suitable, complex, rarely used technical terms (scientific instruments,
+     engineering systems, modern computing/storage, advanced infrastructure). Standard school curriculum mathematics terms
+     (e.g. ත්‍රිකෝණය, පරිමිතිය, වර්ගඵලය, පරිමාව, වටයන්න, ආසන්න අගය, විද්‍යාත්මක අංකනය, දර්ශක, ලඝුගණක, සාධක, ප්‍රතිශත, අනුපාත, ඛණ්ඩාංක,
+     සම්භාවිතාව, මධ්‍යස්ථය) and everyday conversational words (පාසල, සිසුන්, ගුරුවරයා, දුම්රිය, බස් රථය, ගංගාව, මුදල්) must
+     **NEVER** be glossed with English.
+   - **Dedicated audit subagent:** Use [`qgen-term-gloss-critic`](../../agents/qgen-term-gloss-critic.md) to audit authored
+     stems, parts, and shared templates. The subagent identifies missed technical glosses and flags any bloat (unnecessary
+     glosses on curriculum maths terms or common words) as must-fix findings.
    - **Everyday IT peripherals and hardware terms:** Use standard English technical terms (either in English
      or natural transliteration, e.g. "mouse" / "මවුසය", "keyboard", "monitor", "RAM", "CPU", "software",
      "storage", "bytes") even within the Sinhala version. Do NOT use awkward, artificial, or antiquated

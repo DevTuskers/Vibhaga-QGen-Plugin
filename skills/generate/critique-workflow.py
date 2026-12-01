@@ -47,6 +47,12 @@ def batch_prompt(cfg, chunk, kind):
         )
         if "admin" in cfg or "web" in cfg:
             prompt += f" VIBHAGA_ADMIN={cfg['admin']} VIBHAGA_WEB={cfg['web']}."
+    elif kind == "gloss":
+        prompt = (
+            f"Audit Sinhala technical terms and English glosses for playground batch {cfg['batch_id']} per your profile. "
+            f"Paths: plugin {cfg['plugin']}; content-DB env {cfg['db_env']}; "
+            f"write the report to {report}."
+        )
     else:
         prompt = (
             f"Critique the diagrams of playground batch {cfg['batch_id']} per your profile. "
@@ -106,7 +112,10 @@ def jobs_for(cfg):
 
     if not isinstance(cfg["figures"], bool):
         raise ValueError("Expected a figures boolean")
-    kinds = ("content", "diagram") if cfg["figures"] else ("content",)
+    kinds = ["content", "diagram"] if cfg["figures"] else ["content"]
+    if cfg.get("gloss"):
+        kinds.append("gloss")
+    kinds = tuple(kinds)
     jobs = []
     for chunk in cfg["chunks"]:
         selected = chunk.get("critics", list(kinds))
@@ -122,13 +131,18 @@ def jobs_for(cfg):
 
 
 async def critique(cfg, kind, report, prompt):
-    profile = "qgen-diagram-critic" if kind == "diagram" else "qgen-critic"
+    if kind == "diagram":
+        profile = "qgen-diagram-critic"
+    elif kind == "gloss":
+        profile = "qgen-term-gloss-critic"
+    else:
+        profile = "qgen-critic"
     instructions = (
         f"Read and follow {cfg['plugin']}/agents/{profile}.md. "
         f"Read-only critique: write only reports and supporting outputs inside {Path(report).parent}; "
         "do not switch branches, restart shells, or run qgen-setup."
     )
-    if kind in ("content", "diagram"):
+    if kind in ("content", "diagram", "gloss"):
         instructions += " If needed, set VIBHAGA_ADMIN_ENV=/dev/shm/qgen-admin.env; do not read or print secrets."
     properties = dict(SCHEMA)
     if kind == "plan":
