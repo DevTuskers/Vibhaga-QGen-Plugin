@@ -192,3 +192,11 @@ student read twice. The same problem in a shared `*_si` template repeats across 
 [Writing natural Sinhala](../../skills/author-question-text/SKILL.md#writing-natural-sinhala).
 Use the grade's maths terms and English in brackets for translated technical terms. Run
 `check-si-terms.py`; the family sample critic reads the Sinhala alone and gives rewrites where needed.
+
+<a name="t-qg-18"></a>
+
+## T-QG-18 — Coined or pure Sinhala technical terms without parenthetical English terms
+
+**Looked true:** technical, scientific, or engineering concepts in a Sinhala question stem were translated into Sinhala terms (e.g. `අංශු ත්වරක වළලු`, `භූගත නළ මාර්ග`, `අංශුමය ද්‍රව්‍ය`, `දුරස්ථමිතික සංඥා`, `පාරවිද්‍යුත් ශක්තිය`), so the translation looked thorough.
+**Actually:** in Sri Lanka, secondary school students and teachers widely use and recognise the English terms for scientific apparatus, engineering infrastructure, specialized equipment, industrial processes, and computing/IT. Pure or newly coined Sinhala translations alone confuse students and make the question difficult to comprehend.
+**The check:** always place the standard English term in parentheses right next to the Sinhala term in Sinhala stems, parts, and approaches (e.g. `අංශු ත්වරක වළලු (particle accelerator ring sectors)`, `භූගත නළ මාර්ග (underground conduits)`, `අංශුමය ද්‍රව්‍ය (particulate matter)`, `දුරස්ථමිතික සංඥා (telemetry signals)`, `භූ කම්පන සංවේදක (seismic sensors)`, `පාරවිද්‍යුත් ශක්තිය (dielectric strength)`, `අධිවේගී ෆ්ලෑෂ් ආචයන (high-speed flash storage)`). Both authors and critics treat this as a mandatory requirement.

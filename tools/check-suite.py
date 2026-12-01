@@ -241,7 +241,7 @@ def prose_lines(text: str) -> list[tuple[int, str, bool]]:
 # A6. A GFM table row must not have MORE cells than its header — the extras are silently DELETED.
 # ---------------------------------------------------------------------------------------------
 def check_table_cells(_docs: dict[Path, str]) -> None:
-    docs = {q: q.read_text(encoding="utf-8") for q in sorted(ROOT.rglob("*.md")) if ".git" not in q.parts}
+    docs = {q: q.read_text(encoding="utf-8") for q in sorted(ROOT.rglob("*.md")) if ".git" not in q.parts and "wt" not in q.parts and ".venv" not in q.parts}
     for p, s in docs.items():
         header_cells = None
         for lineno, line, is_prose in prose_lines(s):
@@ -272,7 +272,7 @@ def check_table_cells(_docs: dict[Path, str]) -> None:
 def check_table_breaks(_docs: dict[Path, str]) -> None:
     delim = re.compile(r"^[\s:|-]+$")
     for p in sorted(ROOT.rglob("*.md")):
-        if ".git" in p.parts:
+        if ".git" in p.parts or "wt" in p.parts or ".venv" in p.parts:
             continue
         rows = prose_lines(p.read_text(encoding="utf-8"))
         prose = [(n, l) for n, l, ok in rows if ok]
