@@ -60,3 +60,4 @@ case you need. The paper-era cases are [archived](traps/archive.md).
 | <a name="t-qg-16"></a>[T-QG-16](traps/authoring.md#t-qg-16) | A new parameter tuple is not a new scenario; use fresh run signals and compare with stored family stems. |
 | <a name="t-qg-17"></a>[T-QG-17](traps/authoring.md#t-qg-17) | Passing the depth floor does not make translated-feeling Sinhala easy to read. |
 | <a name="t-qg-18"></a>[T-QG-18](traps/authoring.md#t-qg-18) | Coined or pure Sinhala technical terms without parenthetical English terms confuse students; always include English terms in brackets. |
+| <a name="t-qg-19"></a>[T-QG-19](traps/authoring.md#t-qg-19) | Varying only the opening stem still exposes a template if sub-parts repeat; override and vary bilingual sub-part wording per family variant. |

@@ -261,6 +261,11 @@ that would be a separate Admin proposal and ADR. See the [gate rationale](refere
 - **Write a situation the student uses.** Follow the [grade description depth](../creative-signals/SKILL.md#8-description-depth-by-grade)
   in both languages. Build blocks thin stems and near-identical scenario prose in either language. A table, extra
   numbers or a new name cannot replace a meaningful setup.
+- **Vary sub-part wording across variants of the same family.** Even when opening scenarios differ, reusing the
+  same sub-question wording (or changing only a substituted number) exposes a template. Keep sub-parts short,
+  clear and no more complex than the task needs, but vary the phrasing in both English and Sinhala — tie parts
+  to the question's context where natural and vary instruction verbs and framing. `family-expand.py` and
+  `stem_quality.py` block identical or near-identical same-family sub-parts in either language.
 
 - ⭐ **Lay the stem and every part out for a phone.** A single newline is a line break; a blank
   line is a paragraph break (`remark-breaks`). One idea or step per paragraph:

@@ -125,8 +125,11 @@ per-row build, visual, validation, flagged publish and SQL proof gates remain in
    in the stem or part text. When visible givens differ from generation inputs, declare all student-facing
    givens in the family spec as `student_givens: [slot, ...]` (unique parameter or computed solver slot
    names). Both languages must include those slots instead; do not reveal internal generation controls
-   or worked steps. Override `text`/`text_si` in `parts` by label (`a`, `a.i`) for anything
-   longer than a short task phrase (eight or more prose tokens). Supply strings in `slots` for
+   or worked steps. For any multipart family expanded to more than one variant, override `text`/`text_si`
+   in `parts` by label (`a`, `a.i`) on every context so sub-question phrasing varies naturally across
+   variants in both English and Sinhala — keep sub-parts concise and no more complex than the task needs,
+   tie them to the variant's setting where natural, and vary instruction framing rather than inheriting
+   the family spec's shared part text verbatim. Supply strings in `slots` for
    `{ctx.name}`-style references.
    **Write the English stem first.** Then write `stem_si` in the lesson's natural textbook Sinhala, not
    word for word. Follow [Writing natural Sinhala](../author-question-text/SKILL.md#writing-natural-sinhala)
@@ -145,6 +148,7 @@ per-row build, visual, validation, flagged publish and SQL proof gates remain in
    no matching family yet. A failed query is not evidence of a new family. Keep the snapshot private.
    Run `python3 tools/family-expand.py <family.yaml> --contexts <run.yaml> --published <published.json> --count <N> --seed <seed> --first <first-Q> --grade <g> --signals <signals.md> --out <content.yaml> --ledger <variants.yaml>`.
    The expander refuses missing or mismatched snapshots, similar existing family stems in either
+   language, identical or near-identical sub-part wording across variants of the same family in either
    language, and topic keys already used by that family, even if the URL changed. A reused URL under
    a different key warns; check that it covers a genuinely different topic.
    `--grade` is optional for the tool; provide it to check bilingual depth on all emitted contexts before
@@ -165,8 +169,10 @@ per-row build, visual, validation, flagged publish and SQL proof gates remain in
    sample, max(3, ceil(10%)) per family capped at its size, drawn by the expander's seed. Give paths to
    the specs, run contexts, published snapshots, ledgers, `signals.md`, prepared content and scope card,
    not actor notes or suggestions.
-   The critic checks for distinct settings and purposes, depth in both languages and natural Sinhala
-   in the sample and shared templates; a repeated scenario is MAJOR even if the names or maths change.
+   The critic checks for distinct settings and purposes, distinct sub-part wording across variants of the
+   same family (no copied or number-swap-only sub-question prompts), depth in both languages and natural
+   Sinhala in the sample and shared templates; a repeated scenario or templated sub-part phrasing is MAJOR
+   even if the names or maths change.
    Additionally, audit Sinhala templates and the sample with [`qgen-term-gloss-critic`](../../agents/qgen-term-gloss-critic.md)
    to confirm all specialized technical terms carry parenthetical English glosses and that standard curriculum maths terms
    are kept free of bloat. Fix a major

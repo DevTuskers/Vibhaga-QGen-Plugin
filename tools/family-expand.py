@@ -40,7 +40,7 @@ import yaml
 
 from signal_metadata import SIGNAL_FIELDS, signal_metadata
 from stem_quality import (BANDS, GRADES, MIN_COMMON_RUN, capitalized_tokens, depth_findings, mask_math,
-                          prose_paragraphs, scenario_capitals, scenario_findings, stems)
+                          part_variety_findings, prose_paragraphs, scenario_capitals, scenario_findings, stems)
 
 TOOLS = Path(__file__).resolve().parent
 loader = importlib.util.spec_from_file_location("question_blueprint", TOOLS / "blueprint.py")
@@ -233,6 +233,8 @@ def student_givens(spec, params, solver, question):
 def skeleton(node):
     result = {key: FAMILY_SLOT_RE.sub(" slot ", mask_math(node[key]))
               for key in ("stem", "stem_si", "text", "text_si") if key in node}
+    if "label" in node:
+        result["label"] = node["label"]
     result["parts"] = [skeleton(part) for part in node.get("parts", [])]
     return result
 
@@ -334,7 +336,10 @@ def context_bank(raw, question, givens, kept_signals):
     if missing_givens:
         raise ValueError("\n".join(missing_givens))
     skeletons = {"questions": [{"n": key, **skeleton(template)} for key, (_, _, _, template) in bank.items()]}
-    if findings := scenario_findings(stems(skeletons), label="context "):
+    skeleton_rows = stems(skeletons)
+    findings = scenario_findings(skeleton_rows, label="context ")
+    findings += part_variety_findings(skeleton_rows, label="context ", same_family_only=False)
+    if findings:
         raise ValueError("raw context bank: " + "\n".join(findings))
     return bank
 
@@ -518,6 +523,7 @@ def expand(spec, count, seed, first, history=(), *, contexts, published, kept_si
     content = {"id_seed": id_seed, "difficulty": difficulty, "lessons": lessons, "questions": questions}
     rows = stems(content)
     findings = scenario_findings(rows)
+    findings += part_variety_findings(rows, same_family_only=False)
     existing = stems({"questions": [{**row, "n": row["question_id"]} for row in previous
                                     if row.get("stem") or row.get("stem_si")]})
     findings += scenario_findings(rows, against=existing)

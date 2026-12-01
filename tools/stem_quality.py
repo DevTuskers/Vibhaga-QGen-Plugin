@@ -13,6 +13,8 @@ from typing import NamedTuple
 import yaml
 
 MIN_SIMILARITY = 0.85
+PART_MIN_SIMILARITY = 0.80
+PART_MIN_SIMILARITY_TOKENS = 4
 MIN_COMMON_RUN = 8
 HARD_UPLIFT = 8
 GRADES = range(6, 12)
@@ -58,6 +60,9 @@ class Stem(NamedTuple):
     setup: tuple[tuple[str, ...], ...] = ()
     si_setup: tuple[tuple[str, ...], ...] = ()
     names: frozenset[str] = frozenset()
+    family_key: str | None = None
+    part_texts: tuple[tuple[str, tuple[str, ...]], ...] = ()
+    si_part_texts: tuple[tuple[str, tuple[str, ...]], ...] = ()
 
 
 def mask_math(text: str) -> str:
@@ -162,6 +167,16 @@ def part_words(parts, *, sinhala=False):
         yield from part_words(part.get("parts", []), sinhala=sinhala)
 
 
+def collect_part_texts(parts, *, sinhala=False, prefix=""):
+    key = "text_si" if sinhala else "text"
+    for idx, part in enumerate(parts, 1):
+        raw_label = part.get("label")
+        label = prefix + (str(raw_label) if raw_label not in (None, "") else str(idx))
+        tokens = tuple(word for p in prose_paragraphs(part.get(key) or "", sinhala=sinhala) for word in p)
+        yield label, tokens
+        yield from collect_part_texts(part.get("parts", []), sinhala=sinhala, prefix=f"{label}.")
+
+
 def setup_segments(paragraphs, *, sinhala=False):
     phrases = tuple(tuple(phrase.split()) for phrase in STANDARD_INSTRUCTIONS)
     end = len(paragraphs)
@@ -197,7 +212,10 @@ def stems(content: dict) -> list[Stem]:
                          tuple(part_words(parts)), tuple(part_words(parts, sinhala=True)),
                          q.get("difficulty", content.get("difficulty")),
                          tuple(setup_segments(en)), tuple(setup_segments(si, sinhala=True)),
-                         frozenset(token for token, _ in scenario_capitals(stem))))
+                         frozenset(token for token, _ in scenario_capitals(stem)),
+                         q.get("family_key") or None,
+                         tuple(collect_part_texts(parts)),
+                         tuple(collect_part_texts(parts, sinhala=True))))
     return rows
 
 
@@ -231,6 +249,31 @@ def scenario_findings(rows: list[Stem], *, label="Q", against: list[Stem] | None
                                f"shared run of {run} >= {MIN_COMMON_RUN} setup tokens")
         if matches:
             issues.append(f"FAIL {label}{a.n} / {other_label}{b.n}: " + "; ".join(matches))
+    return issues
+
+
+def part_variety_findings(rows: list[Stem], *, label="Q", same_family_only=False) -> list[str]:
+    issues = []
+    for a, b in combinations(rows, 2):
+        if same_family_only and (not a.family_key or a.family_key != b.family_key):
+            continue
+        matches = []
+        for language, left_parts, right_parts in (
+            ("English", dict(a.part_texts), dict(b.part_texts)),
+            ("Sinhala", dict(a.si_part_texts), dict(b.si_part_texts)),
+        ):
+            for part_label, left in left_parts.items():
+                right = right_parts.get(part_label)
+                if not left or not right:
+                    continue
+                if left == right:
+                    matches.append(f"{language} part ({part_label}) identical template phrasing")
+                elif min(len(left), len(right)) >= PART_MIN_SIMILARITY_TOKENS:
+                    ratio = similarity_ratio(left, right)
+                    if ratio >= PART_MIN_SIMILARITY:
+                        matches.append(f"{language} part ({part_label}) similarity {ratio:.3f} >= {PART_MIN_SIMILARITY:.2f}")
+        if matches:
+            issues.append(f"FAIL {label}{a.n} / {label}{b.n}: " + "; ".join(matches))
     return issues
 
 
@@ -280,13 +323,15 @@ def main(argv=None) -> int:
     try:
         rows = stems(yaml.safe_load(args.content.read_text(encoding="utf-8")))
         variety = scenario_findings(rows)
+        part_variety = part_variety_findings(rows, same_family_only=True)
         depth = depth_findings(rows, args.grade)
     except (OSError, KeyError, TypeError, ValueError, yaml.YAMLError) as exc:
         parser.exit(2, f"stem-quality: {exc}\n")
-    for finding in variety + depth + repeated_name_findings(rows):
+    for finding in variety + part_variety + depth + repeated_name_findings(rows):
         print(finding)
-    print(f"stem-quality: {len(rows)} stems · {len(variety)} similar pairs · {len(depth)} depth failures")
-    return int(bool(variety or depth))
+    extra = f" · {len(part_variety)} similar part pairs" if part_variety else ""
+    print(f"stem-quality: {len(rows)} stems · {len(variety)} similar pairs · {len(depth)} depth failures{extra}")
+    return int(bool(variety or part_variety or depth))
 
 
 if __name__ == "__main__":
