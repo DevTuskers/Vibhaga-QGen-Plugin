@@ -252,9 +252,13 @@ def scenario_findings(rows: list[Stem], *, label="Q", against: list[Stem] | None
     return issues
 
 
-def part_variety_findings(rows: list[Stem], *, label="Q", same_family_only=False) -> list[str]:
+def part_variety_findings(
+    rows: list[Stem], *, against: list[Stem] | None = None, label="Q", same_family_only=False
+) -> list[str]:
     issues = []
-    for a, b in combinations(rows, 2):
+    pairs = combinations(rows, 2) if against is None else product(rows, against)
+    other_label = label if against is None else "existing "
+    for a, b in pairs:
         if same_family_only and (not a.family_key or a.family_key != b.family_key):
             continue
         matches = []
@@ -273,7 +277,7 @@ def part_variety_findings(rows: list[Stem], *, label="Q", same_family_only=False
                     if ratio >= PART_MIN_SIMILARITY:
                         matches.append(f"{language} part ({part_label}) similarity {ratio:.3f} >= {PART_MIN_SIMILARITY:.2f}")
         if matches:
-            issues.append(f"FAIL {label}{a.n} / {label}{b.n}: " + "; ".join(matches))
+            issues.append(f"FAIL {label}{a.n} / {other_label}{b.n}: " + "; ".join(matches))
     return issues
 
 

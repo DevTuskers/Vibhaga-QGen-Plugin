@@ -780,6 +780,36 @@ class FamilyExpandTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn("1 checked · 0 false · 0 warn", result.stdout)
 
+    def test_rejects_repeated_subparts_across_prior_runs(self):
+        spec = yaml.safe_load(FIXTURE.read_text())
+        part = {
+            "label": "a", "text": "Find the spacing.", "text_si": "පරතරය සොයන්න.",
+            "approach": spec["question"].pop("approach"),
+            "approach_si": spec["question"].pop("approach_si"),
+            "final": spec["question"].pop("final"),
+            "final_si": spec["question"].pop("final_si"),
+            "check": spec["question"].pop("check"),
+        }
+        spec["question"]["parts"] = [part]
+        path = self.work / "multipart.yaml"
+        path.write_text(yaml.safe_dump(spec))
+        contexts = yaml.safe_load(CONTEXTS.read_text())["contexts"][:2]
+        contexts[0]["parts"] = {"a": {"text": "Find the spacing between marks.", "text_si": "ලකුණු අතර පරතරය සොයන්න."}}
+        contexts[1]["parts"] = {"a": {"text": "Find the spacing between marks.", "text_si": "ලකුණු අතර පරතරය සොයන්න."}}
+        # Run 1 with context 0 succeeds and records parts in ledger
+        result = self.run_tool(path, count=1, contexts=self.write_contexts([contexts[0]]))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        prior = self.work / "prior.yaml"
+        self.ledger.rename(prior)
+        ledger_data = yaml.safe_load(prior.read_text())
+        self.assertIn("parts", ledger_data["variants"][0])
+        # Run 2 with context 1 (distinct stem, identical part text) is rejected against prior ledger
+        result = self.run_tool(path, count=1, extra=("--prior-ledger", prior),
+                               contexts=self.write_contexts([contexts[1]]))
+        self.assertEqual(result.returncode, 2, result.stderr)
+        self.assertIn("English part (a) identical template phrasing", result.stderr)
+        self.assertIn("Sinhala part (a) identical template phrasing", result.stderr)
+
     def test_rejects_invalid_or_failed_solver_check(self):
         spec = yaml.safe_load(FIXTURE.read_text())
         path = self.work / "family.yaml"

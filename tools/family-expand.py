@@ -381,6 +381,18 @@ def bind_figure_refs(question, alias, figure_id):
             ref["figure"] = figure_id
 
 
+def ledger_parts(node):
+    return [
+        {
+            "label": part["label"],
+            "text": part.get("text", ""),
+            "text_si": part.get("text_si", ""),
+            **({"parts": ledger_parts(part)} if part.get("parts") else {}),
+        }
+        for part in node.get("parts", [])
+    ]
+
+
 def published_questions(snapshot, family, lesson):
     if (not isinstance(snapshot, dict) or snapshot.get("family_key") != family
             or str(snapshot.get("lesson_id")).lower() != lesson.lower()
@@ -509,7 +521,8 @@ def expand(spec, count, seed, first, history=(), *, contexts, published, kept_si
                        "question_id": bs.q_id(id_seed.strip(), f"q{n}"),
                        "params": params, "number_key": list(number_key), "surface_sha256": surface,
                        "answers": {name: str(value) for name, value in answers.items()},
-                       "stem": item["stem"], "stem_si": item["stem_si"]})
+                       "stem": item["stem"], "stem_si": item["stem_si"],
+                       **({"parts": ledger_parts(item)} if item.get("parts") else {})})
         variant = ledger[-1]
         questions.append({"n": n, "difficulty": difficulty, "family_key": variant["family_id"],
                           **{field: variant[field] for field in SIGNAL_FIELDS}, **item})
@@ -525,8 +538,9 @@ def expand(spec, count, seed, first, history=(), *, contexts, published, kept_si
     findings = scenario_findings(rows)
     findings += part_variety_findings(rows, same_family_only=False)
     existing = stems({"questions": [{**row, "n": row["question_id"]} for row in previous
-                                    if row.get("stem") or row.get("stem_si")]})
+                                    if row.get("stem") or row.get("stem_si") or row.get("parts")]})
     findings += scenario_findings(rows, against=existing)
+    findings += part_variety_findings(rows, against=existing, same_family_only=False)
     if grade is not None:
         findings += depth_findings(rows, grade)
     if findings:
