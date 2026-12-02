@@ -153,18 +153,36 @@ per-row build, visual, validation, flagged publish and SQL proof gates remain in
    a different key warns; check that it covers a genuinely different topic.
    `--grade` is optional for the tool; provide it to check bilingual depth on all emitted contexts before
    writing outputs. The spec's `difficulty` sets the band; only use `--band` if it is absent.
-   Use unique names, including across families in the batch, and context slots rather than hard-coded names
-   in shared part and answer prose.
+   Use unique names, including across families in the batch. When counted objects vary by context,
+   list the singular, plural and any inflected context slot names under spec
+   `item_nouns: {en: [item, items], si: [item_si, items_si]}`. Use those `{ctx.*}` slots in the
+   stem and shared part/answer prose rather than hard-coding object words in either language.
+   Give families with the same load-bearing task chain the same spec `mechanic` key even if their
+   settings, bands or blueprint cells differ. Otherwise the key defaults to `cell_id`.
    Pass `--prior-ledger` for each available prior or pending ledger to check exact repeats, the family
    cap, bilingual stem similarity and topic key reuse even before questions reach the DB. Context IDs
    are only local to this run. The ledger records the rendered stems, context ID, S# and stable
    signal fields. For a VDD template, also pass
    `--figures-out <specs/figures.json>`. Use one `id_seed` and disjoint
    question-number ranges for the session; merge the family outputs' questions and figure maps and
-   concatenate their figure spec lists. Keep each ledger and sample list in private run files. Apply the
+   concatenate their figure spec lists. Interleave questions in the actual merged list order: no
+   consecutive instances of the same family or mechanic, at most two of each per batch. Keep variants
+   for later batches if there are too few distinct mechanics; do not disguise them by renaming a key.
+   Vary the multipart task sequences, not just the setup or labels. For a planned mixed batch put
+   `batch_difficulties: [easy, medium, hard]` (or the exact planned subset) in merged content and retain
+   each question's explicit `difficulty`. Count actual operations and required decisions; one small
+   addition/subtraction per leaf without further reasoning is Easy, even with multiple prompts.
+   Keep each ledger and sample list in private run files. Apply the
    variant tier of Copy check to the combined renderings, then run build with `--grade` and all pre-publish
-   checks (for an exam pool use `--exam ol|al` instead of `--grade`). Build compares both languages'
+   checks. Bind every tagged family lesson with `--card KEY=NN` (for an exam pool use `--exam ol|al`
+   and the applicable reviewed `--cards-dir` instead of `--grade`). Build compares both languages'
    scenario prose across families too.
+   For Grade 6 Circles derive the mix from the current card's taught sections and hooks: for
+   example, diversify tracing-tool choice, fold evidence, boundary position and construction/design
+   constraints instead of multiplying inventory-count reskins. Do not introduce formal circle parts
+   or measurements that are not taught; a folding activity does not license named-centre or radius
+   terminology. Use a diagram when the student must infer a visual arrangement; below the spatial
+   threshold, a private `visual_note` may explain which text/table cues make the preview unambiguous.
 4. **Sample critique.** Before publishing, a fresh `family sample` critic reviews the solver and ledger
    sample, max(3, ceil(10%)) per family capped at its size, drawn by the expander's seed. Give paths to
    the specs, run contexts, published snapshots, ledgers, `signals.md`, prepared content and scope card,

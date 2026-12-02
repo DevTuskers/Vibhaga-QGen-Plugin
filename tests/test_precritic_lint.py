@@ -415,6 +415,18 @@ class PrecriticLintTest(unittest.TestCase):
             r2 = lint(run2, Path(td))
             self.assertEqual(r2.returncode, 0, r2.stdout + r2.stderr)
 
+    def test_sinhala_only_scope_probe_is_checked_in_working(self):
+        with tempfile.TemporaryDirectory() as td:
+            tmp = Path(td)
+            run = make_run(tmp, parts=[{"label": "a", "text": "Name the part.",
+                                        "approach_si": "පිළිතුර අරය වේ."}])
+            card = tmp / "cards" / "07-Fractions.yaml"
+            card = next(card.parent.glob("07-*.yaml"))
+            card.write_text(card.read_text().replace('"top-heavy"', '"top-heavy", "අරය"'))
+            result = lint(run, tmp)
+            self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+            self.assertIn("Q1.a.approach_si", result.stdout)
+
     def test_card_key_must_be_a_content_lessons_key(self):
         with tempfile.TemporaryDirectory() as td:
             tmp = Path(td)

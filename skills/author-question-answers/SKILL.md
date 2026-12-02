@@ -219,6 +219,12 @@ not schema limits.
 
 ### 4.2 `final` — the answer, and only the answer
 
+For a context-varying family, use its bilingual `{ctx.*}` item-noun slots in answer prose,
+including any inflection the sentence needs. Re-read the rendered approach and final against
+their own stem and part. A numbered tool is not the number of a circle size: recheck which object
+each label identifies in both media. The build checks numeric values and common numbered labels;
+the critic still checks arithmetic, assumptions, and parity of meaning independently.
+
 ⭐ **Lay out the final for reading (T-QG-14).** Put the answer on its first line. A reason, if any,
 goes in its own paragraph after a blank line. Three or more sentences in one paragraph FAIL; a
 paragraph over 180 characters also FAILs, and a two-sentence paragraph WARNs.

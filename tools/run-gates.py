@@ -16,7 +16,7 @@ forked or re-implemented and no gate is lowered:
           0a. check-si-terms.py content.yaml — blocking: every Sinhala maths term
              must match the corpus-cited dictionary terms/si-maths-terms.yaml
           0b. unit-notation.py content.yaml — blocking Sinhala unit-notation check
-          0c. stem_quality.py content.yaml --grade N — blocking scenario variety and depth
+          0c. stem_quality.py content.yaml --grade N — blocking batch diversity and depth
           1. vdd_templates.py build specs/figures.json → figures/ (skipped when the file is
              absent or [] — every figure is then hand-drawn)
           2. per figure id — ids from specs/figures.json ∪ the basenames of every file in
@@ -24,6 +24,7 @@ forked or re-implemented and no gate is lowered:
              template-built ones: audit-claim-set.py <id>-claims.txt · vdd-check.mjs <id>.json
              --claims … --medium M (a figure file or claim set missing fails the stage)
           3. build-staged.py content.yaml --out staged.json --ids-out ids.json
+          3a. check-content.py — blocking bilingual parity, difficulty and spatial preview checks
           4. check-answers.py <run> — every leaf's `check:` expression must evaluate True
           5. markdown-gate.mjs --fields <run>/fields.json — the fields list is the same set
              run-gate.sh's fields_py produces; any BLOCKED field fails the stage
@@ -325,6 +326,24 @@ def cmd_build(args, runner=run_cmd, log=print) -> int:
     if rc:
         return fail(gates, run, "build-staged", rc, out)
     quote(out, r"WARN")                        # student text opening '<digits>. ' etc. — non-fatal
+
+    family_lessons = {key for q in content_doc.get("questions", []) if q.get("family_key")
+                      for key in q["lessons"]}
+    missing_cards = family_lessons - {binding.split("=", 1)[0] for binding in args.card}
+    if missing_cards:
+        return fail(gates, run, "scope-cards", 1,
+                    f"scaled family lessons need --card bindings: {', '.join(sorted(missing_cards))}")
+
+    argv = [sys.executable, str(TOOLS / "check-content.py"), str(content)]
+    if grade_scope:
+        argv += ["--grade", str(args.grade)]
+    rc, out = runner(argv)
+    gates["check-content"] = rc
+    if rc:
+        shown = quote(out, r"FAIL|check-content:", log=log)
+        return fail(gates, run, "check-content", rc, out, shown)
+    if out.strip():
+        log(out.rstrip())
 
     # 4. answers as code — every leaf's `check:` expression must evaluate True (a False or an
     #    eval error stops the chain; missing checks and uncovered final numbers are WARNs)

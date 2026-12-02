@@ -121,6 +121,12 @@ Avoid domain jargon overload. If using a real-world scenario (e.g. cricket pitch
 
 ## 4. Automation & Tooling
 
+The generation build checks circle/shape positions, folds, rim-shape comparisons and visual patterns
+in stems and part prompts. If the description exceeds the grade benchmark, attach a prompt VDD or
+simplify the givens; an answer diagram does not make the prompt solvable. For a text-only problem
+below the threshold, record the specific text or table evidence in the question's private
+`visual_note` so the critic can confirm the student preview is unambiguous.
+
 Run the spatial load assessment CLI tool:
 
 ```bash

@@ -91,6 +91,30 @@ class FamilyExpandTests(unittest.TestCase):
         self.assertEqual(answer_result.returncode, 0, answer_result.stdout + answer_result.stderr)
         self.assertIn("8 checked · 0 false · 0 warn", answer_result.stdout)
 
+    def test_item_nouns_follow_each_context_and_emit_audit_forms(self):
+        spec = yaml.safe_load(FIXTURE.read_text())
+        spec["mechanic"] = "divide-total"
+        spec["item_nouns"] = {"en": ["item", "items"], "si": ["item_si", "items_si"]}
+        spec["question"]["approach"] = (
+            "Divide by the number of {ctx.items}.\n\n${span} \\div {gaps} = {width}$")
+        spec["question"]["final_si"] = "එක් {ctx.item_si}ක පළල ඒකක ${width}$ කි."
+        path = self.work / "noun-spec.yaml"
+        path.write_text(yaml.safe_dump(spec))
+        contexts = yaml.safe_load(CONTEXTS.read_text())["contexts"][:1]
+        contexts[0].setdefault("slots", {}).update(
+            item="gap", items="gaps", item_si="හිඩැස", items_si="හිඩැස්")
+        result = self.run_tool(path, count=1, contexts=self.write_contexts(contexts))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        q = yaml.safe_load(self.content.read_text())["questions"][0]
+        self.assertEqual(q["mechanic"], "divide-total")
+        self.assertEqual(q["item_nouns"], {"en": ["gap", "gaps"], "si": ["හිඩැස", "හිඩැස්"]})
+        self.assertIn("number of gaps", q["approach"])
+        self.assertIn("හිඩැසක", q["final_si"])
+        contexts[0]["slots"].pop("items_si")
+        result = self.run_tool(path, count=1, contexts=self.write_contexts(contexts))
+        self.assertEqual(result.returncode, 2, result.stderr)
+        self.assertIn("each form needs a nonempty context slot", result.stderr)
+
     def test_cli_requires_contexts_published_snapshot_and_signals(self):
         args = [sys.executable, SCRIPT, FIXTURE, "--count", "1", "--seed", "123",
                 "--out", self.content, "--ledger", self.ledger]
