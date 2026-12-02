@@ -177,27 +177,6 @@ def load_content(run: Path) -> dict:
     die(f"no content.yaml/json in {run}")
 
 
-def field_texts(q: dict):
-    """(id, text) pairs — question stem/approach/final, then per part text/approach/final
-    (depth-first, label paths Q3.a.i). Yields nothing for absent/empty fields."""
-    qn = f"Q{q.get('n')}"
-    for k in ("stem", "approach", "final"):
-        if isinstance(q.get(k), str) and q[k].strip():
-            yield qn, q[k]
-
-    def walk(parts, prefix):
-        for p in parts or []:
-            if not isinstance(p, dict):
-                continue
-            pid = f"{prefix}.{p.get('label')}"
-            for k in ("text", "approach", "final"):
-                if isinstance(p.get(k), str) and p[k].strip():
-                    yield pid, p[k]
-            yield from walk(p.get("parts"), pid)
-
-    yield from walk(q.get("parts"), qn)
-
-
 def all_student_fields(q: dict):
     """Yield (field_path, text) for every student-facing string field on q and its parts
     (stem, stem_si, text, text_si, approach, approach_si, final, final_si)."""
@@ -761,7 +740,7 @@ def lint(run: Path, args, log=print) -> tuple[int, int]:
                     warns += 1
                     log(f"  WARN Q{q.get('n')}: lesson key {key!r} has no bound --card — "
                         f"its not_taught probes were not checked")
-        for pid, text in field_texts(q):
+        for pid, text in all_student_fields(q):
             hay = sc.probe_norm(text)
             for key, cname, concept, probe in probes:
                 if sc.probe_norm(str(probe)) in hay:

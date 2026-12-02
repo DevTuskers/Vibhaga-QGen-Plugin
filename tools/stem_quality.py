@@ -19,6 +19,8 @@ MIN_COMMON_RUN = 8
 HARD_UPLIFT = 8
 GRADES = range(6, 12)
 BANDS = ("easy", "medium", "hard")
+MAX_PER_MECHANIC = 2
+MECHANIC_KEY = re.compile(r"[a-z0-9][a-z0-9_-]{0,79}")
 DEPTH_FILE = Path(__file__).with_name("description-depth.yaml")
 MATH = re.compile(r"(?<!\\)\$\$.*?(?<!\\)\$\$|(?<!\\)\$[^\n$]*?(?<!\\)\$", re.S)
 TABLE_DIVIDER = re.compile(r"\s*\|?\s*:?-+:?\s*(?:\|\s*:?-+:?\s*)+\|?\s*")
@@ -319,23 +321,75 @@ def depth_findings(rows: list[Stem], grade: int) -> list[str]:
     return issues
 
 
+def batch_findings(content: dict, rows: list[Stem]) -> list[str]:
+    issues = []
+    counts = Counter()
+    previous = {}
+    for question, row in zip(content["questions"], rows):
+        current = {}
+        for kind, key in (("family", row.family_key),
+                          ("mechanic", question.get("mechanic", row.family_key))):
+            if key is None:
+                continue
+            if not isinstance(key, str) or not MECHANIC_KEY.fullmatch(key):
+                issues.append(f"FAIL Q{row.n}: invalid {kind} key")
+                continue
+            current[kind, key] = row.n
+            counts[kind, key] += 1
+            if counts[kind, key] == MAX_PER_MECHANIC + 1:
+                issues.append(f"FAIL Q{row.n}: at most {MAX_PER_MECHANIC} questions per {kind} {key!r} in a batch")
+            if (kind, key) in previous:
+                issues.append(f"FAIL Q{previous[kind, key]} / Q{row.n}: consecutive {kind} {key!r}")
+        previous = current
+
+    if "batch_difficulties" in content:
+        expected = content["batch_difficulties"]
+        if (not isinstance(expected, list) or not expected
+                or any(band not in BANDS for band in expected)
+                or len(set(expected)) != len(expected)):
+            issues.append("FAIL batch_difficulties: specify distinct planned bands (easy, medium, hard)")
+        else:
+            actual = {row.band for row in rows}
+            if actual != set(expected):
+                issues.append(f"FAIL batch_difficulties: expected {expected}, got "
+                              f"{sorted(str(band) for band in actual)}")
+            if len(expected) > 1:
+                issues.extend(f"FAIL Q{row.n}: a mixed batch needs explicit question difficulty"
+                              for question, row in zip(content["questions"], rows)
+                              if "difficulty" not in question)
+    for a, b in combinations(rows, 2):
+        if a.family_key and a.family_key == b.family_key:
+            continue  # already checked part-by-part by part_variety_findings
+        for side, left, right in (("English", a.part_texts, b.part_texts),
+                                  ("Sinhala", a.si_part_texts, b.si_part_texts)):
+            if len(left) < 2 or len(left) != len(right):
+                continue
+            if all(x and y and (x == y or (min(len(x), len(y)) >= PART_MIN_SIMILARITY_TOKENS
+                    and similarity_ratio(x, y) >= PART_MIN_SIMILARITY))
+                   for (_, x), (_, y) in zip(left, right)):
+                issues.append(f"FAIL Q{a.n} / Q{b.n}: repeated {side} multipart task sequence")
+    return issues
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("content", type=Path)
     parser.add_argument("--grade", type=int, required=True, choices=GRADES)
     args = parser.parse_args(argv)
     try:
-        rows = stems(yaml.safe_load(args.content.read_text(encoding="utf-8")))
+        content = yaml.safe_load(args.content.read_text(encoding="utf-8"))
+        rows = stems(content)
         variety = scenario_findings(rows)
         part_variety = part_variety_findings(rows, same_family_only=True)
         depth = depth_findings(rows, args.grade)
+        batch = batch_findings(content, rows)
     except (OSError, KeyError, TypeError, ValueError, yaml.YAMLError) as exc:
         parser.exit(2, f"stem-quality: {exc}\n")
-    for finding in variety + part_variety + depth + repeated_name_findings(rows):
+    for finding in variety + part_variety + depth + batch + repeated_name_findings(rows):
         print(finding)
     extra = f" · {len(part_variety)} similar part pairs" if part_variety else ""
     print(f"stem-quality: {len(rows)} stems · {len(variety)} similar pairs · {len(depth)} depth failures{extra}")
-    return int(bool(variety or part_variety or depth))
+    return int(bool(variety or part_variety or depth or batch))
 
 
 if __name__ == "__main__":

@@ -223,8 +223,14 @@ notes or a transcript, and do not access the DB/API in these modes.
 - **Mode: family sample.** Use the family specs, run contexts, published snapshots, ledgers, signals, prepared content, scope card and visual
   evidence paths. Verify the sample IDs against the ledgers and independently derive each sampled
   answer from its stem, parts and diagram data before reading the answer or solver; then check the
-  solver's general derivation and constraints (including edge cases). Check age, band, layout and
-  surface duplicates, not chain identity inside one family. Apply the full **Language** and **Sinhala
+  solver's general derivation and constraints (including edge cases). Check the merged list's mechanic
+  mix and adjacent family runs, even when stories and words differ. For each sample, justify the band
+  by operations, decisions and their dependencies, not by how many prompts are printed. Compare both
+  versions of each stem, part, approach and final for quantities, arithmetic, units, object and
+  numbered tool/size referents (each number must name the same thing), and check that each spatial
+  task has sufficient preview evidence from a figure or a checked text/table justification.
+  Require formal, natural Sinhala (e.g. දකී, එහෙත් or දකින අතර instead of දකින නමුත්).
+  Apply the full **Language** and **Sinhala
   fluency** checks above to every sampled variant and all shared `*_si` templates, except that with
   no session, Q4a and the session-based checks do not apply: for medium, check that stems and parts
   are present in both English and Sinhala. Run `check-si-terms.py` for the grade on the rendered

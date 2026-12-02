@@ -132,10 +132,10 @@ def check_bilingual(en, si, where, si_key):
 
 Q_KEYS = {"n", "lessons", "stem", "stem_si", "figure", "figure_refs", "figure_asks", "approach", "approach_si", "final",
           "final_si", "parts", "check", "level", "blueprint_id", "blueprint_seed", "difficulty", "family_key",
-          *SIGNAL_FIELDS}
+          "mechanic", "item_nouns", "visual_note", *SIGNAL_FIELDS}
 P_KEYS = {"label", "text", "text_si", "figure", "figure_refs", "figure_asks", "approach", "approach_si", "final", "final_si",
           "parts", "check", "level"}
-TOP_KEYS = {"id_seed", "difficulty", "lessons", "figures", "figure_features", "questions"}
+TOP_KEYS = {"id_seed", "difficulty", "lessons", "figures", "figure_features", "questions", "batch_difficulties"}
 DIFFICULTIES = {"easy", "medium", "hard"}
 
 

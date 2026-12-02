@@ -236,6 +236,26 @@ def assess_question_text(text: str, grade: int = 7, has_diagram: bool = False) -
     }
 
 
+VISUAL_TASK_CUES = (
+    re.compile(r"\b(?:inside|outside|on the (?:circle|boundary|outline|rim))\b", re.I),
+    re.compile(r"\b(?:fold(?:ed|ing|s)?|crease|ovals?|egg[- ]shaped)\b", re.I),
+    re.compile(r"\b(?:patterns?|sequences?)\b", re.I),
+)
+VISUAL_SHAPE = re.compile(r"\b(?:circles?|circular|shapes?|rims?|ovals?|paper|dis[ck]s?)\b", re.I)
+
+
+def preview_findings(question, trail, grade):
+    """Assess the givens available at this part, never count an answer diagram as scaffolding."""
+    en, si = ("\n\n".join(fields) for fields in zip(*trail))
+    cues = VISUAL_SHAPE.search(en) and any(cue.search(en) for cue in VISUAL_TASK_CUES)
+    if not cues:
+        return
+    if any(assess_question_text(text, grade)["status"] == "FAIL" for text in (en, si)):
+        yield "FAIL", "spatial load exceeds the grade benchmark; attach a question/part VDD or simplify the givens"
+    elif not isinstance(question.get("visual_note"), str) or not question["visual_note"].strip():
+        yield "FAIL", "spatial task needs a question/part VDD or an explicit visual_note for preview review"
+
+
 def assess_staged_doc(staged_path: Path, grade: Optional[int] = None) -> List[Dict[str, Any]]:
     """Assess all questions in a staged document."""
     data = json.loads(staged_path.read_text(encoding="utf-8"))

@@ -208,3 +208,19 @@ Use the grade's maths terms and English in brackets for translated technical ter
 **Looked true:** every variant in a question family had a fresh, distinct opening scenario and passed stem similarity checks, so the batch looked authentic and varied.
 **Actually:** because `family-expand.py` previously only required `parts` overrides for shared part phrases of 8+ words, every variant inherited identical short sub-question prompts (or differed only by a substituted number), making the underlying template obvious to students.
 **The check:** always supply distinct, natural bilingual `parts` overrides per context in `run.yaml` when expanding multiple variants of a multipart family — keep sub-parts short and clear (no extra complexity), tie them to the scenario where natural, and vary phrasing in both English and Sinhala. `tools/stem_quality.py` (`part_variety_findings`) and `tools/family-expand.py` block identical or near-identical (`>= 0.80` on 4+ tokens) same-family sub-parts in either language.
+
+<a name="t-qg-20"></a>
+
+## T-QG-20 — A fresh story is not a fresh student task
+
+**Looked true:** each family had distinct stories and a checked arithmetic solver.
+
+**Actually:** the merged batch could still repeat one mechanic several times in a row, inherit a
+band above the cognitive demand, refer to a different object or numbered tool in the translation,
+or give a student too little visual evidence to resolve the task.
+
+**The check:** the build checks merged-list family and mechanic limits, repeated multipart prompts
+and the planned difficulty mix. It checks small routine arithmetic, bilingual numeric values,
+numbered references and item nouns; the Sinhala term lint blocks known awkward phrases. Bind the
+taught scope card and add diagram evidence or a justified text-only preview. A fresh critic still
+re-derives the answer and checks meaning, scope, phrasing, and cognitive demand beyond these probes.

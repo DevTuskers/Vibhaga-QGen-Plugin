@@ -7,6 +7,8 @@ The spec declares `id`, `cell_id`, `id_seed`, `difficulty`, `lessons`, `params`,
 `constraints`, `solver` and a normal `question` without `n` (see the fixture).
 The run file's `contexts` list supplies bilingual stems, a signal ID, source URL
 and topic key, optional part text by dotted label and optional strings in `slots`.
+An optional `item_nouns: {en: [item, items], si: [item_si, items_si]}` maps
+languages to context slot names for singular, plural and other inflected forms.
 Use --grade for an early depth check; supply --band only if difficulty is
 missing. Pass --signals to verify context anchors against the kept signal table.
 Use sql-proof.py family-stems to obtain the comparison snapshot.
@@ -39,7 +41,7 @@ from pathlib import Path
 import yaml
 
 from signal_metadata import SIGNAL_FIELDS, signal_metadata
-from stem_quality import (BANDS, GRADES, MIN_COMMON_RUN, capitalized_tokens, depth_findings, mask_math,
+from stem_quality import (BANDS, GRADES, MECHANIC_KEY, MIN_COMMON_RUN, capitalized_tokens, depth_findings, mask_math,
                           part_variety_findings, prose_paragraphs, scenario_capitals, scenario_findings, stems)
 
 TOOLS = Path(__file__).resolve().parent
@@ -206,6 +208,22 @@ def part_nodes(question):
     for part in question.get("parts", []):
         yield part
         yield from part_nodes(part)
+
+
+def item_noun_forms(spec, slots, template):
+    if not isinstance(spec, dict) or set(spec) != {"en", "si"}:
+        raise ValueError("item_nouns must map en and si to lists of context slot names")
+    forms = {}
+    for side, names in spec.items():
+        if not isinstance(names, list) or not names or any(
+                not isinstance(name, str) or not slots.get(name, "").strip() for name in names):
+            raise ValueError(f"item_nouns.{side}: each form needs a nonempty context slot")
+        keys = ("approach", "final") if side == "en" else ("approach_si", "final_si")
+        values = [node.get(key, "") for node in (template, *part_nodes(template)) for key in keys]
+        if not any(f"{{ctx.{name}}}" in value for name in names for value in values):
+            raise ValueError(f"item_nouns.{side}: use a declared context slot in the answer template")
+        forms[side] = list(dict.fromkeys(slots[name] for name in names))
+    return forms
 
 
 def required_givens(params, solver, question):
@@ -430,6 +448,9 @@ def expand(spec, count, seed, first, history=(), *, contexts, published, kept_si
         raise ValueError("id and cell_id must be lowercase keys")
     if len(family) > 80:
         raise ValueError("family id must not exceed 80 characters")
+    mechanic = spec.get("mechanic", cell)
+    if not isinstance(mechanic, str) or not MECHANIC_KEY.fullmatch(mechanic):
+        raise ValueError("mechanic must be a lowercase key of at most 80 characters")
     count, first = positive_int(count, "count"), positive_int(first, "first question number")
     limit = positive_int(spec.get("variant_limit", 30), "variant_limit")
     id_seed, difficulty, lessons = (spec.get(key) for key in ("id_seed", "difficulty", "lessons"))
@@ -448,7 +469,8 @@ def expand(spec, count, seed, first, history=(), *, contexts, published, kept_si
     question, figure = spec.get("question"), spec.get("figure")
     if not isinstance(question, dict) or question.get("lessons") != list(lessons):
         raise ValueError("question.lessons must name the sole lesson key")
-    if {"n", "blueprint_id", "blueprint_seed", "figure", "difficulty", "family_key", *SIGNAL_FIELDS} & set(question):
+    if {"n", "blueprint_id", "blueprint_seed", "figure", "difficulty", "family_key", "mechanic",
+        "item_nouns", *SIGNAL_FIELDS} & set(question):
         raise ValueError("question may not override generated numbers, blueprint keys, figure or difficulty")
     if figure is not None and (not isinstance(figure, dict) or not isinstance(figure.get("template"), str)):
         raise ValueError("figure needs a VDD template")
@@ -464,6 +486,8 @@ def expand(spec, count, seed, first, history=(), *, contexts, published, kept_si
         raise ValueError("constraints must be expression strings")
     validate_template(question, set(solver))
     bank = context_bank(contexts, question, student_givens(spec, values, solver, question), kept_signals)
+    nouns = ({key: item_noun_forms(spec["item_nouns"], slots, template)
+              for key, (_, _, slots, template) in bank.items()} if "item_nouns" in spec else {})
     if count > len(bank):
         raise ValueError(f"{family}: requested {count} variants but only {len(bank)} distinct contexts")
     previous = [*published_questions(published, family, lesson), *colliding]
@@ -532,7 +556,8 @@ def expand(spec, count, seed, first, history=(), *, contexts, published, kept_si
                        "stem": item["stem"], "stem_si": item["stem_si"],
                        **({"parts": ledger_parts(item)} if item.get("parts") else {})})
         variant = ledger[-1]
-        questions.append({"n": n, "difficulty": difficulty, "family_key": variant["family_id"],
+        questions.append({"n": n, "difficulty": difficulty, "family_key": variant["family_id"], "mechanic": mechanic,
+                          **({"item_nouns": nouns[context_id]} if nouns else {}),
                           **{field: variant[field] for field in SIGNAL_FIELDS}, **item})
         context_ids.pop(i)
         seen_numbers.add(number_key)
