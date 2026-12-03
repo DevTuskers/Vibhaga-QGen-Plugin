@@ -43,6 +43,7 @@ import yaml
 from signal_metadata import SIGNAL_FIELDS, signal_metadata
 from stem_quality import (BANDS, GRADES, MECHANIC_KEY, MIN_COMMON_RUN, capitalized_tokens, depth_findings, mask_math,
                           part_variety_findings, prose_paragraphs, scenario_capitals, scenario_findings, stems)
+from vdd_circles_repair import circles_repair_surface_spec
 
 TOOLS = Path(__file__).resolve().parent
 loader = importlib.util.spec_from_file_location("question_blueprint", TOOLS / "blueprint.py")
@@ -378,6 +379,8 @@ def surface_key(question, figure=None):
     clean = "\n".join(" ".join(unicodedata.normalize("NFC", s).casefold().split()) for s in text(question))
     if figure is not None:
         payload = {key: value for key, value in figure.items() if key != "figure_id"}
+        if payload.get("template") == "circles_repair":
+            payload = circles_repair_surface_spec(payload)
         clean += "\n" + json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
     return hashlib.sha256(clean.encode("utf-8")).hexdigest()
 

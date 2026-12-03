@@ -471,6 +471,46 @@ class FamilyExpandTests(unittest.TestCase):
         self.assertNotEqual(row["context_id"], previous["context_id"])
         self.assertNotEqual(row["surface_sha256"], previous["surface_sha256"])
 
+    def test_disabled_circles_records_do_not_distinguish_surfaces(self):
+        spec = yaml.safe_load(FIXTURE.read_text())
+        spec["figure"] = {
+            "template": "circles_repair",
+            "elements": [
+                {"type": "circle", "id": "Outline", "center": [0, 0], "r": 30, "when": 1},
+                {"type": "point", "id": "Hidden", "at": [3, 0], "when": 0},
+            ],
+            "observations": [{"text": "The outline is complete"},
+                             {"text": "An unused dot", "when": {"at_least": [1, 2]}}],
+            "derivations": [{"equation": "1 + 1 = 2"}, {"equation": "2 + 2 = 4", "when": 0}],
+        }
+        path, figures = self.work / "family.yaml", self.work / "figures.json"
+        path.write_text(yaml.safe_dump(spec))
+        result = self.run_tool(path, count=1, extra=("--figures-out", figures))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        prior = self.work / "prior.yaml"
+        self.ledger.rename(prior)
+        [previous] = yaml.safe_load(prior.read_text())["variants"]
+        [context] = [row for row in yaml.safe_load(CONTEXTS.read_text())["contexts"]
+                     if row["id"] == previous["context_id"]]
+        contexts = self.write_contexts([context])
+        spec["id"] = "other-synthetic-family"
+        spec["params"] = {key: {"choices": [value]} for key, value in previous["params"].items()}
+        figure = spec["figure"]
+        del figure["elements"][0]["when"]
+        figure["elements"][1]["at"] = [4, 0]
+        figure["observations"].pop()
+        figure["derivations"][1]["equation"] = "3 + 3 = 6"
+        path.write_text(yaml.safe_dump(spec))
+        extra = ("--figures-out", figures, "--prior-ledger", prior)
+        result = self.run_tool(path, count=1, extra=extra, contexts=contexts)
+        self.assertEqual(result.returncode, 2, result.stderr)
+        self.assertIn("only 0 distinct friendly variants", result.stderr)
+
+        figure["elements"][1]["when"] = 1
+        path.write_text(yaml.safe_dump(spec))
+        result = self.run_tool(path, count=1, extra=extra, contexts=contexts)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_raw_skeleton_keeps_story_between_formulas_starting_with_slots(self):
         spec = yaml.safe_load(FIXTURE.read_text())
         contexts = yaml.safe_load(CONTEXTS.read_text())["contexts"]
