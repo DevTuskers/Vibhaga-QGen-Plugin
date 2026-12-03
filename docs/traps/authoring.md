@@ -249,3 +249,20 @@ keep unit symbols after their number (`$100$ m ක …`), pick contexts a school
 picture (adapt industrial signals to household/sport/craft surfaces, keep `signal_key`
 unchanged), and read the Sinhala alone before staging — the dictionary catches known strings,
 only your ear catches a new one.
+## T-QG-24 — Synonym drift inside one batch: a term is looked up per field, not per question
+
+**Looked true:** each `*_si` field used a valid dictionary rendering — `සමබාහු ත්‍රිකෝණය`
+in one field, `සමපාද ත්‍රිකෝණය` in another — and every individual lookup passed.
+
+**Actually:** a batch that calls one shape two names across stem, part, approach, final and
+`a11y` reads as inconsistent terminology to a student, whatever each field's lookup said.
+The same drift produced stiff calques that pass any per-term check: `දුරින්ම` for
+"farthest" (`වැඩිම දුරකින්`), `ගෙනයමින් තිබුණිද` / `ගෙනයෑමේ ප්‍රමාණය` for "was displaced /
+the displacement" (`වෙනස් වී තිබුණිද` / `වෙනස් කළ යුතු දුර`), `පංති` for `පන්ති`,
+`සහායෙක්` for `සහායකයෙක්`, and `එකට නොනමේ` for "no longer symmetric" (`සමමිතික නොවේ`).
+
+**The check:** pick ONE rendering per concept for the whole question — the dictionary's
+canonical `si:` — and use it in every field including `a11y`. The new artifacts are in
+`banned:` so the lint fires; `සමබාහු` is banned in favour of `සමපාද`. Before staging,
+grep the staged doc for both halves of each known pair (`සමබාහු|සමපාද`, `පංති|පන්ති`)
+and confirm only the canonical form survives.

@@ -927,6 +927,47 @@ class PrecriticLintTest(unittest.TestCase):
             self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
             self.assertIn("approach opens with an announcement prefix", r.stdout)
 
+    def test_drawn_dimension_label_not_stated_warns(self):
+        # a figure may only label values the stem or a part states — labelling
+        # an edge with the value a part asks the student to compute spoils it
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            run = make_run(
+                tmp,
+                stem="A frame's outer perimeter is $104$ cm; length is $16$ cm more "
+                     "than width, with a $4$ cm margin.",
+                parts=[{"label": "a", "text": "Find the outer length and width.",
+                        "text_si": "සිංහල", "approach": "x", "final": "34 cm, 18 cm"}],
+                figure="frame", figures={"frame": "figures/frame.json"})
+            write(run / "figures" / "frame.json",
+                  '{"a11y":{"title":"f","description":"d"},'
+                  '"elements":[{"type":"text","id":"lent","value":"34 cm"},'
+                  '{"type":"text","id":"wvt","value":"18 cm"},'
+                  '{"type":"text","id":"mg","value":"4 cm"}]}')
+            r = lint(run, tmp)
+            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+            self.assertIn("WARN frame: drawn label '34 cm' states a value no stem or part gives", r.stdout)
+            self.assertIn("WARN frame: drawn label '18 cm' states a value no stem or part gives", r.stdout)
+            self.assertNotIn("'4 cm' states a value", r.stdout)
+
+    def test_drawn_dimension_label_stated_in_stem_is_quiet(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            run = make_run(
+                tmp,
+                stem="The board is $48$ cm long and $30$ cm wide; he cuts $7$ cm off each end.",
+                parts=[{"label": "a", "text": "Find the new length.",
+                        "text_si": "සිංහල", "approach": "x", "final": "34 cm"}],
+                figure="board", figures={"board": "figures/board.json"})
+            write(run / "figures" / "board.json",
+                  '{"a11y":{"title":"f","description":"d"},'
+                  '"elements":[{"type":"text","id":"lent","value":"48 cm"},'
+                  '{"type":"text","id":"wvt","value":"30 cm"},'
+                  '{"type":"text","id":"tr","value":"7"}]}')
+            r = lint(run, tmp)
+            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+            self.assertNotIn("states a value no stem or part gives", r.stdout)
+
     def test_bad_card_spec_and_missing_card_die(self):
         with tempfile.TemporaryDirectory() as td:
             tmp = Path(td)

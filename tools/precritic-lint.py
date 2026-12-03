@@ -638,6 +638,45 @@ def figure_contract_findings(run: Path, content: dict):
             yield True, path.stem, "a11y describes marked plot bounds without a typed visible bound-marker"
         inventory[key], descriptions[key], seen[key] = slots, description, set()
 
+    # a drawn dimension label must not state a number the question never gives —
+    # labelling an edge with a value a part asks the student to compute spoils the
+    # task. Heuristic: only unit-bearing text labels are checked (bare tick/index
+    # numbers on axes are not dimension givens), and a label stated anywhere in
+    # the stem or any part text counts as given. WARN, not FAIL — a figure may
+    # legitimately annotate a scale the stem implies.
+    stated: dict[str, set[str]] = {}
+    for i, q in enumerate(content.get("questions") or []):
+        if not isinstance(q, dict):
+            continue
+        n = q.get("n")
+        qid = f"Q{n}" if isinstance(n, int) and not isinstance(n, bool) else f"Q{i + 1}"
+        given = set()
+        for where, text in all_student_fields(q):
+            if where.rsplit(".", 1)[-1] in ("stem", "stem_si", "text", "text_si"):
+                given.update(re.findall(r"\d+", text))
+        stated[qid] = given
+    for key, sids in staged_figure_uses(content).items():
+        if key not in figures:
+            continue
+        path = run / figures[key]
+        if not path.is_file():
+            continue
+        try:
+            fig = json.loads(path.read_text(encoding="utf-8"))
+        except json.JSONDecodeError:
+            continue
+        given = set().union(*(stated.get(sid.split(".", 1)[0], set()) for sid in sids))
+        for el in fig.get("elements") or []:
+            if el.get("type") != "text" or not _visible_element(el):
+                continue
+            for match in re.finditer(r"(\d+(?:\.\d+)?)\s*(cm|mm|m|km|kg|g|l|ml)\b",
+                                     str(el.get("value") or ""), re.I):
+                if match.group(1) not in given:
+                    yield False, key, (
+                        f"drawn label {match.group(0)!r} states a value no stem or "
+                        f"part gives — if a part asks the student to compute it, "
+                        f"label the edge '?' or a variable instead")
+
     def walk(node, path, visible, givens):
         own = node.get("figure")
         if own in inventory:
