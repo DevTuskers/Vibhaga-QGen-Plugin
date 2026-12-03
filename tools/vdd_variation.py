@@ -17,6 +17,7 @@ class Shape:
     bbox: tuple
     filled: bool
     weight: float
+    half_stroke: float = 0
 
 
 def _bounds(points):
@@ -33,7 +34,9 @@ def _shape(row, default_stroke):
     fill = row.get("fill", {})
     filled = bool(fill) and fill.get("color") != "none" and fill.get("opacity", 1) > 0
     style = (kind, filled, row.get("stroke", {}).get("style", "solid"))
-    weight = row.get("stroke", {}).get("width", default_stroke) / max(default_stroke, 1)
+    stroke = row.get("stroke", {})
+    width = stroke.get("width", default_stroke)
+    weight = width / max(default_stroke, 1)
     if row.get("opacity", 1) == 0 or kind in ("text", "math") or (kind == "point" and row.get("r") == 0):
         return None
     if kind == "path":
@@ -88,7 +91,8 @@ def _shape(row, default_stroke):
         c, s = math.cos(math.radians(rotation)), math.sin(math.radians(rotation))
         points = tuple((cx + c * (px - cx) - s * (py - cy), cy + s * (px - cx) + c * (py - cy))
                        for px, py in points)
-    return Shape(style, points, _bounds(points), filled, weight)
+    half_stroke = width / 2 if kind == "circle" and stroke.get("opacity", 1) > 0 else 0
+    return Shape(style, points, _bounds(points), filled, weight, half_stroke)
 
 
 def _opaque_circle(row, defaults):
@@ -137,6 +141,7 @@ def geometry_signature(doc):
             if shape.points:
                 shape.points = tuple(((px - x) / extent, (py - y) / extent) for px, py in shape.points)
                 shape.bbox = _bounds(shape.points)
+                shape.half_stroke /= extent
     return shapes
 
 
@@ -160,7 +165,11 @@ def _occludes(a, b):
     x, y, X, Y = a.bbox
     u, v, U, V = b.bbox
     if a.style[0] == b.style[0] == "circle":
-        return math.hypot(x + X - u - U, y + Y - v - V) <= (X - x) + (U - u)
+        distance = math.hypot(x + X - u - U, y + Y - v - V) / 2
+        radius = (X - x) / 2
+        reach = (U - u) / 2 + b.half_stroke
+        return (distance <= radius + a.half_stroke + reach
+                and (a.filled or distance + reach >= radius - a.half_stroke))
     return min(X, U) >= max(x, u) and min(Y, V) >= max(y, v)
 
 

@@ -42,6 +42,15 @@ class VariationTests(unittest.TestCase):
                    circle(16, 16, 10, fill={"color": "#cccccc"})]
         self.assertEqual(self.repeats(circles, circles[::-1]), [("Q1", "Q2.a")])
 
+    def test_paint_order_counts_when_fill_reaches_only_the_stroke_band(self):
+        rim = circle(0, 0, 10, stroke={"width": 6})
+        disk = circle(22, 0, 10, fill={"color": "#cccccc"}, stroke={"width": 0})
+        self.assertEqual(self.repeats([rim, disk], [disk, rim]), [])
+        separate = {**disk, "center": [25, 0]}
+        self.assertEqual(self.repeats([rim, separate], [separate, rim]), [("Q1", "Q2.a")])
+        inside = {**disk, "center": [0, 0], "r": 5}
+        self.assertEqual(self.repeats([rim, inside], [inside, rim]), [("Q1", "Q2.a")])
+
     def test_fully_hidden_layer_does_not_make_a_new_diagram(self):
         cover = circle(0, 0, 50, fill={"color": "#aaaaaa"})
         hidden = circle(10, 9, 5)
