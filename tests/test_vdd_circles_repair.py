@@ -1,13 +1,29 @@
+import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+TOOLS = Path(__file__).resolve().parents[1] / "tools"
+sys.path.insert(0, str(TOOLS))
 from vdd_circles_repair import build_circles_repair
 from vdd_templates import TemplateError
 
 
 class CirclesRepairTests(unittest.TestCase):
+    def test_dense_figure_declares_budget_for_selected_elements(self):
+        elements = [{"id": "Outline", "type": "circle", "center": [0, 0], "r": 55}]
+        elements.extend({"id": f"Mark{i}", "type": "point", "at": [(i % 8 - 3.5) * 10, (i // 8 - 1.5) * 10]}
+                        for i in range(32))
+        elements.append({"id": "Hidden", "type": "point", "at": [0, 0], "when": 0})
+        with tempfile.TemporaryDirectory() as work:
+            files = self.build(elements=elements).write(work)
+            result = subprocess.run(["node", TOOLS / "vdd-check.mjs", files["figure"],
+                                     "--claims", files["claims"], "--medium", "english"],
+                                    capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("element budget raised to 33", result.stdout)
+
     def build(self, *, elements=None, observations=None, derivations=None):
         return build_circles_repair(
             figure_id="Q1",

@@ -138,6 +138,10 @@ def build_circles_repair(*, figure_id, stem, elements, observations, derivations
         absent += " dashed"
     claims.append((f"none {absent}", "inferred",
                    "no extra geometry notation is drawn"))
+    budget = len(shapes) if len(shapes) > 32 else None
     return finish(kind="circles_repair", figure_id=figure_id, stem=stem, elements=shapes,
                   anchors=anchors, points=list(anchors), segments=[], claims=claims,
-                  ask=ask, title=title, description=description, scale="true", medium=medium)
+                  ask=ask, title=title, description=description, scale="true", medium=medium,
+                  budget=budget, departures=[
+                      f"budget {budget}: separate elements preserve the marks and outlines used as figure evidence"
+                  ] if budget else None)
