@@ -48,3 +48,15 @@ class CirclePanelTests(unittest.TestCase):
         with self.assertRaisesRegex(TemplateError, "crossing outlines"):
             build_circle_overlap_layers(layers=[{"center": [0, 0], "r": 10, "fill": "#cccccc"},
                                                 {"center": [20, 0], "r": 10, "fill": "#888888"}])
+
+    def test_overlap_requires_crossing_outlines_after_selection(self):
+        layers = [{"center": [0, 0], "r": 10, "fill": "#cccccc"},
+                  {"center": [40, 0], "r": 10, "fill": "#888888"},
+                  {"center": [13, 0], "r": 10, "fill": "#bbbbbb", "when": {"at_least": [1, 2]}}]
+        fields = dict(figure_id="Q1", stem="Compare the circular outlines.",
+                      observations=[{"text": "The outlines are shown"}],
+                      derivations=[{"equation": "1 + 1 = 2"}])
+        with self.assertRaisesRegex(TemplateError, "crossing outlines"):
+            build_circle_overlap_layers(layers=layers, **fields)
+        layers[2]["when"]["at_least"][0] = 2
+        self.assertEqual(len(build_circle_overlap_layers(layers=layers, **fields).doc["elements"]), 3)

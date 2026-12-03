@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import math
 
-from vdd_circles_repair import build_circles_repair
+from vdd_circles_repair import _selected, build_circles_repair
 
 
 def _require(condition, message):
@@ -73,7 +73,8 @@ def build_circle_placement(*, panels, labels=(), **fields):
 
 def build_circle_overlap_layers(*, layers, **fields):
     """Draw opaque circular pieces from back to front."""
-    layers = _rows(layers, "layers", 2)
+    layers = list(_selected([_element("circle", f"Layer{i}", row)
+                             for i, row in enumerate(_rows(layers, "layers", 2), 1)], "elements"))
     _require(all(isinstance(row.get("fill"), str) for row in layers),
              "overlap layers need opaque fills")
     circles = []
@@ -86,7 +87,7 @@ def build_circle_overlap_layers(*, layers, **fields):
     _require(any(abs(r - s) < math.hypot(x - u, y - v) < r + s
                  for i, (x, y, r) in enumerate(circles) for u, v, s in circles[i + 1:]),
              "overlap layers need at least one pair of crossing outlines")
-    return _build([_element("circle", f"Layer{i}", row) for i, row in enumerate(layers, 1)], [], fields)
+    return _build(layers, [], fields)
 
 
 def build_circle_size_pattern(*, sequence, vacancy, choices, labels=(), **fields):
