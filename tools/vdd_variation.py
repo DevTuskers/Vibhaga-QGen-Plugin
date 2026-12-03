@@ -17,7 +17,7 @@ class Shape:
     bbox: tuple
     filled: bool
     weight: float
-    half_stroke: float = 0
+    circle_paint: tuple = ()
 
 
 def _bounds(points):
@@ -29,15 +29,45 @@ def _corners(x, y, X, Y):
     return ((x, y), (X, y), (X, Y), (x, Y))
 
 
-def _shape(row, default_stroke):
+def _paint_color(color):
+    color = color.strip().lower()
+    if color in ("none", "transparent"):
+        return None
+    if re.fullmatch(r"#[0-9a-f]{3,4}", color):
+        color = "#" + "".join(c * 2 for c in color[1:])
+    if re.fullmatch(r"#[0-9a-f]{6}ff", color):
+        color = color[:-2]
+    return color
+
+
+def _circle_paint(radius, width, fill, stroke, defaults, element_opacity):
+    fill_color = _paint_color(fill.get("color", defaults.get("fillColor", "none")))
+    stroke_color = _paint_color(stroke.get("color", defaults.get("strokeColor", "#1f2937")))
+    paint = []
+    fill_radius = radius
+    if width > 0 and stroke_color and stroke.get("opacity", 1) > 0:
+        inner = max(0, radius - width / 2)
+        paint.append((inner, radius + width / 2, stroke_color))
+        if (stroke.get("style", defaults.get("strokeStyle", "solid")) == "solid"
+                and element_opacity == 1 and stroke.get("opacity", 1) == 1
+                and re.fullmatch(r"#[0-9a-f]{6}", stroke_color)):
+            fill_radius = inner
+    if fill_radius > 0 and fill_color and fill.get("opacity", 1) > 0:
+        paint.append((0, fill_radius, fill_color))
+    return tuple(paint)
+
+
+def _shape(row, defaults):
     kind = row["type"]
     fill = row.get("fill", {})
     filled = bool(fill) and fill.get("color") != "none" and fill.get("opacity", 1) > 0
     style = (kind, filled, row.get("stroke", {}).get("style", "solid"))
     stroke = row.get("stroke", {})
+    default_stroke = defaults.get("strokeWidth", 2)
     width = stroke.get("width", default_stroke)
     weight = width / max(default_stroke, 1)
-    if row.get("opacity", 1) == 0 or kind in ("text", "math") or (kind == "point" and row.get("r") == 0):
+    element_opacity = row.get("opacity", defaults.get("opacity", 1))
+    if element_opacity == 0 or kind in ("text", "math") or (kind == "point" and row.get("r") == 0):
         return None
     if kind == "path":
         # A path string is opaque here; don't replace a different path with only its bounding box.
@@ -91,8 +121,8 @@ def _shape(row, default_stroke):
         c, s = math.cos(math.radians(rotation)), math.sin(math.radians(rotation))
         points = tuple((cx + c * (px - cx) - s * (py - cy), cy + s * (px - cx) + c * (py - cy))
                        for px, py in points)
-    half_stroke = width / 2 if kind == "circle" and stroke.get("opacity", 1) > 0 else 0
-    return Shape(style, points, _bounds(points), filled, weight, half_stroke)
+    paint = _circle_paint(row["r"], width, fill, stroke, defaults, element_opacity) if kind == "circle" else ()
+    return Shape(style, points, _bounds(points), filled, weight, paint)
 
 
 def _opaque_circle(row, defaults):
@@ -126,7 +156,7 @@ def geometry_signature(doc):
     rows = sorted(doc.get("elements", []), key=lambda row: row.get("z", 0))
     shapes, covers = [], []
     for row in reversed(rows):
-        shape = _shape(row, stroke)
+        shape = _shape(row, defaults)
         if shape is None or any(_covered_by_circle(shape, row, cover, stroke) for cover in covers):
             continue
         shapes.append(shape)
@@ -141,7 +171,8 @@ def geometry_signature(doc):
             if shape.points:
                 shape.points = tuple(((px - x) / extent, (py - y) / extent) for px, py in shape.points)
                 shape.bbox = _bounds(shape.points)
-                shape.half_stroke /= extent
+                shape.circle_paint = tuple((inner / extent, outer / extent, color)
+                                           for inner, outer, color in shape.circle_paint)
     return shapes
 
 
@@ -160,17 +191,15 @@ def _same_shape(a, b):
 
 
 def _occludes(a, b):
-    if not b.filled or not a.bbox or not b.bbox:
+    if not a.bbox or not b.bbox:
         return False
     x, y, X, Y = a.bbox
     u, v, U, V = b.bbox
     if a.style[0] == b.style[0] == "circle":
         distance = math.hypot(x + X - u - U, y + Y - v - V) / 2
-        radius = (X - x) / 2
-        reach = (U - u) / 2 + b.half_stroke
-        return (distance <= radius + a.half_stroke + reach
-                and (a.filled or distance + reach >= radius - a.half_stroke))
-    return min(X, U) >= max(x, u) and min(Y, V) >= max(y, v)
+        return any(ac != bc and max(ai - bo, bi - ao, 0) <= distance <= ao + bo
+                   for ai, ao, ac in a.circle_paint for bi, bo, bc in b.circle_paint)
+    return b.filled and min(X, U) >= max(x, u) and min(Y, V) >= max(y, v)
 
 
 def near_identical(a, b):

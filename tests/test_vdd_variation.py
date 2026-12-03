@@ -51,6 +51,13 @@ class VariationTests(unittest.TestCase):
         inside = {**disk, "center": [0, 0], "r": 5}
         self.assertEqual(self.repeats([rim, inside], [inside, rim]), [("Q1", "Q2.a")])
 
+    def test_swapping_matching_stroke_bands_does_not_change_visible_geometry(self):
+        first = circle(0, 0, 10, fill={"color": "#eeeeee"}, stroke={"width": 6, "color": "#234"})
+        second = circle(24, 0, 10, fill={"color": "#aaaaaa"}, stroke={"width": 6, "color": "#223344"})
+        self.assertEqual(self.repeats([first, second], [second, first]), [("Q1", "Q2.a")])
+        different_stroke = {**second, "stroke": {"width": 6, "color": "#cc2200"}}
+        self.assertEqual(self.repeats([first, different_stroke], [different_stroke, first]), [])
+
     def test_fully_hidden_layer_does_not_make_a_new_diagram(self):
         cover = circle(0, 0, 50, fill={"color": "#aaaaaa"})
         hidden = circle(10, 9, 5)
