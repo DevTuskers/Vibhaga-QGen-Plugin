@@ -516,3 +516,18 @@ waived. A trefoil's overlap regions hold about one short token each at a readabl
 template says so when it refuses.
 
 *Source: this plugin — W14, 2026-10-05.*
+
+<a name="t-qg-21"></a>
+
+## T-QG-21 — Changing the labels is not changing the diagram
+
+**Rule:** A family variant must alter a visible relationship, arrangement or count if it
+reuses the template in the same batch. Derive the change from variant parameters, then
+revalidate the question and figure together. Do not jitter seats or relabel an identical plate.
+
+**The check:** `run-gates build` compares audited VDD geometry across questions after fitting
+it to a common scale. It ignores label text, absolute position, and small coordinate changes
+(within 2% of drawn extent), but retains geometry, visible fill roles, emphasis, and overlapping
+paint order. Free-form SVG paths are compared as path data, not reinterpreted as geometry.
+Render both versions and have the diagram critic verify the meaningful change; the gate is not
+a substitute for that judgment.

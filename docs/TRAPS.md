@@ -62,3 +62,4 @@ case you need. The paper-era cases are [archived](traps/archive.md).
 | <a name="t-qg-18"></a>[T-QG-18](traps/authoring.md#t-qg-18) | Coined or pure Sinhala technical terms without parenthetical English terms confuse students; always include English terms in brackets. |
 | <a name="t-qg-19"></a>[T-QG-19](traps/authoring.md#t-qg-19) | Varying only the opening stem still exposes a template if sub-parts repeat; override and vary bilingual sub-part wording per family variant. |
 | <a name="t-qg-20"></a>[T-QG-20](traps/authoring.md#t-qg-20) | distinct stories and solver checks do not establish batch variety, band or bilingual parity |
+| <a name="t-qg-21"></a>[T-QG-21](traps/figures.md#t-qg-21) | distinct variant parameters and labels do not establish distinct drawn geometry |

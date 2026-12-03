@@ -433,6 +433,19 @@ def family_registration_body(variants_path: Path, metadata_path: Path, status: s
     if (not isinstance(metadata, dict) or set(metadata) != fields
             or any(not isinstance(value, str) or not value.strip() for value in metadata.values())):
         raise Refuse(f"family metadata requires exactly these nonblank fields: {', '.join(sorted(fields))}", 2)
+    from vdd_templates import BUILDERS
+
+    figure = ledger.get("figure")
+    if isinstance(figure, dict) and set(figure) == {"template"}:
+        template = figure["template"]
+        if not isinstance(template, str) or template not in BUILDERS:
+            raise Refuse("family ledger names an unregistered VDD template", 2)
+    elif (isinstance(figure, dict) and set(figure) == {"none"}
+          and isinstance(figure["none"], str) and figure["none"].strip()):
+        if metadata["representation"].strip().lower() == "diagram":
+            raise Refuse("a diagram family requires a registered VDD template", 2)
+    else:
+        raise Refuse("family ledger needs a registered VDD template or figure: none with a reason; re-expand the spec", 2)
     if (not isinstance(family_key, str) or not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,79}", family_key)
             or not _auth.valid_uuid(lesson_id) or band not in DIFFICULTIES or type(cap) is not int
             or not len(variants) <= cap <= 2_147_483_647):

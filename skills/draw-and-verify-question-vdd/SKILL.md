@@ -24,6 +24,10 @@ Emits `diagram_dsl` on the question, a sub-question, an answer or a sub-answer.
   both ENGLISH (OD-12).
 - **Legal is not rendered.** `safeParse` passing does not mean the figure shows what you meant —
   render it (§4.2, run it yourself).
+- **A reused family template must look different in the batch.** Resolve a visible geometry
+  change from the variant parameters, then rebuild and inspect both figures. Changing labels
+  or moving a stroke by a tiny amount does not clear `figure-variation`. Preserve the maths,
+  claims and bilingual referents; see [T-QG-21](../../docs/TRAPS.md#t-qg-21).
 - **Language-neutral labels and symbolic diagrams** (§4.4, OD-11): no `$`, no backtick, no Sinhala in
   any `text`/`math` label; numbers, expressions, and point/landmark tokens only ($A, B, C, P, Q, H, F, x, y$).
   **Recommended practice:** Because the single `diagram_dsl` renders identically for both English and

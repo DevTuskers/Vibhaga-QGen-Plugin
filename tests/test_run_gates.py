@@ -102,6 +102,31 @@ def ship_args(run, **over):
 
 
 class BuildTest(unittest.TestCase):
+    def test_duplicate_drawn_geometry_blocks_build_after_audit(self):
+        with tempfile.TemporaryDirectory() as td:
+            run = make_run(Path(td))
+            figs = run / "figures"
+            figs.mkdir()
+            (run / "content.yaml").write_text(
+                "questions: [{n: 1, figure: A}, {n: 2, figure: B}]\n"
+                "figures: {A: figures/Q1.json, B: figures/Q2.json}\n")
+            (run / "specs" / "figures.json").write_text("[]")
+            for i in (1, 2):
+                (figs / f"Q{i}.json").write_text(json.dumps({"elements": [
+                    {"type": "circle", "center": [0, 0], "r": 35},
+                    {"type": "point", "at": [20, i * 0.1], "r": 3},
+                    {"type": "text", "at": [45, 0], "value": str(i)},
+                ]}))
+                (figs / f"Q{i}-claims.txt").write_text("claims:\n")
+            stub = StubRunner()
+            out = io.StringIO()
+            with redirect_stdout(out):
+                rc = rg.cmd_build(build_args(run), runner=stub)
+            self.assertEqual(rc, 1, out.getvalue())
+            self.assertIn("Q1 and Q2: same or near-identical drawn geometry", out.getvalue())
+            self.assertEqual(sum(any("vdd-check.mjs" in a for a in argv) for argv in stub.calls), 2)
+            self.assertFalse(any(any("build-staged.py" in a for a in argv) for argv in stub.calls))
+
     def test_stage_order_and_success_output(self):
         with tempfile.TemporaryDirectory() as td:
             run = make_run(Path(td))

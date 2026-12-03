@@ -511,6 +511,29 @@ class FamilyExpandTests(unittest.TestCase):
         result = self.run_tool(path, count=1, extra=extra, contexts=contexts)
         self.assertEqual(result.returncode, 0, result.stderr)
 
+    def test_registration_figure_declarations(self):
+        spec = yaml.safe_load(FIXTURE.read_text())
+        path = self.work / "family.yaml"
+        for figure, reason, error in [
+            ("none", "", "requires a nonblank figure_reason"),
+            ({"template": "unknown"}, "", "registered VDD template"),
+            ("none", "Only the numerical givens are needed.", None),
+        ]:
+            with self.subTest(figure=figure, reason=reason):
+                path.write_text(yaml.safe_dump(dict(spec, figure=figure, figure_reason=reason)))
+                result = self.run_tool(path, count=1)
+                if error:
+                    self.assertEqual(result.returncode, 2, result.stderr)
+                    self.assertIn(error, result.stderr)
+                else:
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    self.assertEqual(yaml.safe_load(self.ledger.read_text())["figure"], {"none": reason})
+        spec["question"]["figure_refs"] = {"english": [{"figure": "panel"}]}
+        path.write_text(yaml.safe_dump(dict(spec, figure="none", figure_reason="Text only")))
+        result = self.run_tool(path, count=1)
+        self.assertEqual(result.returncode, 2, result.stderr)
+        self.assertIn("figure_refs require a registered VDD template", result.stderr)
+
     def test_raw_skeleton_keeps_story_between_formulas_starting_with_slots(self):
         spec = yaml.safe_load(FIXTURE.read_text())
         contexts = yaml.safe_load(CONTEXTS.read_text())["contexts"]
