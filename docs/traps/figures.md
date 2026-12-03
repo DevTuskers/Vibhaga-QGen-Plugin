@@ -531,3 +531,32 @@ it to a common scale. It ignores label text, absolute position, and small coordi
 paint order. Free-form SVG paths are compared as path data, not reinterpreted as geometry.
 Render both versions and have the diagram critic verify the meaningful change; the gate is not
 a substitute for that judgment.
+
+<a name="t-qg-23"></a>
+
+## T-QG-23 — `$…$` markup inside `a11y` is read aloud to the student
+
+**Looked true:** `a11y.description` carried the figure's values in the question's medium, and
+`$52$ cm` looked like normal maths text because every other student-facing field uses it.
+
+**Actually:** `a11y.title`/`description` never reach a renderer — they land on `role="img"`
+and the SVG `<desc>`, so a screen reader speaks the `$` signs literally ("dollar five two
+dollar cm"). Eighteen descriptions in one live batch shipped raw `$…$`.
+
+**The check:** write a11y as plain spoken text (`52 cm`, `4 cm × 6 cm`); `vdd-check.mjs`
+fails `$` or backticks inside `a11y.title`/`description`, and `check-si-terms.py` now scans
+a11y fields for banned Sinhala terms.
+## T-QG-25 — A dimension label is a given: never draw the number a part asks the student to compute
+
+**Looked true:** the figure drew the frame with labelled outer edges `34 cm` and `18 cm` —
+correct values, correctly placed — and the a11y description recited them.
+
+**Actually:** part (a) of the same question asked the student to *find* the outer length
+and width from the perimeter and difference. The diagram answered it. A second frame
+question in the same batch did the same (`24 cm`/`16 cm`). Any label drawn on an edge is a
+given; the stem must state every drawn number, or a `?`/variable must stand in its place.
+
+**The check:** before drawing a dimension label, ask which part computes that value — if
+any part asks for it, label the edge `?` or a variable (`L`, `W`) and keep the number out
+of `a11y` too. `precritic-lint` now warns when a drawn unit label (`34 cm`, `18 cm`)
+carries a number no stem or part text states.

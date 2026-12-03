@@ -251,6 +251,74 @@ banned:
     en: roof trusses
     note: unnatural plural calque for roof trusses; curriculum and standard exam usage is පියසි රාමු or ට්‍රස්
     use: පියසි රාමු / ට්‍රස්
+  බිත්තරය:
+    en: wall
+    note: machine-translation artifact — බිත්තරය is an egg; the intended word is බිත්තිය (wall)
+    use: බිත්තිය
+  තුවාලය:
+    en: folded part/crease
+    note: machine-translation artifact — තුවාලය is a wound/injury; a folded piece of paper is නමා ඇති කොටස
+    use: නමා ඇති කොටස
+  වර්ණාරක්ෂිත:
+    en: shaded (region)
+    note: machine-translation artifact — වර්ණාරක්ෂිත means colour-protected; a shaded region is පැහැ ගැන්වූ / සෙවනැලි කළ කොටස
+    use: පැහැ ගැන්වූ කොටස / සෙවනැලි කළ කොටස
+  ආසළිම්:
+    en: aisle / central path
+    note: machine-translation garble for aisle/corridor; a middle path is මධ්‍ය මාවත or ප්‍රධාන මාවත
+    use: මධ්‍ය මාවත / ප්‍රධාන මාවත
+  ටැරසය:
+    en: terrace
+    note: loan calque for terrace/forecourt; use ප්‍රවේශ මණ්ඩපය (entrance forecourt) or මණ්ඩපය
+    use: ප්‍රවේශ මණ්ඩපය / මණ්ඩපය
+  වටු:
+    en: border/edging
+    note: වටු is a weir/fence, not an ornamental border; use බෝඩරය or ආන්තිකය
+    use: බෝඩරය / ආන්තිකය
+  ක්‍රීකට්:
+    en: cricket
+    note: misspelling of ක්‍රිකට්
+    use: ක්‍රිකට්
+  පන්ති පථ:
+    en: sprint/running track
+    note: machine-translation artifact — පන්ති is class, not sprint; a running track is දිව් පථය
+    use: දිව් පථය
+  පංති:
+    en: class
+    note: misspelling — the standard spelling is පන්ති (e.g. පන්ති සහායකයෙක්, පන්ති මායිම්)
+    use: පන්ති
+  සමබාහු:
+    en: equilateral (triangle)
+    note: variant spelling — the dictionary's canonical rendering is සමපාද ත්‍රිකෝණය; mixing the two inside one batch reads as inconsistent terminology
+    use: සමපාද
+  දුරින්ම:
+    en: farthest (adverb)
+    note: stiff calque of 'farthest'; natural Grade 7 phrasing is වැඩිම දුරකින් / වඩාත් ඈත
+    use: වැඩිම දුරකින්
+  ගෙනයමින්:
+    en: was carrying/moving (past progressive)
+    note: stiff calque — prefer වෙනස් වී තිබුණිද / කොපමණ දුරකින් ගෙන යා යුතුද for displacement questions
+    use: වෙනස් වී තිබුණි / ගෙන යා යුතු
+  ගෙනයෑම:
+    en: displacement/move (noun, calque of 'displacement')
+    note: noun calque — use වෙනස් කළ යුතු දුර or වෙනස් කිරීම
+    use: වෙනස් කළ යුතු දුර
+  සහායෙක්:
+    en: assistant
+    note: wrong form — a class/teacher's assistant is සහායකයෙක්
+    use: සහායකයෙක්
+  එකට නොනමේ:
+    en: no longer folds together (symmetry)
+    note: awkward calque — say සමමිතික නොවේ or දෙපැත්ත හරියටම නොගැළපේ
+    use: සමමිතික නොවේ
+  එකට නොවැටේ:
+    en: halves do not coincide (folding)
+    note: awkward calque — say නොගැළපේ
+    use: නොගැළපේ
+  අලංකාර වට:
+    en: ornamental border
+    note: වට is a weir/fence fragment; an ornamental border is බෝඩරය or ආන්තිකය
+    use: අලංකාර බෝඩරය
 needs_review:
 - en: three-figure bearing
   grades:
@@ -6651,7 +6719,25 @@ terms:
     note: alias of concave polygon
   cone:
     grades:
+      6:
+        alt:
+        - කේතු
+        si: කේතුව
+        sources:
+        - maths/grade-08/scope-cards/06-Solids.yaml
+      7:
+        alt:
+        - කේතු
+        si: කේතුව
+        sources:
+        - maths/grade-08/scope-cards/06-Solids.yaml
       8:
+        alt:
+        - කේතු
+        si: කේතුව
+        sources:
+        - maths/grade-08/scope-cards/06-Solids.yaml
+      9:
         alt:
         - කේතු
         si: කේතුව
@@ -6672,9 +6758,31 @@ terms:
         - maths/grade-11/lessons/05-Volume-of-Solids.md
         - maths/grade-11/scope-cards/04-Surface-Area-of-Solids.yaml
         - maths/grade-11/scope-cards/05-Volume-of-Solids.yaml
+    note: 'the grade 6/7/9 entries reuse the cited grade-8 rendering for the
+      everyday object term (marker cones, party cones); no lower-grade corpus
+      hit exists — enforced after the 2026-12-03 G7 bilateral-symmetry fix
+      caught "කෝණ" used for cones'
   cones:
     grades:
+      6:
+        alt:
+        - කේතු
+        si: කේතුව
+        sources:
+        - maths/grade-08/scope-cards/06-Solids.yaml
+      7:
+        alt:
+        - කේතු
+        si: කේතුව
+        sources:
+        - maths/grade-08/scope-cards/06-Solids.yaml
       8:
+        alt:
+        - කේතු
+        si: කේතුව
+        sources:
+        - maths/grade-08/scope-cards/06-Solids.yaml
+      9:
         alt:
         - කේතු
         si: කේතුව

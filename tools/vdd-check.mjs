@@ -266,6 +266,7 @@ function checkDocument(doc, cs, canvasAnchors) {
   notes.push(`safeParse: pass · ${d.elements.length} elements · canvas ${d.canvas.width}×${d.canvas.height}`);
   const title = (d.a11y?.title ?? "").trim(), desc = (d.a11y?.description ?? "").trim();
   if (!title || title === "Diagram" || /^question \d+$/i.test(title)) fails.push(`a11y.title missing or generic: ${JSON.stringify(title)}`);
+  if (/[$`]/.test(title) || /[$`]/.test(desc)) fails.push("a11y.title/description must be plain spoken text — raw $ or backtick markup reaches the screen reader unrendered");
   if (!desc) fails.push("a11y.description is empty — a screen-reader student gets nothing beyond the title");
   else if (desc.length < 85) notes.push(`⚠️ a11y.description is ${desc.length} chars — the live band is 85–542; short is a smell`);
   const byType = {};

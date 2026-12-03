@@ -224,3 +224,45 @@ and the planned difficulty mix. It checks small routine arithmetic, bilingual nu
 numbered references and item nouns; the Sinhala term lint blocks known awkward phrases. Bind the
 taught scope card and add diagram evidence or a justified text-only preview. A fresh critic still
 re-derives the answer and checks meaning, scope, phrasing, and cognitive demand beyond these probes.
+
+<a name="t-qg-22"></a>
+
+## T-QG-22 — Everyday words machine-translated into the wrong domain, and units moved before their number
+
+**Looked true:** every `*_si` field was filled and `check-si-terms.py` passed, so the Sinhala
+looked reviewed.
+
+**Actually:** the dictionary only blocked terms it already knew. A live G7 batch shipped
+`බිත්තරය` (egg) for "wall" (`බිත්තිය`), `තුවාලය` (wound) for "the folded piece"
+(`නමා ඇති කොටස`), `වර්ණාරක්ෂිත` (colour-protected) for "shaded", `ආසළිම් මාවත` (garbled aisle)
+for "central path", `ටැරසය` (calque) for "forecourt", `වටු` (weir) for "ornamental border",
+`ක්‍රීකට්` for "cricket" (`ක්‍රිකට්`), `කෝණ` (angles) for "cones" (`කේතු`), and
+`m $100$ ක පන්ති පථයක` — the unit moved before its number (a sprint track, not a "class
+track"). Three of those strings lived in `a11y` fields, which `check-si-terms` did not reach
+at all. The same stems also set position-and-axis tasks on a telescope equipment bay and an
+aircraft fuselage — correct maths, wrong register for a school student.
+
+**The check:** the new artifacts are in `banned:` and `cone`/`cones` now carry grade 6/7/9
+entries, so the lint fires. Beyond the lint: write every object noun from the list in
+[Writing natural Sinhala](../../skills/author-question-text/SKILL.md#writing-natural-sinhala),
+keep unit symbols after their number (`$100$ m ක …`), pick contexts a school student can
+picture (adapt industrial signals to household/sport/craft surfaces, keep `signal_key`
+unchanged), and read the Sinhala alone before staging — the dictionary catches known strings,
+only your ear catches a new one.
+## T-QG-24 — Synonym drift inside one batch: a term is looked up per field, not per question
+
+**Looked true:** each `*_si` field used a valid dictionary rendering — `සමබාහු ත්‍රිකෝණය`
+in one field, `සමපාද ත්‍රිකෝණය` in another — and every individual lookup passed.
+
+**Actually:** a batch that calls one shape two names across stem, part, approach, final and
+`a11y` reads as inconsistent terminology to a student, whatever each field's lookup said.
+The same drift produced stiff calques that pass any per-term check: `දුරින්ම` for
+"farthest" (`වැඩිම දුරකින්`), `ගෙනයමින් තිබුණිද` / `ගෙනයෑමේ ප්‍රමාණය` for "was displaced /
+the displacement" (`වෙනස් වී තිබුණිද` / `වෙනස් කළ යුතු දුර`), `පංති` for `පන්ති`,
+`සහායෙක්` for `සහායකයෙක්`, and `එකට නොනමේ` for "no longer symmetric" (`සමමිතික නොවේ`).
+
+**The check:** pick ONE rendering per concept for the whole question — the dictionary's
+canonical `si:` — and use it in every field including `a11y`. The new artifacts are in
+`banned:` so the lint fires; `සමබාහු` is banned in favour of `සමපාද`. Before staging,
+grep the staged doc for both halves of each known pair (`සමබාහු|සමපාද`, `පංති|පන්ති`)
+and confirm only the canonical form survives.

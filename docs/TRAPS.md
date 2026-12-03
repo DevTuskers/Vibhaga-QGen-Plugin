@@ -63,3 +63,7 @@ case you need. The paper-era cases are [archived](traps/archive.md).
 | <a name="t-qg-19"></a>[T-QG-19](traps/authoring.md#t-qg-19) | Varying only the opening stem still exposes a template if sub-parts repeat; override and vary bilingual sub-part wording per family variant. |
 | <a name="t-qg-20"></a>[T-QG-20](traps/authoring.md#t-qg-20) | distinct stories and solver checks do not establish batch variety, band or bilingual parity |
 | <a name="t-qg-21"></a>[T-QG-21](traps/figures.md#t-qg-21) | distinct variant parameters and labels do not establish distinct drawn geometry |
+| <a name="t-qg-22"></a>[T-QG-22](traps/authoring.md#t-qg-22) | everyday nouns machine-translated into the wrong domain and units moved before their number — the dictionary only blocks strings it already knows |
+| <a name="t-qg-23"></a>[T-QG-23](traps/figures.md#t-qg-23) | `$…$` inside `a11y` is read aloud verbatim to the student — a11y is plain spoken text |
+| <a name="t-qg-24"></a>[T-QG-24](traps/authoring.md#t-qg-24) | synonym drift inside one batch: a term looked up per field is not the same term across stem, approach and a11y |
+| <a name="t-qg-25"></a>[T-QG-25](traps/figures.md#t-qg-25) | a drawn dimension label is a given — never label an edge with the value a part asks the student to compute |

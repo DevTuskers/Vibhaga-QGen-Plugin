@@ -111,6 +111,11 @@ def iter_pairs(node, path="", qid=None, part=None):
         p = part
         if qid and node.get("label") and ".parts" in path:
             p = ".".join((p, str(node["label"]))) if p else str(node["label"])
+        if "a11y" in path.split("."):
+            for key, val in node.items():
+                if isinstance(val, str):
+                    yield f"{(qid or path or 'content')}.{key}", "", val
+            return
         for key, val in node.items():
             if isinstance(val, str) and (key.endswith("_si") or key.endswith("_sinhala")):
                 base = key[: -len("_si")] if key.endswith("_si") else key[: -len("_sinhala")]

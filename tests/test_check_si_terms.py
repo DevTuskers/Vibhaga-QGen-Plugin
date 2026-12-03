@@ -305,6 +305,23 @@ questions:
             ("සලකුණක් පවසයි", "සලකුණක් පවසයි කෝණය 60 බව."),
             ("සලකුණක් ප්‍රකාශ කරයි", "සලකුණක් ප්‍රකාශ කරයි මෙම දිග 5 cm බව."),
             ("ප්‍රතිලෝම කරන්න", "භාගය ප්‍රතිලෝම කරන්න."),
+            ("බිත්තරය", "ශාලා බිත්තරයක කවුළු සවි කර ඇත."),
+            ("තුවාලය", "නමා ඇති තුවාලය හරහා සිදුරු කරයි."),
+            ("වර්ණාරක්ෂිත", "වර්ණාරක්ෂිත කොට්ඨාසයේ කොටස් ගණන් කරන්න."),
+            ("ආසළිම්", "මැද ආසළිම් මාවතක් ඇත."),
+            ("ටැරසය", "දේවාල ටැරසයක ආදර්ශයක් සකසයි."),
+            ("වටු", "සෑම තීරුවක පිටත වටු ඇත."),
+            ("ක්‍රීකට්", "ක්‍රීකට් ක්‍රීඩාංගණයක ලක්ෂ්‍ය සලකුණු කරයි."),
+            ("පන්ති පථ", "පන්ති පථයක දුර සලකුණු සවි කර ඇත."),
+            ("පංති", "පංති සහායෙක් කියයි."),
+            ("සමබාහු", "සමබාහු ත්‍රිකෝණාකාර පැනල් එක් කරයි."),
+            ("දුරින්ම", "කවුළු අක්ෂයෙන් දුරින්ම පිහිටයිද."),
+            ("ගෙනයමින්", "යන්ත්‍රය මීටර කීයකින් ගෙනයමින් තිබුණිද?"),
+            ("ගෙනයෑම", "ගෙනයෑමේ ප්‍රමාණය සොයන්න."),
+            ("සහායෙක්", "පන්ති සහායෙක් කියයි."),
+            ("එකට නොනමේ", "රූපය තවදුරටත් එකට නොනමේ."),
+            ("එකට නොවැටේ", "භාග දෙක එකට නොවැටේ."),
+            ("අලංකාර වට", "අලංකාර වට ඇත."),
         ]
         for term, sample in banned_samples:
             doc = f"""\
@@ -315,6 +332,31 @@ questions:
             rc, out = run_tool(doc, "--grade", "9")
             self.assertEqual(rc, 1, f"Failed to flag banned term: {term}")
             self.assertIn(term.replace("\u200d", ""), out.replace("\u200d", ""))
+
+    def test_banned_terms_in_a11y_fields_flagged(self):
+        doc = """\
+questions:
+  - n: 1
+    stem: "A folded sheet."
+    stem_si: "නමා ඇති පත්‍රයක්."
+    diagram_dsl:
+      a11y:
+        title: නමූ පත්‍රය
+        description: වර්ණාරක්ෂිත කොට්ඨාසයේ සිදුරු 3 ක් දැක්වේ.
+"""
+        rc, out = run_tool(doc, "--grade", "7")
+        self.assertEqual(rc, 1, out)
+        self.assertIn("වර්ණාරක්ෂිත", out.replace("\u200d", ""))
+
+    def test_cone_rendering_enforced_at_lower_grades(self):
+        for grade in (6, 7, 9):
+            with self.subTest(grade=grade):
+                doc = f'questions:\n  - n: 1\n    stem: "14 cones mark the drill."\n    stem_si: "කේතු 14 ක් සලකුණු කරයි."\n'
+                rc, out = run_tool(doc, "--grade", str(grade))
+                self.assertEqual(rc, 0, out)
+                rc, out = run_tool(doc.replace("කේතු 14", "කෝණ 14"), "--grade", str(grade))
+                self.assertEqual(rc, 1, out)
+                self.assertIn("cone", out)
 
     def test_g9_geometry_and_polygon_terms_enforced(self):
         # Good doc using standard curriculum terms passes at Grade 9

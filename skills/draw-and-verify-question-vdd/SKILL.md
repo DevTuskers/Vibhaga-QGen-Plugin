@@ -141,6 +141,16 @@ Keep the canvas ≤ ~360 wide — it is scaled to the phone.
 
 #### 3.2a Label placement and sizing
 
+- **Never draw a number a part asks the student to compute.** A dimension label is a given: if part
+  (a) asks "find the outer length and width", the figure must not label those edges `34 cm`/`18 cm`.
+  Draw the leader/edge and label it `?` or a variable (`L`, `W`), and keep the computed value out of
+  `a11y` too. `precritic-lint` warns on a drawn unit label whose value appears in no stem or part
+  text (stated = given). The same discipline applies to `a11y.description` (T125): describe the
+  figure's structure, not the unstated lengths.
+- **Drawn orientation must match the stem's named dimensions.** When the stem calls the horizontal
+  side "length" (`දිග`) and says "trims … off each end of the length", the horizontal dimension label
+  carries the length and the trim marks sit at the left/right ends — not top/bottom. Swap either the
+  drawing or the wording, never silently disagree.
 - Offset each point letter just outside its vertex, close enough to name it unambiguously and
   clear of the strokes. Place dimensions immediately beside the side, segment or arc they measure.
   Offset side labels from the midpoint, clear of the stroke; never split a claimed side's edge
@@ -165,6 +175,10 @@ Keep the canvas ≤ ~360 wide — it is scaled to the phone.
 cannot** — which points are joined, which angle is marked, what is labelled. The claim set is the
 script for it: walk `segments`, the mark claims and `labels`, in that order, and you have written
 it. A short description is a smell; an empty one is a defect.
+
+**a11y is plain spoken text — never `$…$`, backticks or other markup.** A screen reader reads the
+string verbatim, so `$52$ cm` is heard as "dollar five two dollar cm". Write `52 cm`, `4 cm × 6 cm`.
+`vdd-check.mjs` fails any `$` or backtick inside `a11y.title`/`description`.
 
 ⚠️ **A description can be wrong in a way no schema check can see.** Every comparative word —
 *"steeper"*, *"larger"*, *"above"*, *"between"* — is a claim: the claim set either has it or you are
