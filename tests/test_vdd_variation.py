@@ -37,6 +37,11 @@ class VariationTests(unittest.TestCase):
         second = [circle(0, 0, 18), circle(0, 0, 10, stroke={"width": 4})]
         self.assertEqual(self.repeats(first, second), [])
 
+    def test_disjoint_filled_circles_with_overlapping_boxes_can_swap_order(self):
+        circles = [circle(0, 0, 10, fill={"color": "#aaaaaa"}),
+                   circle(16, 16, 10, fill={"color": "#cccccc"})]
+        self.assertEqual(self.repeats(circles, circles[::-1]), [("Q1", "Q2.a")])
+
     def test_fully_hidden_layer_does_not_make_a_new_diagram(self):
         cover = circle(0, 0, 50, fill={"color": "#aaaaaa"})
         hidden = circle(10, 9, 5)

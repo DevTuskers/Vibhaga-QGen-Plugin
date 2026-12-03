@@ -159,6 +159,8 @@ def _occludes(a, b):
         return False
     x, y, X, Y = a.bbox
     u, v, U, V = b.bbox
+    if a.style[0] == b.style[0] == "circle":
+        return math.hypot(x + X - u - U, y + Y - v - V) <= (X - x) + (U - u)
     return min(X, U) >= max(x, u) and min(Y, V) >= max(y, v)
 
 
