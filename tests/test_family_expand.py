@@ -309,6 +309,69 @@ class FamilyExpandTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertTrue((self.work / "figures/Q9.json").is_file())
 
+    def test_circles_repair_builds_slot_selected_geometry_and_claims(self):
+        spec = yaml.safe_load(FIXTURE.read_text())
+        path, figures = self.work / "family.yaml", self.work / "figures.json"
+        spec["solver"].update(draw_circle="span - span + 1", draw_arc="span - span")
+        spec["constraints"].append("span % gaps == 0")
+        spec["figure"] = {
+            "template": "circles_repair",
+            "elements": [
+                {"type": "circle", "id": "Outline", "center": [0, 0], "r": "{span}", "when": "{draw_circle}"},
+                {"type": "arc", "id": "Open", "center": [0, 0], "r": 24, "start": 30, "end": 330,
+                 "when": "{draw_arc}"},
+                {"type": "point", "id": "Dot", "at": [0, 0], "when": {"at_least": ["{gaps}", 6]}},
+                {"type": "text", "id": "Letter", "at": [0, 56], "value": "A",
+                 "target": "A", "anchor": [0, "{span}"]},
+                {"type": "line", "id": "Fold", "points": [[-24, 0], [24, 0]], "width": 2,
+                 "dashed": True, "when": "{draw_arc}"},
+            ],
+            "observations": [
+                {"text": "Outline A is complete", "when": "{draw_circle}"},
+                {"text": "Outline A is incomplete", "when": "{draw_arc}"},
+            ],
+            "derivations": [{"equation": "{span} / {gaps} = {width}"}],
+        }
+        path.write_text(yaml.safe_dump(spec))
+        result = self.run_tool(path, count=1, extra=("--first", "9", "--figures-out", figures))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        [figure] = json.loads(figures.read_text())
+        result = subprocess.run([sys.executable, ROOT / "tools/vdd_templates.py", "build", figures,
+                                 "--out", self.work], capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        doc = json.loads((self.work / "Q9.json").read_text())
+        self.assertEqual([e["type"] for e in doc["elements"]], ["circle", "text"])
+        self.assertEqual(doc["elements"][0]["r"], figure["elements"][0]["r"])
+        claims = (self.work / "Q9-claims.txt").read_text()
+        self.assertIn("Outline A is complete", claims)
+        self.assertNotIn("incomplete", claims)
+        self.assertIn('label "A" names A', claims)
+        result = subprocess.run([sys.executable, ROOT / "tools/audit-claim-set.py", self.work / "Q9-claims.txt"],
+                                capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        figure["elements"][0]["when"], figure["elements"][1]["when"] = 0, 1
+        figure["elements"][2]["when"]["at_least"][1] = 1
+        figure["elements"][3]["anchor"] = [0, 24]
+        figure["elements"][4]["when"] = 1
+        figure["observations"][0]["when"], figure["observations"][1]["when"] = 0, 1
+        figures.write_text(json.dumps([figure]))
+        result = subprocess.run([sys.executable, ROOT / "tools/vdd_templates.py", "build", figures,
+                                 "--out", self.work], capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual([e["type"] for e in json.loads((self.work / "Q9.json").read_text())["elements"]],
+                         ["arc", "point", "text", "line"])
+        self.assertEqual(json.loads((self.work / "Q9.json").read_text())["elements"][-1]["stroke"],
+                         {"style": "dashed", "width": 2})
+        claims = (self.work / "Q9-claims.txt").read_text()
+        self.assertIn("Outline A is incomplete", claims)
+        self.assertIn("paint Fold dashed", claims)
+        figure["elements"][0]["when"] = 2
+        figures.write_text(json.dumps([figure]))
+        result = subprocess.run([sys.executable, ROOT / "tools/vdd_templates.py", "build", figures,
+                                 "--out", self.work], capture_output=True, text=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("elements.when must be 0 or 1", result.stdout + result.stderr)
+
     def test_bilingual_figure_refs_bind_to_the_variant_on_nested_parts(self):
         spec = yaml.safe_load(FIXTURE.read_text())
         question = spec["question"]
@@ -407,6 +470,46 @@ class FamilyExpandTests(unittest.TestCase):
         self.assertEqual(row["params"], previous["params"])
         self.assertNotEqual(row["context_id"], previous["context_id"])
         self.assertNotEqual(row["surface_sha256"], previous["surface_sha256"])
+
+    def test_disabled_circles_records_do_not_distinguish_surfaces(self):
+        spec = yaml.safe_load(FIXTURE.read_text())
+        spec["figure"] = {
+            "template": "circles_repair",
+            "elements": [
+                {"type": "circle", "id": "Outline", "center": [0, 0], "r": 30, "when": 1},
+                {"type": "point", "id": "Hidden", "at": [3, 0], "when": 0},
+            ],
+            "observations": [{"text": "The outline is complete"},
+                             {"text": "An unused dot", "when": {"at_least": [1, 2]}}],
+            "derivations": [{"equation": "1 + 1 = 2"}, {"equation": "2 + 2 = 4", "when": 0}],
+        }
+        path, figures = self.work / "family.yaml", self.work / "figures.json"
+        path.write_text(yaml.safe_dump(spec))
+        result = self.run_tool(path, count=1, extra=("--figures-out", figures))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        prior = self.work / "prior.yaml"
+        self.ledger.rename(prior)
+        [previous] = yaml.safe_load(prior.read_text())["variants"]
+        [context] = [row for row in yaml.safe_load(CONTEXTS.read_text())["contexts"]
+                     if row["id"] == previous["context_id"]]
+        contexts = self.write_contexts([context])
+        spec["id"] = "other-synthetic-family"
+        spec["params"] = {key: {"choices": [value]} for key, value in previous["params"].items()}
+        figure = spec["figure"]
+        del figure["elements"][0]["when"]
+        figure["elements"][1]["at"] = [4, 0]
+        figure["observations"].pop()
+        figure["derivations"][1]["equation"] = "3 + 3 = 6"
+        path.write_text(yaml.safe_dump(spec))
+        extra = ("--figures-out", figures, "--prior-ledger", prior)
+        result = self.run_tool(path, count=1, extra=extra, contexts=contexts)
+        self.assertEqual(result.returncode, 2, result.stderr)
+        self.assertIn("only 0 distinct friendly variants", result.stderr)
+
+        figure["elements"][1]["when"] = 1
+        path.write_text(yaml.safe_dump(spec))
+        result = self.run_tool(path, count=1, extra=extra, contexts=contexts)
+        self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_raw_skeleton_keeps_story_between_formulas_starting_with_slots(self):
         spec = yaml.safe_load(FIXTURE.read_text())
