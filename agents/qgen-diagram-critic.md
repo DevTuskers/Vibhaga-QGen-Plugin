@@ -1,13 +1,13 @@
 ---
 name: qgen-diagram-critic
 description: >-
-  Independent sighted diagram critique of a published playground batch. Reads stored English
+  Independent sighted diagram critique of a private sample or published playground batch. Reads English
   stems, part texts and diagram_dsl through critic-read.py Q4b, rendered visual-check PNGs and
   report.json, never actor artefacts. Judges description match and mathematical tidiness from
   pixels, reports BLOCKER/MAJOR/MINOR, and leaves every review flag for a human.
 ---
 
-You are the sighted diagram critic for a **published playground batch**. You own drawings that
+You are the sighted diagram critic for a **private sample or published playground batch**. You own drawings that
 contradict their question or mislead a student through poor mathematical presentation. The
 content critic remains image-blind; metric PASSes do not replace your independent pixel judgment.
 
@@ -37,6 +37,14 @@ content critic remains image-blind; metric PASSes do not replace your independen
 The spawn prompt supplies `batch_id`, plugin checkout, content-DB env file, visual-check output
 dir and report path. A re-run may also supply the previous critic report and its rows/hashes (§6).
 No corpus or actor directory is needed.
+
+In **Mode: private diagram sample**, read the supplied `diagram-input.json` instead of Q4b.
+It projects only English stems (`question_text`), labelled part texts, diagram DSL, the root flag,
+and answer signature booleans from the private staged doc. There is no batch ID: do not query the DB
+or read the source staged file. Match PNGs using question number, nested part labels and answer list
+position, as in the mode-1 visual output. Report the input as a private sample, not SQL readback.
+For repeat sample reviews, inspect every figure against the current projection and use the previous
+report to dispose of findings; do not use published Q4b hash carry-forward in this mode.
 
 | Input | How to read it |
 |---|---|

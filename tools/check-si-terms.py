@@ -8,6 +8,7 @@ Flags, per *_si field:
     field does not use the dictionary rendering for that grade (or any grade when
     the grade is unknown)
   * a near-miss spelling of a dictionary headword when the EN term is present
+  * a known everyday Sinhala loanword followed by its redundant English gloss
 
 Exit 0 clean, 1 with findings, 2 on usage/IO errors.
 """
@@ -61,6 +62,13 @@ def strip_markup(text: str) -> str:
 @functools.lru_cache(maxsize=None)
 def en_pattern(term: str) -> re.Pattern:
     return re.compile(r"(?<![A-Za-z])(?<!non-)" + re.escape(term) + r"(?![A-Za-z])", re.I)
+
+
+def redundant_gloss_patterns(dictionary):
+    for stem, glosses in (dictionary.get("redundant_glosses") or {}).items():
+        english = "|".join(re.escape(gloss) for gloss in glosses)
+        yield re.compile(r"(?<![අ-෴])" + re.escape(norm(stem)) +
+                         r"[අ-෴]*\s*\(\s*(?:" + english + r")\s*\)", re.I)
 
 
 def si_tokens(text: str):
@@ -130,10 +138,14 @@ def main(argv=None) -> int:
     grade = args.grade or (doc.get("grade") if isinstance(doc, dict) else None)
 
     banned = {norm(k): v for k, v in (dictionary.get("banned") or {}).items()}
+    redundant_glosses = tuple(redundant_gloss_patterns(dictionary))
     findings = []
 
     for field_id, en_text, si_text in iter_pairs(doc):
         plain_si = strip_markup(si_text)
+        for pattern in redundant_glosses:
+            for match in pattern.finditer(plain_si):
+                findings.append(f"{field_id}: redundant everyday loanword gloss {match.group()!r}")
         for bad, info in banned.items():
             if norm(bad) in plain_si:
                 findings.append(
@@ -198,7 +210,7 @@ def main(argv=None) -> int:
         print(f"FAIL {f}")
     if findings:
         print(f"\ncheck-si-terms: {len(findings)} violation(s) — see "
-              "terms/si-maths-terms.yaml (banned/terms) for the corpus-cited forms")
+              "terms/si-maths-terms.yaml for the corpus-cited forms and gloss rules")
         return 1
     print(f"check-si-terms: OK ({args.doc})")
     return 0

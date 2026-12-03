@@ -41,7 +41,7 @@ Common keys: `stage` (`plan`, `batch`, `blueprint` or `sample`), `round` (intege
 | `plan` | `plan` object with `items`, `similar`, `dedup`, `signals` (paths) and `cards` (list of scope-card paths); `reports`: `{"plan": "<path>"}` | `previous`: `{"plan": {"report": "<path>"}}` |
 | `batch` | `batch_id`, `corpus`, `db_env`, `vc`, `figures` (boolean), `chunks` (list of objects below) | `admin` and `web` together for non-sibling checkouts |
 | `blueprint` | `mode: "families"`, `blueprint`, `card` (paths); `reports: {"blueprint": "<path>"}` | `previous: {"blueprint": {"report": "<path>"}}` |
-| `sample` | `mode: "families"`, `content`, `card`, `signals` (paths), `families`, `ledgers`, `contexts`, `published` (lists of paths); `reports: {"sample": "<path>"}` | `visual` (path), `previous: {"sample": {"report": "<path>"}}` |
+| `sample` | `mode: "families"`, `content`, `card`, `signals` (paths), `families`, `ledgers`, `contexts`, `published` (lists of paths); `reports: {"sample": "<path>"}` | `reports.diagram` (requires `staged` and mode-1 `visual` paths), `reports.gloss`, and `previous.<kind>.report` for `sample`, `diagram`, or `gloss` |
 
 For scaled family plans set `mode: "families"` and add `plan.blueprint` (approved blueprint) and
 `plan.families` (reviewed live family index). Quick plans default to two rounds; scaled family
@@ -59,8 +59,11 @@ chunk and round: for example, `wt/<topic>/critic/r1/content/r1.md` and
 `wt/<topic>/critic/r1/diagram/diagram-r1.md`. This isolates their SQL row caches and preserves
 previous-round evidence.
 
-A plan round starts one `Mode: plan` or `Mode: family plan` critic. A blueprint or sample round starts
-one critic in the matching scaled mode. A batch round starts content and diagram critics
+A plan round starts one `Mode: plan` or `Mode: family plan` critic. A blueprint round starts
+one critic. A sample round runs the family sample critic and, when their separate report paths are
+configured, diagram and term-gloss critics in parallel. The diagram job sees only an English
+student-text and figure projection, not the full staged document; omit it for figureless samples.
+A batch round starts content and diagram critics
 concurrently when figures exist, otherwise only content. The workflow logs verdict/counts
 and report paths (plus REPLACE keys for plan rounds). Read the actual reports before deciding
 what to keep or fix. An agent error or missing/incomplete report is not SATISFIED; report it,

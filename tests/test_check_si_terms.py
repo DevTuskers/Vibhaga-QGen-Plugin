@@ -38,6 +38,15 @@ questions:
 
 
 class CheckSiTermsTests(unittest.TestCase):
+    def test_blocks_only_the_known_redundant_loanword_gloss(self):
+        base = {"questions": [{"n": 1, "stem_si": "පැරෂුටයකින් බැස යයි.",
+                               "parts": [{"label": "a", "text_si": "පැරෂුටයක් (parachute) තෝරන්න."}]}]}
+        rc, out = run_tool(yaml.safe_dump(base, allow_unicode=True), "--grade", "6")
+        self.assertEqual(rc, 1, out)
+        self.assertIn("Q1.a.text_si: redundant everyday loanword gloss", out)
+        base["questions"][0]["parts"][0]["text_si"] = "පැරෂුටයක් (toy model) තෝරන්න."
+        self.assertEqual(run_tool(yaml.safe_dump(base, allow_unicode=True), "--grade", "6")[0], 0)
+
     def test_grade_nine_like_terms_use_textbook_words(self):
         template = """questions:
   - n: 1
