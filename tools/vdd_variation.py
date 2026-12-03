@@ -3,6 +3,7 @@ from collections import Counter
 from dataclasses import dataclass
 from itertools import combinations
 import math
+import re
 
 
 # 2% of the drawn extent: label edits, fitting and sub-seat nudges are not variants.
@@ -90,10 +91,44 @@ def _shape(row, default_stroke):
     return Shape(style, points, _bounds(points), filled, weight)
 
 
+def _opaque_circle(row, defaults):
+    fill = row.get("fill", {})
+    color = fill.get("color", defaults.get("fillColor", ""))
+    # Only use paint whose alpha we can establish, including hex with explicit opaque alpha.
+    return (row["type"] == "circle"
+            and row.get("opacity", defaults.get("opacity", 1)) == 1
+            and fill.get("opacity", 1) == 1
+            and re.fullmatch(r"#(?:[0-9a-f]{3}|[0-9a-f]{3}f|[0-9a-f]{6}|[0-9a-f]{6}ff)", color, re.I))
+
+
+def _covered_by_circle(shape, row, cover, stroke):
+    center, radius = cover["center"], cover["r"]
+    kind = row["type"]
+    padding = row.get("stroke", {}).get("width", stroke) / 2
+    if kind == "circle":
+        reach = math.dist(center, row["center"]) + row["r"] + padding
+    elif kind == "point":
+        reach = math.dist(center, row["at"]) + row.get("r", 3.5)
+    elif kind in ("rect", "line", "polyline", "polygon"):
+        reach = max(math.dist(center, p) for p in shape.points) + padding
+    else:
+        return False
+    return reach < radius
+
+
 def geometry_signature(doc):
-    stroke = doc.get("defaults", {}).get("strokeWidth", 2)
+    defaults = doc.get("defaults", {})
+    stroke = defaults.get("strokeWidth", 2)
     rows = sorted(doc.get("elements", []), key=lambda row: row.get("z", 0))
-    shapes = [shape for row in rows if (shape := _shape(row, stroke)) is not None]
+    shapes, covers = [], []
+    for row in reversed(rows):
+        shape = _shape(row, stroke)
+        if shape is None or any(_covered_by_circle(shape, row, cover, stroke) for cover in covers):
+            continue
+        shapes.append(shape)
+        if _opaque_circle(row, defaults):
+            covers.append(row)
+    shapes.reverse()
     points = [point for shape in shapes for point in shape.points]
     if points:
         x, y, X, Y = _bounds(points)

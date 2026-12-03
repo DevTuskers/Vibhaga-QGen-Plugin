@@ -36,3 +36,15 @@ class VariationTests(unittest.TestCase):
         first = [circle(0, 0, 18, stroke={"width": 4}), circle(0, 0, 10)]
         second = [circle(0, 0, 18), circle(0, 0, 10, stroke={"width": 4})]
         self.assertEqual(self.repeats(first, second), [])
+
+    def test_fully_hidden_layer_does_not_make_a_new_diagram(self):
+        cover = circle(0, 0, 50, fill={"color": "#aaaaaa"})
+        hidden = circle(10, 9, 5)
+        self.assertEqual(self.repeats([cover], [hidden, cover]), [("Q1", "Q2.a")])
+        self.assertEqual(self.repeats([cover], [cover, {**hidden, "z": -1}]), [("Q1", "Q2.a")])
+        self.assertEqual(self.repeats([cover], [cover, hidden]), [])
+        self.assertEqual(self.repeats([cover], [circle(44, 0, 6), cover]), [])
+        translucent = {**cover, "fill": {"color": "#aaaaaa", "opacity": 0.5}}
+        self.assertEqual(self.repeats([translucent], [hidden, translucent]), [])
+        alpha_hex = {**cover, "fill": {"color": "#aaaaaa80"}}
+        self.assertEqual(self.repeats([alpha_hex], [hidden, alpha_hex]), [])
