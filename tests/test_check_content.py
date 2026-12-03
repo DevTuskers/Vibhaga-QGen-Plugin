@@ -22,11 +22,8 @@ class CheckContentTests(unittest.TestCase):
         self.assertIn("use Easy", bad)
         self.assertIn("answer refers to dots", bad)
         self.assertIn("Q1.final: English and Sinhala use different numeric values", bad)
-        q.update(difficulty="easy", approach_si="පින් ඉවත් කරන්න.\n\n$12-3=9$", final_si="පින් $9$ ක්",
-                 item_nouns={"en": ["pin", "pins"], "si": ["පින්"]})
+        q.update(difficulty="easy", approach_si="පින් ඉවත් කරන්න.\n\n$12-3=9$", final_si="පින් $9$ ක්")
         self.assertEqual(list(audit.findings(doc, 6)), [])
-        q.update(stem="Find how many remain.", stem_si="ඉතිරි ගණන සොයන්න.")
-        self.assertEqual(sum("no matching form" in f for f in audit.findings(doc, 6)), 3)
 
     def test_same_numbers_with_swapped_referents_do_not_pass(self):
         q = {"n": 1, "stem": "Use Tool $1$ for size $2$.",
@@ -48,21 +45,25 @@ class CheckContentTests(unittest.TestCase):
         q["figure"] = "Q1"
         self.assertEqual(list(audit.findings(doc, 6)), [])
 
-    def test_labeled_mechanics_and_structure_are_checked_across_families(self):
+    def test_labeled_mechanics_and_structure_are_checked(self):
         parts = [{"label": "a", "text": "Count the circles in each set."},
                  {"label": "b", "text": "Find how many more are needed."}]
-        q1 = {"n": 1, "family_key": "first", "mechanic": "count-remainder", "difficulty": "easy", "parts": parts}
-        q2 = {"n": 2, "family_key": "second", "mechanic": "count-remainder", "difficulty": "easy", "parts": parts}
-        q3 = {"n": 3, "family_key": "first", "mechanic": "count-remainder", "difficulty": "medium"}
+        q1 = {"n": 1, "mechanic": "count-remainder", "difficulty": "easy", "parts": parts}
+        q2 = {"n": 2, "mechanic": "count-remainder", "difficulty": "easy", "parts": parts}
+        q3 = {"n": 3, "mechanic": "count-remainder", "difficulty": "medium"}
         doc = {"questions": [q1, q2, q3], "batch_difficulties": ["easy", "medium", "hard"]}
         bad = "\n".join(stem_quality.batch_findings(doc, stem_quality.stems(doc)))
         for issue in ("consecutive mechanic", "at most 2 questions per mechanic",
-                      "repeated English multipart task sequence", "batch_difficulties: expected"):
+                      "batch_difficulties: expected"):
             self.assertIn(issue, bad)
+        q4 = {"n": 4, "mechanic": "other-task", "difficulty": "hard", "parts": parts}
+        bad = "\n".join(stem_quality.batch_findings({**doc, "questions": [q1, q4]},
+                                                    stem_quality.stems({**doc, "questions": [q1, q4]})))
+        self.assertIn("repeated English multipart task sequence", bad)
         q2.update(mechanic="fold-check", difficulty="hard",
                   parts=[{"label": "a", "text": "Is the crease evidence enough?"}])
         self.assertEqual(stem_quality.batch_findings(doc, stem_quality.stems(doc)), [])
         doc["questions"] = [q1, q3, q2, {**q1, "n": 4}]
         bad = "\n".join(stem_quality.batch_findings(doc, stem_quality.stems(doc)))
-        self.assertIn("consecutive family", bad)
-        self.assertIn("at most 2 questions per family", bad)
+        self.assertIn("consecutive mechanic", bad)
+        self.assertIn("at most 2 questions per mechanic", bad)

@@ -119,16 +119,14 @@ hands is a story for TRAPS, not a safeguard.
 
 <a name="t-qg-8"></a>
 
-## T-QG-8 — Two variants of one blueprint read as one question to a student
+## T-QG-8 — Two variants of one blueprint read as one question to a student  ⚠️ retired 2026-12-03
 
-**Looked true:** a blueprint is a parameterised question — instantiate it twice with different
-seeds and the batch has two different questions.
-**Actually:** same stem, same parts, same figure kind — only the numbers differ. On the page a
-student sees the same question twice. (Owner ruling 2026-10-03.)
-**The check:** `build-staged` refuses a batch where two questions carry the same `blueprint_id`
-— at most one variant per blueprint per batch. Instantiate the second variant in a LATER run:
-across sessions variants count as distinct, so `precritic-lint --existing` may still WARN a
-fresh variant against a row from another session — expected, read the WARN and move on.
+**Retired:** parameterised blueprints and question families were removed from the plugin on
+2026-12-03 — every question is authored individually, so the `blueprint_id` mechanism no longer
+exists. Kept for history: the lesson generalises — same stem, same parts, same figure kind with
+only the numbers changed reads as ONE question to a student, so within one batch vary the task,
+not just the numbers. A resemblance to a row from another session is advisory (owner ruling
+2026-10-03): `precritic-lint --existing` may WARN — read the WARN and move on.
 
 *Source: this plugin — W10d, owner ruling 2026-10-03.*
 
@@ -166,32 +164,27 @@ abbreviations immediately before or after numbers.
 
 <a name="t-qg-16"></a>
 
-## T-QG-16 — Family variants can be number reskins with thin stems
+## T-QG-16 — Family variants can be number reskins with thin stems  ⚠️ retired 2026-12-03
 
-An exact fingerprint changed with every number tuple, but whole batches of variants told the same story.
-A table with a one-line introduction is still a thin setup. Keep the family reasoning chain and use a
-different full bilingual context per variant from fresh signals in the per-run file, not the family spec.
-Check the read-only family snapshot before expanding: the same signal topic with a new URL or S# is
-still reuse. The gates check prose depth by grade and compare scenarios after stripping data and maths;
-family critics also reject paraphrased repeats and filler. See
+**Retired:** question families were removed on 2026-12-03. Kept for history — the lesson still
+holds for hand-authored batches: whole batches of questions can tell the same story with different
+numbers; a table with a one-line introduction is still a thin setup. Give each question a distinct
+full bilingual context anchored to its own kept signal, and check `signals.md` for topic reuse.
+The gates check prose depth by grade and compare scenarios after stripping data and maths; critics
+also reject paraphrased repeats and filler. See
 [description depth](../../skills/creative-signals/SKILL.md#8-description-depth-by-grade).
-
-A solver input is not always a given: an option shuffle or a digit calculated in the working
-should not appear in the question. If raw parameters differ from the values students see, list
-the actual bilingual givens in the family spec's `student_givens`, using computed display slots
-where needed. Without that list the expander still requires raw solver/check parameters.
 
 <a name="t-qg-17"></a>
 
-## T-QG-17 — Translated-feeling Sinhala in family contexts
+## T-QG-17 — Translated-feeling Sinhala
 
 **Looked true:** the bilingual context met the depth floor, so its Sinhala was ready.
 **Actually:** a word-for-word translation with long clauses can meet the floor and still make a
-student read twice. The same problem in a shared `*_si` template repeats across the family.
+student read twice.
 **The check:** write the English first, then write short, natural textbook Sinhala using
 [Writing natural Sinhala](../../skills/author-question-text/SKILL.md#writing-natural-sinhala).
 Use the grade's maths terms and English in brackets for translated technical terms. Run
-`check-si-terms.py`; the family sample critic reads the Sinhala alone and gives rewrites where needed.
+`check-si-terms.py`; a critic reads the Sinhala alone and gives rewrites where needed.
 
 <a name="t-qg-18"></a>
 
@@ -203,25 +196,28 @@ Use the grade's maths terms and English in brackets for translated technical ter
 
 <a name="t-qg-19"></a>
 
-## T-QG-19 — Identical sub-part wording across family variants
+## T-QG-19 — Identical sub-part wording across family variants  ⚠️ retired 2026-12-03
 
-**Looked true:** every variant in a question family had a fresh, distinct opening scenario and passed stem similarity checks, so the batch looked authentic and varied.
-**Actually:** because `family-expand.py` previously only required `parts` overrides for shared part phrases of 8+ words, every variant inherited identical short sub-question prompts (or differed only by a substituted number), making the underlying template obvious to students.
-**The check:** always supply distinct, natural bilingual `parts` overrides per context in `run.yaml` when expanding multiple variants of a multipart family — keep sub-parts short and clear (no extra complexity), tie them to the scenario where natural, and vary phrasing in both English and Sinhala. `tools/stem_quality.py` (`part_variety_findings`) and `tools/family-expand.py` block identical or near-identical (`>= 0.80` on 4+ tokens) same-family sub-parts in either language.
+**Retired:** question families were removed on 2026-12-03. Kept for history — the lesson still
+holds within one question and across a batch: distinct opening scenarios do not hide repeated
+sub-question prompts. Keep sub-parts short and clear, tie them to the scenario where natural, and
+vary phrasing in both English and Sinhala. `tools/stem_quality.py` (`part_variety_findings`)
+blocks identical or near-identical (`>= 0.80` on 4+ tokens) repeated sub-part phrasing in either
+language.
 
 <a name="t-qg-20"></a>
 
 ## T-QG-20 — A fresh story is not a fresh student task
 
-**Looked true:** each family had distinct stories and a checked arithmetic solver.
+**Looked true:** each question in the batch had a distinct story and a checked answer.
 
-**Actually:** the merged batch could still repeat one mechanic several times in a row, inherit a
+**Actually:** the batch could still repeat one task chain several times in a row, carry a
 band above the cognitive demand, refer to a different object or numbered tool in the translation,
 or give a student too little visual evidence to resolve the task.
 
-**The check:** the build checks merged-list family and mechanic limits, repeated multipart prompts
-and the planned difficulty mix. It checks small routine arithmetic, bilingual numeric values,
-numbered references and item nouns; the Sinhala term lint blocks known awkward phrases. Bind the
+**The check:** the build checks repeated multipart prompts
+and the planned difficulty mix. It checks small routine arithmetic, bilingual numeric values and
+numbered references; the Sinhala term lint blocks known awkward phrases. Bind the
 taught scope card and add diagram evidence or a justified text-only preview. A fresh critic still
 re-derives the answer and checks meaning, scope, phrasing, and cognitive demand beyond these probes.
 
@@ -249,6 +245,8 @@ keep unit symbols after their number (`$100$ m ක …`), pick contexts a school
 picture (adapt industrial signals to household/sport/craft surfaces, keep `signal_key`
 unchanged), and read the Sinhala alone before staging — the dictionary catches known strings,
 only your ear catches a new one.
+<a name="t-qg-24"></a>
+
 ## T-QG-24 — Synonym drift inside one batch: a term is looked up per field, not per question
 
 **Looked true:** each `*_si` field used a valid dictionary rendering — `සමබාහු ත්‍රිකෝණය`
@@ -266,3 +264,20 @@ canonical `si:` — and use it in every field including `a11y`. The new artifact
 `banned:` so the lint fires; `සමබාහු` is banned in favour of `සමපාද`. Before staging,
 grep the staged doc for both halves of each known pair (`සමබාහු|සමපාද`, `පංති|පන්ති`)
 and confirm only the canonical form survives.
+<a name="t-qg-26"></a>
+
+## T-QG-26 — A clever context a rural student cannot picture is a harder question, not a better one
+
+**Looked true:** a signal-anchored stem was sourced, school-appropriate and mathematically
+in-scope, so it was a good question.
+**Actually:** the difficulty crept out of the maths and into the world knowledge — a student in a
+rural school who has never seen the apparatus, city system or recent event spends their effort
+decoding the setting instead of doing the mathematics. Telescope equipment bays and aircraft
+fuselages shipped once already (T-QG-22); correct maths, wrong register.
+**The check:** difficulty comes from the mathematics only. Prefer settings every Sri Lankan
+student knows — school, village, farming, markets, buses and trains, festivals, cricket, nature —
+and state every needed fact plainly in the stem. The
+[`qgen-accessibility-critic`](../../agents/qgen-accessibility-critic.md) judges every plan line
+for this before authoring; a REPLACE there is not negotiable.
+
+*Source: owner direction, 2026-12-03.*

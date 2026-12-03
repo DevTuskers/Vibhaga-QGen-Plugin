@@ -20,12 +20,6 @@ Never paste card examples, exercises or live rows into a search.
 
 ## 1. Budget (lean runs)
 
-These per-question chain rules are for Quick runs. On the [scaled path](../generate/SKILL.md#scaled-run-families),
-filter fresh signals for every run context before the family plan critique. Capture the source URL and
-a stable lowercase topic key (2–80 characters; lowercase letters, digits and hyphens, starting with a
-letter or digit). S# labels are only local to a run. Do not reuse a family's topic key, even with a
-different source URL. The approved reasoning chain is shared, not the story.
-
 - About **6 web searches and 4 page reads** for a 10-question batch, one pass, no re-searching later rounds.
 - Collect **12–15 candidates**, keep **at least one per planned question** (a signal may feed two questions
   only if their task chains differ).
@@ -36,16 +30,16 @@ different source URL. The approved reasoning chain is shared, not the story.
 
 Start from the lesson's maths, then ask which real situation naturally contains that maths.
 
-| Category | Look for (examples, not a list to copy) |
-|---|---|
-| News — Sri Lankan and international, current and past | infrastructure openings (expressways, bridges, ports), school and exam calendars, weather and monsoon rainfall, new bus or train services, world records |
-| History and anniversaries | events falling in this month or term (today's date, Asia/Colombo), ancient Sri Lankan engineering (tanks, stupas, Sigiriya), inventions, famous journeys |
-| Sports statistics | cricket (Sri Lanka scorecards, run rates, overs, World Cup records), Olympics and Asian Games results, athletics times, netball, volleyball |
-| Science and space | launches and missions, eclipses and meteor showers visible from Sri Lanka, planet facts, animal speeds, the human body, scientific records |
-| Sri Lankan geography, environment and culture | festivals (Avurudu, Vesak, Poson, Esala Perahera, Deepavali, Christmas, Ramazan), landmarks (Sigiriya, Sri Pada, Ruwanweliseya, Galle Fort), rivers and mountains, rainforests and wildlife (Sinharaja, Yala, elephants, turtles), agriculture (tea, paddy, coconut, rubber, cinnamon), economy (exports, tourism, fishing) |
-| Technology and everyday life | mobile data packs, electricity units on a bill, bus and train fares, cooking and recipes, phone battery and screen time, solar panels, recycling |
+| Category | Familiarity | Look for (examples, not a list to copy) |
+|---|---|---|
+| News — Sri Lankan and international, current and past | **risky** — niche news, urban-only projects and fast-moving events fail §3.5; keep only stories every student plausibly heard of (a national event, the monsoon, a train service) | school and exam calendars, weather and monsoon rainfall, bus or train services, major national events, world records |
+| History and anniversaries | **mostly safe** — ancient Sri Lankan engineering and festivals are taught and celebrated island-wide; a foreign event needs care | events falling in this month or term (today's date, Asia/Colombo), ancient Sri Lankan engineering (tanks, stupas, Sigiriya), inventions, famous journeys |
+| Sports statistics | **mostly safe** — cricket and school sports reach every village; niche leagues and foreign formats are risky | cricket (Sri Lanka scorecards, run rates, overs, World Cup records), athletics times, netball, volleyball, elle |
+| Science and space | **risky** — missions, apparatus and technical processes usually need background the stem must then carry | eclipses and meteor showers visible from Sri Lanka, planet facts from the syllabus, animal speeds, the human body |
+| Sri Lankan geography, environment and culture | **safe** — the home ground of every student | festivals (Avurudu, Vesak, Poson, Esala Perahera, Deepavali, Christmas, Ramazan), landmarks (Sigiriya, Sri Pada, Ruwanweliseya, Galle Fort), rivers and mountains, rainforests and wildlife (Sinharaja, Yala, elephants, turtles), agriculture (tea, paddy, coconut, rubber, cinnamon), economy (exports, tourism, fishing) |
+| Technology and everyday life | **safe if ordinary** — bills, fares, recipes and markets reach everyone; the newest apps or gadgets do not | electricity units on a bill, bus and train fares, cooking and recipes, market prices, solar panels, recycling |
 
-## 3. Keep a signal only if it passes all four
+## 3. Keep a signal only if it passes all five
 
 1. **Maths fit.** The lesson's section concept appears in the data itself (a Mass lesson → tea leaves weighed
    at a factory; a Time lesson → a train timetable or a launch countdown). A signal that only decorates the
@@ -59,6 +53,12 @@ Start from the lesson's maths, then ask which real situation naturally contains 
    advertising; private people's data. Named living people only for neutral sports or science achievements.
 4. **Verifiable.** You read the number on a source page (news site, official body, encyclopaedia) and record the
    URL and its date. No source → not a signal.
+5. **Universal familiarity.** A **rural Sri Lankan student** with no exposure to city life, the latest
+   news or new technology must be able to picture the setting at once. Prefer everyday familiar settings
+   (school, village, farming, markets, buses and trains, festivals, cricket, nature). Drop a signal
+   whose context depends on niche news, urban-only experiences or technical background — or keep it only
+   when the stem can state everything needed in plain words. Difficulty must come from the mathematics,
+   never from unfamiliar world knowledge.
 
 ## 4. Honest numbers
 
@@ -95,11 +95,14 @@ Then a line `searches: N · page reads: M · kept: K of C`.
 - A line with no fitting signal is not filled with a generic context: drop it, or take the next thin lesson
   ([Room left and stop rule](../generate/SKILL.md#room-left-and-stop-rule)).
 
-## 7. What the plan critic checks
+## 7. What the plan critics check
 
 The plan critic reads `signals.md` with the plan ([`qgen-critic` §8](../../agents/qgen-critic.md)): every line
 cites a kept signal, the plan uses the fact honestly (§4), the signal is school-appropriate (§3.3) and in scope
 (§3.2). A missing, misused or unsafe signal is a REPLACE, like a copied chain.
+Separately, the [`qgen-accessibility-critic`](../../agents/qgen-accessibility-critic.md) judges §3.5 on every
+plan line before authoring: a line whose setting needs outside knowledge, or whose facts are not all
+stated in the stem, is REPLACE.
 
 ## 8. Description depth by grade
 
@@ -127,11 +130,9 @@ dollar signs delimit maths.
 
 For each language, the gate compares stems alone and stems with nested part text. It fails at ≥0.85
 ordered prose-token similarity or a shared run of at least eight tokens in the setup. Final task
-paragraphs and standard instructions are not checked for shared runs. For multipart questions from
-the same family, `stem_quality.py` and `family-expand.py` also compare matching sub-part labels
-(`a`, `b`, `a.i`, …) in both English and Sinhala after masking maths and numerals, blocking identical
-templates and ≥0.80 near-identical phrasing on parts with four or more prose tokens. The family expander
-also checks the per-run raw contexts and part text after masking math and normalizing slots, then
-compares new stems with the family's stored stems in both languages. These checks
+paragraphs and standard instructions are not checked for shared runs. Across multipart questions
+that share a `mechanic` key, `stem_quality.py` also compares matching sub-part labels (`a`, `b`,
+`a.i`, …) in both English and Sinhala after masking maths and numerals, blocking identical
+templates and ≥0.80 near-identical phrasing on parts with four or more prose tokens. These checks
 catch reskins, not every paraphrase. A critic checks grade fit and genuine differences in setting,
 purpose, sub-part wording and characters. An Easy question can have a short reasoning chain without being context-free.

@@ -78,53 +78,6 @@ class PlaygroundTests(unittest.TestCase):
     def api(self, fake):
         return tool.PlaygroundApi(FAKE_ENV, transport=fake, log=self.logs.append)
 
-    def test_family_upsert_uses_expansion_ledger_and_admin_transport(self):
-        ledger = self.root / "variants.yaml"
-        metadata = self.root / "family.json"
-        row = {"family_id": "routes", "lesson_id": LESSON, "band": "medium", "variant_cap": 30}
-        no_figure = {"none": "The student compares distances given in the stem."}
-        ledger.write_text(json.dumps({"variants": [row], "figure": no_figure}))
-        attributes = {"title": "Compare routes", "title_si": "මාර්ග සසඳන්න",
-                      "description": "Choose a route", "description_si": "මාර්ගයක් තෝරන්න",
-                      "task_chain": "Compare distances", "representation": "word",
-                      "unknown_direction": "decide", "format": "short", "creative_rationale": "Justify a choice"}
-        metadata.write_text(json.dumps(attributes))
-        body = tool.family_registration_body(ledger, metadata)
-        self.assertEqual(body, {**attributes, "family_key": "routes", "lesson_id": LESSON,
-                                "band": "medium", "variant_cap": 30})
-        fake = self.fake()
-        for status in (201, 200):
-            def transport(method, url, headers, data):
-                if url.endswith("/v1/admin/families"):
-                    self.assertEqual(method, "POST")
-                    self.assertTrue(headers["authorization"].startswith("Bearer tok"))
-                    self.assertEqual(json.loads(data), body)
-                    return status, json.dumps({**body, "family_id": ID1}).encode()
-                return fake(method, url, headers, data)
-            api = self.api(transport)
-            self.assertEqual(tool.cmd_family_upsert(api, body, self.logs.append), 0)
-            self.assertEqual(api.logout_global(), 204)
-        self.assertEqual(tool.family_registration_body(ledger, metadata, "active"), {**body, "status": "active"})
-        with self.assertRaises(tool.Refuse):
-            tool.family_registration_body(ledger, metadata, "live")
-        ledger.write_text(json.dumps({"variants": [row, {**row, "family_id": "another"}],
-                                      "figure": no_figure}))
-        with self.assertRaises(tool.Refuse):
-            tool.family_registration_body(ledger, metadata)
-        ledger.write_text(json.dumps({"variants": [row]}))
-        with self.assertRaisesRegex(tool.Refuse, "re-expand"):
-            tool.family_registration_body(ledger, metadata)
-        metadata.write_text(json.dumps({**attributes, "representation": "diagram"}))
-        ledger.write_text(json.dumps({"variants": [row], "figure": no_figure}))
-        with self.assertRaisesRegex(tool.Refuse, "diagram family requires"):
-            tool.family_registration_body(ledger, metadata)
-        ledger.write_text(json.dumps({"variants": [row], "figure": {"template": "not-in-the-catalogue"}}))
-        with self.assertRaisesRegex(tool.Refuse, "unregistered"):
-            tool.family_registration_body(ledger, metadata)
-        ledger.write_text(json.dumps({"variants": [row], "figure": {"template": "circle_placement"}}))
-        self.assertEqual(tool.family_registration_body(ledger, metadata),
-                         {**body, "representation": "diagram"})
-
     def call(self, fn, *args, write=True, **kwargs):
         self.logs.clear()
         api = self.api(self.fake_obj)
@@ -325,8 +278,8 @@ class PlaygroundTests(unittest.TestCase):
                 self.assertIn("/generate", out.getvalue())
 
     # ---------- 14. doc put's staged-doc guards ----------
-    def test_doc_put_forwards_family_signal_metadata(self):
-        fields = {"family_key": "routes", "signal_key": "river-cleanup",
+    def test_doc_put_forwards_signal_metadata(self):
+        fields = {"signal_key": "river-cleanup",
                   "signal_source_url": "https://news.example.test/river"}
         self.staged_path.write_text(json.dumps({"questions": [question(ID1, 1, 0, **fields)]}))
         fake = self.fake()

@@ -62,7 +62,7 @@ class Stem(NamedTuple):
     setup: tuple[tuple[str, ...], ...] = ()
     si_setup: tuple[tuple[str, ...], ...] = ()
     names: frozenset[str] = frozenset()
-    family_key: str | None = None
+    mechanic: str | None = None
     part_texts: tuple[tuple[str, tuple[str, ...]], ...] = ()
     si_part_texts: tuple[tuple[str, tuple[str, ...]], ...] = ()
 
@@ -215,7 +215,7 @@ def stems(content: dict) -> list[Stem]:
                          q.get("difficulty", content.get("difficulty")),
                          tuple(setup_segments(en)), tuple(setup_segments(si, sinhala=True)),
                          frozenset(token for token, _ in scenario_capitals(stem)),
-                         q.get("family_key") or None,
+                         q.get("mechanic") or None,
                          tuple(collect_part_texts(parts)),
                          tuple(collect_part_texts(parts, sinhala=True))))
     return rows
@@ -255,13 +255,13 @@ def scenario_findings(rows: list[Stem], *, label="Q", against: list[Stem] | None
 
 
 def part_variety_findings(
-    rows: list[Stem], *, against: list[Stem] | None = None, label="Q", same_family_only=False
+    rows: list[Stem], *, against: list[Stem] | None = None, label="Q", same_mechanic_only=False
 ) -> list[str]:
     issues = []
     pairs = combinations(rows, 2) if against is None else product(rows, against)
     other_label = label if against is None else "existing "
     for a, b in pairs:
-        if same_family_only and (not a.family_key or a.family_key != b.family_key):
+        if same_mechanic_only and (not a.mechanic or a.mechanic != b.mechanic):
             continue
         matches = []
         for language, left_parts, right_parts in (
@@ -327,8 +327,7 @@ def batch_findings(content: dict, rows: list[Stem]) -> list[str]:
     previous = {}
     for question, row in zip(content["questions"], rows):
         current = {}
-        for kind, key in (("family", row.family_key),
-                          ("mechanic", question.get("mechanic", row.family_key))):
+        for kind, key in (("mechanic", row.mechanic),):
             if key is None:
                 continue
             if not isinstance(key, str) or not MECHANIC_KEY.fullmatch(key):
@@ -358,7 +357,7 @@ def batch_findings(content: dict, rows: list[Stem]) -> list[str]:
                               for question, row in zip(content["questions"], rows)
                               if "difficulty" not in question)
     for a, b in combinations(rows, 2):
-        if a.family_key and a.family_key == b.family_key:
+        if a.mechanic and a.mechanic == b.mechanic:
             continue  # already checked part-by-part by part_variety_findings
         for side, left, right in (("English", a.part_texts, b.part_texts),
                                   ("Sinhala", a.si_part_texts, b.si_part_texts)):
@@ -380,7 +379,7 @@ def main(argv=None) -> int:
         content = yaml.safe_load(args.content.read_text(encoding="utf-8"))
         rows = stems(content)
         variety = scenario_findings(rows)
-        part_variety = part_variety_findings(rows, same_family_only=True)
+        part_variety = part_variety_findings(rows, same_mechanic_only=True)
         depth = depth_findings(rows, args.grade)
         batch = batch_findings(content, rows)
     except (OSError, KeyError, TypeError, ValueError, yaml.YAMLError) as exc:

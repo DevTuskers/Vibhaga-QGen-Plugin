@@ -74,10 +74,10 @@ class StemQualityTests(unittest.TestCase):
                 self.assertEqual(rows[0].setup, tuple(sq.prose_paragraphs(stories[0])))
                 self.assertEqual(sq.scenario_findings(rows), [])
 
-    def test_repeated_proper_names_warn_across_families(self):
+    def test_repeated_proper_names_warn(self):
         rows = sq.stems({"questions": [
-            {"stem": "Nila records distances for a school trip.", "family_key": "trip"},
-            {"stem": "Help Nila price a display of crafts.", "family_key": "market"},
+            {"stem": "Nila records distances for a school trip.", "mechanic": "trip"},
+            {"stem": "Help Nila price a display of crafts.", "mechanic": "market"},
         ]})
         self.assertEqual(sq.repeated_name_findings(rows), ["WARN Q1 / Q2: possible repeated name 'Nila'"])
 
@@ -180,9 +180,9 @@ class StemQualityTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "strictly increasing"):
                 sq.minimums(path)
 
-    def test_part_variety_flags_identical_and_near_identical_same_family_parts(self):
+    def test_part_variety_flags_identical_and_near_identical_same_mechanic_parts(self):
         q1 = {
-            "n": 1, "family_key": "fam-a",
+            "n": 1, "mechanic": "fam-a",
             "stem": "A gardener marks out a long rectangular plot beside the fence.",
             "stem_si": "ගෙවතු සේවකයෙක් වැට අසල දිගු බිම් කොටසක් සලකුණු කරයි.",
             "parts": [
@@ -192,7 +192,7 @@ class StemQualityTests(unittest.TestCase):
             ],
         }
         q2 = {
-            "n": 2, "family_key": "fam-a",
+            "n": 2, "mechanic": "fam-a",
             "stem": "A stage crew hangs lanterns evenly across the theatre ceiling.",
             "stem_si": "වේදිකා කණ්ඩායමක් පහන් සමාන පරතරවලින් එල්ලයි.",
             "parts": [
@@ -202,17 +202,17 @@ class StemQualityTests(unittest.TestCase):
             ],
         }
         rows = sq.stems({"questions": [q1, q2]})
-        findings = sq.part_variety_findings(rows, same_family_only=True)
+        findings = sq.part_variety_findings(rows, same_mechanic_only=True)
         self.assertEqual(len(findings), 1)
         self.assertIn("English part (a) identical template phrasing", findings[0])
         self.assertIn("Sinhala part (a) identical template phrasing", findings[0])
         self.assertIn("English part (b) similarity", findings[0])
         self.assertIn("Sinhala part (b) similarity", findings[0])
 
-        # Different families sharing a short part phrase are allowed under same_family_only=True.
-        q2_other_family = {**q2, "family_key": "fam-b"}
-        self.assertEqual(sq.part_variety_findings(sq.stems({"questions": [q1, q2_other_family]}),
-                                                  same_family_only=True), [])
+        # Different mechanics sharing a short part phrase are allowed under same_mechanic_only=True.
+        q2_other_mechanic = {**q2, "mechanic": "fam-b"}
+        self.assertEqual(sq.part_variety_findings(sq.stems({"questions": [q1, q2_other_mechanic]}),
+                                                  same_mechanic_only=True), [])
 
         # Distinct natural part wording in both languages passes cleanly.
         q2_varied = {
@@ -225,7 +225,7 @@ class StemQualityTests(unittest.TestCase):
             ],
         }
         self.assertEqual(sq.part_variety_findings(sq.stems({"questions": [q1, q2_varied]}),
-                                                  same_family_only=True), [])
+                                                  same_mechanic_only=True), [])
 
     def test_cli_combines_findings_and_fails(self):
         with tempfile.TemporaryDirectory() as work:

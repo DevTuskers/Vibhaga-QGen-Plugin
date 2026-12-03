@@ -31,11 +31,9 @@ geometry is computed from those numbers, and the claim set is emitted by the sam
 
 ## Hand-drawing through `finish()`
 
-For a figure-bearing **family**, hand-drawing is a prototype, not a registration route.
-Fit an existing catalogue builder or register a reusable tested builder in `BUILDERS`
-and the [catalogue](catalogue.md) before registering the family. Resolve drawing controls
-from variant parameters and render at least two variants: visibly vary positions, relative
-sizes, orientations or counts while preserving the relationships the student must infer.
+Prefer an existing catalogue builder over hand-drawing; when two questions in one batch reuse a
+template, visibly vary positions, relative sizes, orientations or counts from each stem's own
+givens while preserving the relationships the student must infer.
 Use [T-QG-21](../../docs/TRAPS.md#t-qg-21) to diagnose repeated geometry.
 
 For parameters, label placement and errors, see the [API card](finish-api.md#finish-api-card).

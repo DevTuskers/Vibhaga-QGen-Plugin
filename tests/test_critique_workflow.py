@@ -113,38 +113,26 @@ class CritiqueWorkflowTests(unittest.TestCase):
         self.assertIn("Audit Sinhala technical terms and English glosses", gloss)
         self.assertEqual(gloss_args["vm_mode"], "shared")
 
-    def test_family_sample_dispatches_private_diagram_and_gloss(self):
-        staged = self.root / "wt/staged.json"
-        staged.write_text(json.dumps({"questions": [{
-            "question_number": 1, "question_text": "Read the figure.",
-            "ingestion_metadata": {"needs_human_review": True}, "question_text_sinhala": "private text",
-            "sub_questions": [{"label": "a", "text": "Identify the shape.",
-                               "answers": [{"approach": "private solution", "verified_by": "private signer",
-                                            "diagram_dsl": {"elements": []}}]}],
-        }]}))
-        reports = {kind: str(self.critic / kind / "r1.md") for kind in ("sample", "diagram", "gloss")}
+    def test_plan_dispatches_accessibility_critic_in_parallel(self):
         self.run_round({
-            "stage": "sample", "mode": "families", "round": 1, "reports": reports,
-            "content": "/test/content.yaml", "families": [], "ledgers": [], "contexts": [],
-            "published": [], "signals": "/test/signals.md", "card": "/test/card.yaml",
-            "staged": str(staged), "visual": "/test/visual",
-            "previous": {"diagram": {"report": "/test/previous-diagram.md"}},
+            "stage": "plan", "round": 1,
+            "reports": {"plan": str(self.critic / "plan-r1.md"),
+                        "accessibility": str(self.critic / "access/plan-access-r1.md")},
+            "plan": {"items": "/test/plan.yaml", "similar": "/test/similar.json",
+                     "dedup": "/test/dedup.md", "signals": "/test/signals.md",
+                     "cards": ["/test/card.yaml"], "notes": "/test/notes.md"},
+            "previous": {"accessibility": {"report": "/test/previous-access.md"}},
         })
-        registered, parallel, (sample, _), (diagram, _), (gloss, _) = self.events
+        registered, parallel, (plan, plan_args), (access, access_args) = self.events
         self.assertEqual((registered, parallel), ("register", "parallel"))
-        self.assertIn("Mode: family sample", sample)
-        self.assertIn("qgen-diagram-critic.md", diagram)
-        self.assertIn("Previous report: /test/previous-diagram.md.", diagram)
-        self.assertNotIn(str(staged), diagram)
-        self.assertIn("qgen-term-gloss-critic.md", gloss)
-        self.assertIn("/test/content.yaml", gloss)
-        self.assertNotIn("VIBHAGA_ADMIN_ENV", diagram + gloss)
-        projection = self.critic / "diagram/diagram-input.json"
-        self.assertIn(str(projection), diagram)
-        row = json.loads(projection.read_text())["questions"][0]
-        self.assertTrue(row["needs_human_review"])
-        self.assertNotIn("question_text_sinhala", row)
-        self.assertEqual(row["sub_questions"][0]["answers"], [{"diagram_dsl": {"elements": []}, "signed": True}])
+        self.assertIn("qgen-critic.md", plan)
+        self.assertIn("qgen-accessibility-critic.md", access)
+        self.assertIn("Mode: plan", access)
+        self.assertIn("notes /test/notes.md", access)
+        self.assertIn("accessibility per your profile", access)
+        self.assertIn("Previous report: /test/previous-access.md.", access)
+        self.assertIn("replace", access_args["schema"]["required"])
+        self.assertEqual((plan_args["vm_mode"], access_args["vm_mode"]), ("shared", "shared"))
 
     def test_split_batch_carries_one_diagram_critic(self):
         config = self.batch(figures=True)
@@ -207,39 +195,11 @@ class CritiqueWorkflowTests(unittest.TestCase):
             self.run_round({"stage": "plan", "round": 3})
         self.assertEqual(self.events, ["register"])
 
-    def test_scaled_plan_round_four_uses_family_index_and_round_five_stops(self):
-        config = {
-            "stage": "plan", "mode": "families", "round": 4,
-            "reports": {"plan": str(self.critic / "plan-r4.md")},
+    def test_plan_without_accessibility_report_runs_plan_only(self):
+        self.run_round({
+            "stage": "plan", "round": 1, "reports": {"plan": str(self.critic / "plan-r1.md")},
             "plan": {"items": "/test/plan.yaml", "similar": "/test/similar.json",
-                     "dedup": "/test/dedup.md", "signals": "/test/signals.md", "cards": ["/test/card.yaml"],
-                     "blueprint": "/test/blueprint.yaml", "families": "/test/live-families.yaml"},
-        }
-        self.run_round(config)
-        _, (prompt, args) = self.events
-        self.assertIn("Mode: family plan", prompt)
-        self.assertIn("Approved lesson blueprint: /test/blueprint.yaml", prompt)
-        self.assertIn("mapped live family index: /test/live-families.yaml", prompt)
-        self.assertIn("replace", args["schema"]["required"])
-        self.events.clear()
-        with self.assertRaisesRegex(ValueError, "plan critique round limit exceeded"):
-            self.run_round({**config, "round": 5})
-        self.assertEqual(self.events, ["register"])
-
-    def test_scaled_blueprint_and_sample_are_offline_path_only(self):
-        for stage, tag, inputs, expected in (
-            ("blueprint", "lesson blueprint", {"blueprint": "/test/grid.yaml"}, "blueprint /test/grid.yaml"),
-            ("sample", "family sample", {"content": "/test/content.yaml", "families": ["/test/family.yaml"],
-                                         "ledgers": ["/test/ledger.yaml"], "signals": "/test/signals.md",
-                                         "contexts": ["/test/run.yaml"], "published": ["/test/published.json"]},
-             'run contexts ["/test/run.yaml"]; published snapshots ["/test/published.json"]; signals /test/signals.md'),
-        ):
-            with self.subTest(stage=stage):
-                self.events.clear()
-                self.run_round({"stage": stage, "mode": "families", "round": 1, "card": "/test/card.yaml",
-                                "reports": {stage: str(self.critic / f"{stage}.md")}, **inputs})
-                _, (prompt, args) = self.events
-                self.assertIn(f"Mode: {tag}", prompt)
-                self.assertIn(expected, prompt)
-                self.assertNotIn("VIBHAGA_ADMIN_ENV", prompt)
-                self.assertEqual(args["vm_mode"], "shared")
+                     "dedup": "/test/dedup.md", "signals": "/test/signals.md", "cards": []},
+        })
+        self.assertEqual(len(self.events), 2)
+        self.assertIn("Mode: plan", self.events[1][0])

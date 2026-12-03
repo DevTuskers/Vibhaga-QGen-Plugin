@@ -367,8 +367,7 @@ def report(name: str, code: int, output: str) -> bool:
     return True
 
 
-SELF_TESTS = ["audit-claim-set", "playground-publish", "scope-cards", "vdd_templates", "critic-read",
-              "blueprint"]
+SELF_TESTS = ["audit-claim-set", "playground-publish", "scope-cards", "vdd_templates", "critic-read"]
 TIMES = ROOT / "out" / "check-suite-times.json"
 
 

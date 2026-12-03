@@ -172,7 +172,7 @@ The following templates also accept `values="stem"|"figure"` (default `"stem"`):
 Their printed numeric givens become inferred figure content in figure mode; geometry,
 type and finiteness validation still applies. Histogram and ogive axis `step`/`v_max`
 remain stem-backed in either mode. The self-test now includes figure-reading builds for
-all 19 supported new families and a refusal case for every one of the 21 new families.
+all 19 supported new builders and a refusal case for every one of the 21 new builders.
 
 
 ### Solved scenes and two-circle geometry

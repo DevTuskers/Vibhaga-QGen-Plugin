@@ -347,13 +347,6 @@ def cmd_build(args, runner=run_cmd, log=print) -> int:
         return fail(gates, run, "build-staged", rc, out)
     quote(out, r"WARN")                        # student text opening '<digits>. ' etc. — non-fatal
 
-    family_lessons = {key for q in content_doc.get("questions", []) if q.get("family_key")
-                      for key in q["lessons"]}
-    missing_cards = family_lessons - {binding.split("=", 1)[0] for binding in args.card}
-    if missing_cards:
-        return fail(gates, run, "scope-cards", 1,
-                    f"scaled family lessons need --card bindings: {', '.join(sorted(missing_cards))}")
-
     argv = [sys.executable, str(TOOLS / "check-content.py"), str(content)]
     if grade_scope:
         argv += ["--grade", str(args.grade)]

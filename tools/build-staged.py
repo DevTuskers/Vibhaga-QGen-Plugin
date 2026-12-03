@@ -22,9 +22,6 @@ content.yaml shape (keys in `lessons:`/`figures:` are local names resolved by th
         stem: "A cuboid face is 5 cm by 2 cm. Find its area."
         stem_si: "…"                            # REQUIRED — the Sinhala version (0024)
         figure: F1                              # optional → question diagram_dsl
-        blueprint_id: "rect-split"              # optional, actor-only — tools/blueprint.py's
-        blueprint_seed: 7                       #   provenance (a pair; never emitted; at most
-                                                #   ONE variant per blueprint per batch)
         approach: "…"                           # only when there are NO parts (whole-question answer)
         approach_si: "…"                        #   — each '_si' key REQUIRED beside its English one
         final: "…"
@@ -60,8 +57,8 @@ two parts labelled `a` under one parent collide on the same sub_question_id, and
 
 Exit 0 wrote the doc · exit 2 refused (missing/invalid difficulty · duplicate n · duplicate sibling label · unknown lesson/figure
 key · missing figure file · parts deeper than 2 · leaf part without approach+final · a question
-carrying both parts and a whole answer · non-bare label · non-uuid lesson · two questions sharing a
-blueprint_id · malformed spec · a missing `_si` key · Sinhala in an English-side field · a `_si`
+carrying both parts and a whole answer · non-bare label · non-uuid lesson ·
+malformed spec · a missing `_si` key · Sinhala in an English-side field · a `_si`
 side that is a copy of English prose or not Sinhala — identical maths-only text like `$x = 4$` IS
 allowed). A student text field opening with `<digits>. ` (a markdown
 ordered-list marker) is a WARN on stderr, not a refusal — reword it or escape the dot.
@@ -81,11 +78,9 @@ UUID_RE = re.compile(r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]
 BARE_LABEL = re.compile(r"^[0-9A-Za-z]+$")   # "(a)", "a)", "a.", "a :" — anything punctuated is not bare
 
 # `check`/`level` are actor-only keys on leaves — the answers-as-code expression and the R/M/H
-# rubric level (tools/check-answers.py, precritic-lint --rubric). `blueprint_id`/`blueprint_seed`
-# are actor-only keys on questions — they record which blueprint + draw produced the item
-# (tools/blueprint.py); two questions from one blueprint in a batch are refused. build-staged
-# validates their shape and never emits them into staged.json.
-BP_ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]*$")   # the same contract tools/blueprint.py enforces
+# rubric level (tools/check-answers.py, precritic-lint --rubric); `mechanic` is an actor-only
+# question key grouping questions that share a task chain (stem_quality limits them).
+# build-staged validates their shape and never emits them into staged.json.
 # A student-facing field that opens "12. …" renders as a markdown ordered list (the digits become
 # the item number). WARN — never refuse: the author may want exactly that. The marker needs
 # whitespace or EOL after the dot in CommonMark, so "3.14 …" does NOT warn.
@@ -131,8 +126,8 @@ def check_bilingual(en, si, where, si_key):
 
 
 Q_KEYS = {"n", "lessons", "stem", "stem_si", "figure", "figure_refs", "figure_asks", "approach", "approach_si", "final",
-          "final_si", "parts", "check", "level", "blueprint_id", "blueprint_seed", "difficulty", "family_key",
-          "mechanic", "item_nouns", "visual_note", *SIGNAL_FIELDS}
+          "final_si", "parts", "check", "level", "difficulty",
+          "mechanic", "visual_note", *SIGNAL_FIELDS}
 P_KEYS = {"label", "text", "text_si", "figure", "figure_refs", "figure_asks", "approach", "approach_si", "final", "final_si",
           "parts", "check", "level"}
 TOP_KEYS = {"id_seed", "difficulty", "lessons", "figures", "figure_features", "questions", "batch_difficulties"}
@@ -303,15 +298,6 @@ def build_question(node, index, figures, lessons, base, seed, default_difficulty
     if not isinstance(n, int) or isinstance(n, bool):
         die(f"{where}: 'n' must be an integer question number (got {n!r})")
     qbase = f"q{n}"
-    bp_id, bp_seed = node.get("blueprint_id"), node.get("blueprint_seed")
-    if (bp_id is None) != (bp_seed is None):
-        die(f"{where} (q{n}): blueprint_id and blueprint_seed come as a pair "
-            f"(tools/blueprint.py emits both)")
-    if bp_id is not None:
-        if not isinstance(bp_id, str) or not BP_ID_RE.fullmatch(bp_id):
-            die(f"{where} (q{n}): blueprint_id must match {BP_ID_RE.pattern} (got {bp_id!r})")
-        if not isinstance(bp_seed, int) or isinstance(bp_seed, bool):
-            die(f"{where} (q{n}): blueprint_seed must be an int (got {bp_seed!r})")
     stem = node.get("stem")
     if not isinstance(stem, str) or not stem.strip():
         die(f"{where} (q{n}): 'stem' is required")
@@ -346,16 +332,7 @@ def build_question(node, index, figures, lessons, base, seed, default_difficulty
         "lesson_ids": lesson_ids,
         "diagram_dsl": resolve_figure(node["figure"], figures, base, f"{where} (q{n})") if node.get("figure") else None,
     }
-    if "family_key" in node:
-        key = node["family_key"]
-        if not isinstance(key, str) or not re.fullmatch(r"[a-z0-9][a-z0-9_-]{0,79}", key):
-            die(f"{where} (q{n}): invalid family_key")
-        out["family_key"] = key
-        if any(node.get(field) is None for field in SIGNAL_FIELDS):
-            die(f"{where} (q{n}): family_key requires both signal_source_url and signal_key")
     if any(field in node for field in SIGNAL_FIELDS):
-        if "family_key" not in out:
-            die(f"{where} (q{n}): signal metadata requires a family reference")
         try:
             out.update(signal_metadata(node))
         except ValueError as exc:
@@ -405,20 +382,11 @@ def build(spec_path):
     base = spec_path.resolve().parent
     out = []
     seen = {}
-    seen_blueprints = {}                       # blueprint_id -> (index, question_number)
     for i, node in enumerate(questions):
         q = build_question(node, i, figures, lessons, base, seed.strip(), difficulty)
         if q["question_number"] in seen:
             die(f"duplicate question number n={q['question_number']} (first at {seen[q['question_number']]})")
         seen[q["question_number"]] = f"questions[{i}]"
-        if isinstance(node, dict) and node.get("blueprint_id") is not None:
-            bp_id = node["blueprint_id"]
-            if bp_id in seen_blueprints:
-                j, m = seen_blueprints[bp_id]
-                die(f"questions[{j}] (q{m}) and questions[{i}] (q{q['question_number']}) both "
-                    f"instantiate blueprint '{bp_id}' — owner ruling 2026-10-03: at most one "
-                    f"variant per blueprint per batch")
-            seen_blueprints[bp_id] = (i, q["question_number"])
         out.append(q)
     return {"questions": out}
 

@@ -266,11 +266,22 @@ that would be a separate Admin proposal and ADR. See the [gate rationale](refere
   carries the same position-and-axis maths as a sensor on a telescope bay or a stress gauge on an aircraft
   fuselage, without the jargon load. If a real-world signal is industrial, adapt the surface story, keep the
   numbers honest (plausible sizes for the new setting), and record the signal unchanged in `signal_key`.
-- **Vary sub-part wording across variants of the same family.** Even when opening scenarios differ, reusing the
+- **Write for a rural student — simple wording, self-contained stem (AGENTS rule 12, T-QG-26).**
+  Difficulty comes from the mathematics, never from the words or the world:
+  - short sentences, common vocabulary; one idea each;
+  - every fact the student needs stated plainly inside the stem — nothing assumed from the news,
+    city life, technology or a specialised field;
+  - no assumed cultural or technical knowledge — if a term is truly unavoidable, explain it in plain
+    language inside the stem, in BOTH languages;
+  - the Sinhala side reads naturally at the same simplicity (see
+    [Writing natural Sinhala](#writing-natural-sinhala)).
+  This does **not** lower the [grade description-depth floors](../creative-signals/SKILL.md#8-description-depth-by-grade):
+  depth comes from mathematical modelling — linked givens, a purpose, a decision — not from an exotic context.
+- **Vary sub-part wording across the batch's questions.** Even when opening scenarios differ, reusing the
   same sub-question wording (or changing only a substituted number) exposes a template. Keep sub-parts short,
   clear and no more complex than the task needs, but vary the phrasing in both English and Sinhala — tie parts
-  to the question's context where natural and vary instruction verbs and framing. `family-expand.py` and
-  `stem_quality.py` block identical or near-identical same-family sub-parts in either language.
+  to the question's context where natural and vary instruction verbs and framing.
+  `stem_quality.py` blocks identical or near-identical repeated sub-parts in either language.
 
 - ⭐ **Lay the stem and every part out for a phone.** A single newline is a line break; a blank
   line is a paragraph break (`remark-breaks`). One idea or step per paragraph:

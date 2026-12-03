@@ -521,8 +521,8 @@ template says so when it refuses.
 
 ## T-QG-21 — Changing the labels is not changing the diagram
 
-**Rule:** A family variant must alter a visible relationship, arrangement or count if it
-reuses the template in the same batch. Derive the change from variant parameters, then
+**Rule:** A question that reuses a template another question in the same batch used must alter a
+visible relationship, arrangement or count. Derive the change from the stem's own givens, then
 revalidate the question and figure together. Do not jitter seats or relabel an identical plate.
 
 **The check:** `run-gates build` compares audited VDD geometry across questions after fitting
@@ -546,6 +546,8 @@ dollar cm"). Eighteen descriptions in one live batch shipped raw `$…$`.
 **The check:** write a11y as plain spoken text (`52 cm`, `4 cm × 6 cm`); `vdd-check.mjs`
 fails `$` or backticks inside `a11y.title`/`description`, and `check-si-terms.py` now scans
 a11y fields for banned Sinhala terms.
+<a name="t-qg-25"></a>
+
 ## T-QG-25 — A dimension label is a given: never draw the number a part asks the student to compute
 
 **Looked true:** the figure drew the frame with labelled outer edges `34 cm` and `18 cm` —

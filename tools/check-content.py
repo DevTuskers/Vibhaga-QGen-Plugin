@@ -69,13 +69,6 @@ def references(text, language):
     return {kind: labels for kind, labels in refs.items() if labels}
 
 
-def contains_form(form, text, side):
-    form_tokens = tuple(token for p in prose_paragraphs(form, sinhala=side == "si") for token in p)
-    return bool(form_tokens) and any(
-        para[i:i + len(form_tokens)] == form_tokens
-        for para in prose_paragraphs(text, sinhala=side == "si") for i in range(len(para)))
-
-
 def walk(node, path, trail=(), figure=False):
     field = "text" if trail else "stem"
     trail = (*trail, (node.get(field) or "", node.get(field + "_si") or ""))
@@ -108,13 +101,6 @@ def findings(doc, grade):
         if band in ("medium", "hard") and small_arithmetic_only(nodes):
             yield f"FAIL {path}: only one small addition/subtraction per leaf; use Easy unless the task demands more"
 
-        nouns = q.get("item_nouns")
-        if nouns is not None and (not isinstance(nouns, dict) or set(nouns) != {"en", "si"} or any(
-                not isinstance(forms, list) or not forms
-                or any(not isinstance(form, str) or not form.strip() for form in forms)
-                for forms in nouns.values())):
-            yield f"FAIL {path}: item_nouns needs nonempty en and si form lists"
-            nouns = None
         for node, location, prompt_field, trail, has_figure in nodes:
             for field in (prompt_field, "approach", "final"):
                 en, si = node.get(field), node.get(field + "_si")
@@ -128,12 +114,8 @@ def findings(doc, grade):
                     continue
                 for i, (side, text) in enumerate((("en", en), ("si", si))):
                     given = "\n\n".join(pair[i] for pair in trail)
-                    shown = nouns and any(contains_form(form, text, side) for form in nouns[side])
-                    anchored = nouns and any(contains_form(form, given, side) for form in nouns[side])
-                    if shown and not anchored:
-                        yield f"FAIL {location}.{field} ({side}): item noun has no matching form in the question or its part"
                     if (re.search(LEGACY_DOTS[side], text, re.I) and not re.search(LEGACY_DOTS[side], given, re.I)
-                            and (anchored or re.search(OTHER_ITEMS[side], given, re.I))):
+                            and re.search(OTHER_ITEMS[side], given, re.I)):
                         yield f"FAIL {location}.{field} ({side}): answer refers to dots but the question uses another object"
 
             if grade is not None and not has_figure:

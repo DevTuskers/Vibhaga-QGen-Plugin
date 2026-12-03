@@ -152,23 +152,30 @@ class BuildStagedTest(unittest.TestCase):
 
     # ---- refusals (exit 2) ------------------------------------------------
 
-    def test_refuses_invalid_family_signal_provenance(self):
+    def test_refuses_invalid_signal_provenance(self):
         """Exercise signal_metadata through the independently callable staging builder."""
         for fields, error in (
-            ({"signal_key": "river-tour", "signal_source_url": "https://news.example.test/river"},
-             "requires a family reference"),
-            ({"family_key": "routes"}, "family_key requires both signal_source_url and signal_key"),
-            ({"family_key": "routes", "signal_source_url": "https://news.example.test/river"},
-             "family_key requires both signal_source_url and signal_key"),
-            ({"family_key": "routes", "signal_key": "river-tour"},
-             "family_key requires both signal_source_url and signal_key"),
-            ({"family_key": "routes", "signal_key": "river-tour",
+            ({"signal_key": "river-tour"}, "HTTP(S) URL"),
+            ({"signal_source_url": "https://news.example.test/river"}, "signal_key"),
+            ({"signal_key": "river-tour",
               "signal_source_url": "https://news.example.test/" + "🏞" * 1024}, "HTTP(S) URL"),
+            ({"family_key": "routes"}, "unknown question keys"),
         ):
             with self.subTest(error=error), tempfile.TemporaryDirectory() as tmp:
                 spec = copy.deepcopy(BASE)
                 spec["questions"][0].update(fields)
                 self.assert_refuses(spec, tmp, error)
+
+    def test_signal_provenance_reaches_staged(self):
+        spec = copy.deepcopy(BASE)
+        spec["questions"][0].update({"signal_source_url": "https://news.example.test/river",
+                                     "signal_key": "river-tour"})
+        with tempfile.TemporaryDirectory() as tmp:
+            _, out, r = self.build(spec, tmp)
+            self.assertEqual(r.returncode, 0, r.stderr)
+            q = json.loads(out.read_text())["questions"][0]
+            self.assertEqual(q["signal_source_url"], "https://news.example.test/river")
+            self.assertEqual(q["signal_key"], "river-tour")
 
     def test_refuse_duplicate_n(self):
         spec = copy.deepcopy(BASE)
@@ -359,43 +366,17 @@ class BuildStagedTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             self.assert_refuses(spec, tmp, "string expression")
 
-    # ---- actor-only question keys: blueprint_id / blueprint_seed (W10d) -----
+    # ---- actor-only question keys from the retired family path are refused ----
 
-    def test_blueprint_provenance_keys_never_reach_staged(self):
-        spec = copy.deepcopy(BASE)
-        spec["questions"][0]["blueprint_id"] = "rect-perimeter"
-        spec["questions"][0]["blueprint_seed"] = 7
-        with tempfile.TemporaryDirectory() as tmp:
-            _, out, r = self.build(spec, tmp)
-            self.assertEqual(r.returncode, 0, r.stderr)
-            self.assertNotIn("blueprint", out.read_text(encoding="utf-8"))
-
-    def test_refuse_two_questions_one_blueprint(self):
-        """Owner ruling 2026-10-03: at most one variant per blueprint per batch — two variants
-        read as one question to a student."""
-        spec = copy.deepcopy(BASE)
-        spec["questions"][0]["blueprint_id"] = "rect-perimeter"
-        spec["questions"][0]["blueprint_seed"] = 7
-        q2 = copy.deepcopy(spec["questions"][0])
-        q2["n"], q2["blueprint_seed"] = 2, 8
-        spec["questions"].append(q2)
-        with tempfile.TemporaryDirectory() as tmp:
-            self.assert_refuses(spec, tmp, "both instantiate blueprint 'rect-perimeter'")
-        spec["questions"][1]["blueprint_id"] = "other-blueprint"     # different ids are fine
-        with tempfile.TemporaryDirectory() as tmp:
-            _, _, r = self.build(spec, tmp)
-            self.assertEqual(r.returncode, 0, r.stderr)
-
-    def test_refuse_bad_blueprint_id_and_seed(self):
-        for kw, needle in [
-                ({"blueprint_id": "Bad_Id", "blueprint_seed": 7}, "blueprint_id"),
-                ({"blueprint_id": "ok-id", "blueprint_seed": "7"}, "blueprint_seed"),
-                ({"blueprint_id": "ok-id"}, "as a pair"),
-                ({"blueprint_seed": 7}, "as a pair")]:
+    def test_blueprint_provenance_keys_are_refused(self):
+        """blueprint_id/blueprint_seed are no longer legal question keys — staging stops them
+        reaching a session instead of silently dropping them."""
+        for kw in ({"blueprint_id": "rect-perimeter", "blueprint_seed": 7},
+                   {"blueprint_id": "ok-id"}, {"blueprint_seed": 7}):
             spec = copy.deepcopy(BASE)
             spec["questions"][0].update(kw)
             with tempfile.TemporaryDirectory() as tmp:
-                self.assert_refuses(spec, tmp, needle)
+                self.assert_refuses(spec, tmp, "unknown question keys")
 
     def test_meta_keys_on_a_container_are_refused(self):
         """`check:`/`level:` on a node WITH parts would be silently ignored — the walkers
