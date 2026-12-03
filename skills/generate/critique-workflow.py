@@ -37,6 +37,34 @@ def previous_prompt(previous):
     return f" Previous report: {previous['report']}." if previous.get("report") else ""
 
 
+def diagram_sample(staged, report):
+    def project(node, *keys):
+        return {key: node[key] for key in keys if key in node}
+
+    def answer(node):
+        return {**project(node, "diagram_dsl"),
+                "signed": node.get("verified_by") is not None or node.get("verified_at") is not None}
+
+    def node_with_diagrams(node, *keys):
+        answers = [node["sub_answer"]] if "label" in keys and node.get("sub_answer") else []
+        answers.extend(node.get("answers") or [])
+        return {**project(node, *keys, "diagram_dsl"), "answers": [answer(a) for a in answers],
+                "sub_questions": [node_with_diagrams(p, "label", "text")
+                                  for p in node.get("sub_questions") or []]}
+
+    staged_questions = json.loads(Path(staged).read_text(encoding="utf-8"))["questions"]
+    if not staged_questions:
+        raise ValueError("A sample diagram review requires staged questions")
+    rows = [{**node_with_diagrams(q, "question_number", "question_text"),
+             "needs_human_review": (q.get("ingestion_metadata") or {}).get("needs_human_review")}
+            for q in staged_questions]
+    path = report.with_name("diagram-input.json")
+    if path == report:
+        raise ValueError("The diagram report path must not be named diagram-input.json")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({"questions": rows}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+
 def batch_prompt(cfg, chunk, kind):
     report = chunk["reports"][kind]
     if kind == "content":
@@ -89,13 +117,29 @@ def jobs_for(cfg):
         ) + previous_prompt(cfg.get("previous", {}).get("blueprint", {})))]
     if stage == "sample":
         report = cfg["reports"]["sample"]
-        return [("sample", report, (
+        jobs = [("sample", report, (
             f"Mode: family sample\nPaths: content {cfg['content']}; "
             f"family specs {json.dumps(cfg['families'])}; ledgers {json.dumps(cfg['ledgers'])}; "
             f"run contexts {json.dumps(cfg['contexts'])}; published snapshots {json.dumps(cfg['published'])}; "
             f"signals {cfg['signals']}; card {cfg['card']}; visual evidence {cfg.get('visual', 'none')}; "
             f"write the report to {report}."
         ) + previous_prompt(cfg.get("previous", {}).get("sample", {})))]
+        previous = cfg.get("previous", {})
+        if "diagram" in cfg["reports"]:
+            report = cfg["reports"]["diagram"]
+            if not cfg.get("staged") or cfg.get("visual") in (None, "", "none"):
+                raise ValueError("A sample diagram review requires staged and visual paths")
+            jobs.append(("diagram", report, (
+                f"Mode: private diagram sample\nPaths: diagram sample {Path(report).with_name('diagram-input.json')}; "
+                f"visual-check output {cfg['visual']}; write the report to {report}."
+            ) + previous_prompt(previous.get("diagram", {}))))
+        if "gloss" in cfg["reports"]:
+            report = cfg["reports"]["gloss"]
+            jobs.append(("gloss", report, (
+                f"Mode: pre-publish context/content review\nPaths: content {cfg['content']}; "
+                f"write the report to {report}."
+            ) + previous_prompt(previous.get("gloss", {}))))
+        return jobs
     if stage == "plan":
         report = cfg["reports"]["plan"]
         plan = cfg["plan"]
@@ -142,7 +186,7 @@ async def critique(cfg, kind, report, prompt):
         f"Read-only critique: write only reports and supporting outputs inside {Path(report).parent}; "
         "do not switch branches, restart shells, or run qgen-setup."
     )
-    if kind in ("content", "diagram", "gloss"):
+    if cfg["stage"] == "batch" and kind in ("content", "diagram", "gloss"):
         instructions += " If needed, set VIBHAGA_ADMIN_ENV=/dev/shm/qgen-admin.env; do not read or print secrets."
     properties = dict(SCHEMA)
     if kind == "plan":
@@ -183,6 +227,8 @@ async def main():
         if len(path.parts) < 3 or path.parts[1] != "critic" or path.parent in dirs:
             raise ValueError("Reports must have separate directories under wt/<topic>/critic")
         dirs.add(path.parent)
+    if cfg["stage"] == "sample" and "diagram" in cfg["reports"]:
+        diagram_sample(cfg["staged"], Path(cfg["reports"]["diagram"]))
     calls = [partial(critique, cfg, *job) for job in jobs]
     results = await parallel(calls) if len(calls) > 1 else [await calls[0]()]
     log(json.dumps({"stage": cfg["stage"], "round": cfg["round"], "results": results}, sort_keys=True))

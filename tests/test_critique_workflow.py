@@ -113,6 +113,39 @@ class CritiqueWorkflowTests(unittest.TestCase):
         self.assertIn("Audit Sinhala technical terms and English glosses", gloss)
         self.assertEqual(gloss_args["vm_mode"], "shared")
 
+    def test_family_sample_dispatches_private_diagram_and_gloss(self):
+        staged = self.root / "wt/staged.json"
+        staged.write_text(json.dumps({"questions": [{
+            "question_number": 1, "question_text": "Read the figure.",
+            "ingestion_metadata": {"needs_human_review": True}, "question_text_sinhala": "private text",
+            "sub_questions": [{"label": "a", "text": "Identify the shape.",
+                               "answers": [{"approach": "private solution", "verified_by": "private signer",
+                                            "diagram_dsl": {"elements": []}}]}],
+        }]}))
+        reports = {kind: str(self.critic / kind / "r1.md") for kind in ("sample", "diagram", "gloss")}
+        self.run_round({
+            "stage": "sample", "mode": "families", "round": 1, "reports": reports,
+            "content": "/test/content.yaml", "families": [], "ledgers": [], "contexts": [],
+            "published": [], "signals": "/test/signals.md", "card": "/test/card.yaml",
+            "staged": str(staged), "visual": "/test/visual",
+            "previous": {"diagram": {"report": "/test/previous-diagram.md"}},
+        })
+        registered, parallel, (sample, _), (diagram, _), (gloss, _) = self.events
+        self.assertEqual((registered, parallel), ("register", "parallel"))
+        self.assertIn("Mode: family sample", sample)
+        self.assertIn("qgen-diagram-critic.md", diagram)
+        self.assertIn("Previous report: /test/previous-diagram.md.", diagram)
+        self.assertNotIn(str(staged), diagram)
+        self.assertIn("qgen-term-gloss-critic.md", gloss)
+        self.assertIn("/test/content.yaml", gloss)
+        self.assertNotIn("VIBHAGA_ADMIN_ENV", diagram + gloss)
+        projection = self.critic / "diagram/diagram-input.json"
+        self.assertIn(str(projection), diagram)
+        row = json.loads(projection.read_text())["questions"][0]
+        self.assertTrue(row["needs_human_review"])
+        self.assertNotIn("question_text_sinhala", row)
+        self.assertEqual(row["sub_questions"][0]["answers"], [{"diagram_dsl": {"elements": []}, "signed": True}])
+
     def test_split_batch_carries_one_diagram_critic(self):
         config = self.batch(figures=True)
         first = {
