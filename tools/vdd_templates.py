@@ -19604,6 +19604,7 @@ from vdd_g9_solids import (build_open_cuboid_net, build_cuboid_water,
 from vdd_g9_geometry import (build_marked_lines, build_locus_scene,
                              build_polygon_angles)
 from vdd_g9_area import build_algebra_area, build_mapping_arrows
+from vdd_circles_repair import build_circles_repair
 from vdd_g6_families import (build_tally_chart, build_balance_scale,
                              build_cube_net)
 from vdd_g7_families import (build_vertical_scale, build_factor_tree,
@@ -19638,12 +19639,13 @@ BUILDERS = {fn.__name__[6:]: fn for fn in
              build_open_cuboid_net, build_cuboid_water, build_regular_polyhedron,
              build_marked_lines, build_locus_scene, build_polygon_angles,
              build_algebra_area, build_mapping_arrows,
-             build_tally_chart, build_balance_scale, build_cube_net,
+             build_tally_chart, build_balance_scale, build_cube_net, build_circles_repair,
              build_vertical_scale, build_factor_tree, build_cube_array,
              build_stem_leaf, build_tessellation, build_bearing_map)}
 
 CATALOGUE = """
 template            stem-checked numbers                          inputs
+circles_repair      none (geometry coordinates are drawing units) elements, observations, derivations; optional when guards select records
 grid_polygon        cell                                          vertices (grid units), cols/rows? (default = the shape's extent), cell_px, vertex_labels (concave seats need ~40+ px cells), axis={"through":[[x,y],[x,y]]}
 shaded_grid         cols*rows OR cols and rows                    full=[(c,r)], half=[(c,r,corner)] corner tl|tr|bl|br
 rays_from_point     numeric bearings/angle sizes (compass free)   rays={A:"NE"}, angles=[(a,b,label,reflex)], north_arrow
