@@ -58,6 +58,23 @@ class VariationTests(unittest.TestCase):
         different_stroke = {**second, "stroke": {"width": 6, "color": "#cc2200"}}
         self.assertEqual(self.repeats([first, different_stroke], [different_stroke, first]), [])
 
+    def test_crossing_outlines_compare_resolved_paint(self):
+        for first_color, second_color in (("red", "#f00"), ("RebeccaPurple", "#663399FF"),
+                                          ("darkgrey", "darkgray"), ("RED", "#f00f")):
+            with self.subTest(first_color=first_color, second_color=second_color):
+                first = circle(0, 0, 10, stroke={"color": first_color})
+                second = circle(13, 0, 10, stroke={"color": second_color})
+                self.assertEqual(self.repeats([first, second], [second, first]), [("Q1", "Q2.a")])
+
+    def test_zero_alpha_paint_cannot_change_circle_order(self):
+        first = circle(0, 0, 10, stroke={"color": "red"})
+        for color in ("#f000", "#FF000000", "transparent", "none"):
+            with self.subTest(color=color):
+                empty = circle(13, 0, 10, stroke={"color": color}, fill={"color": color})
+                self.assertEqual(self.repeats([first, empty], [empty, first]), [("Q1", "Q2.a")])
+                filled = {**empty, "fill": {"color": "blue"}}
+                self.assertEqual(self.repeats([first, filled], [filled, first]), [])
+
     def test_fully_hidden_layer_does_not_make_a_new_diagram(self):
         cover = circle(0, 0, 50, fill={"color": "#aaaaaa"})
         hidden = circle(10, 9, 5)
