@@ -67,8 +67,8 @@ def en_pattern(term: str) -> re.Pattern:
 def redundant_gloss_patterns(dictionary):
     for stem, glosses in (dictionary.get("redundant_glosses") or {}).items():
         english = "|".join(re.escape(gloss) for gloss in glosses)
-        yield re.compile(r"(?<![අ-෴])" + re.escape(norm(stem)) +
-                         r"[අ-෴]*\s*\(\s*(?:" + english + r")\s*\)", re.I)
+        yield re.compile(r"(?<![අ-෴])(?P<emphasis>\*{1,3}|_{1,3})?" + re.escape(norm(stem)) +
+                         r"[අ-෴]*(?(emphasis)(?P=emphasis))\s*\(\s*(?:" + english + r")\s*\)", re.I)
 
 
 def si_tokens(text: str):
