@@ -219,8 +219,7 @@ not schema limits.
 
 ### 4.2 `final` — the answer, and only the answer
 
-For a context-varying family, use its bilingual `{ctx.*}` item-noun slots in answer prose,
-including any inflection the sentence needs. Re-read the rendered approach and final against
+Re-read the rendered approach and final against
 their own stem and part. A numbered tool is not the number of a circle size: recheck which object
 each label identifies in both media. The build checks numeric values and common numbered labels;
 the critic still checks arithmetic, assumptions, and parity of meaning independently.

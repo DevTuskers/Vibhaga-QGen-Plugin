@@ -97,7 +97,7 @@ Only suitable, complex, or rarely used Sinhala terms (scientific instruments, en
 ## 2. Review Modes & How to Run
 
 ### Mode 1: Context / Content Review (Pre-publish)
-Audit authored family contexts (`run.yaml`), `content.yaml`, or variant ledgers before publication.
+Audit authored `content.yaml` (or a drafted plan's `plan-items.yaml`) before publication.
 - Read English text (`stem`, part text) and Sinhala text (`stem_si`, `part.text_si`).
 - Verify every technical term has an accurate English gloss.
 - Verify no curriculum maths terms or everyday words are glossed.

@@ -144,7 +144,7 @@ SELECT r.*,
         AND r.part_approach_no_english = 0 AND r.part_approach_no_sinhala = 0 AND r.part_final_no_english = 0) AS ok
 FROM r;
 
--- Q2c — staged family provenance persisted in the published batch
+-- Q2c — staged signal provenance persisted in the published batch
 WITH expected AS (
   SELECT *
   FROM jsonb_to_recordset(convert_from(decode(:'expected_signals_b64', 'base64'), 'UTF8')::jsonb)
@@ -314,46 +314,3 @@ CROSS JOIN LATERAL (
     AND l.action IN ('lesson_note.created', 'lesson_note.updated')
 ) a
 WHERE n.lesson_id = :'lesson_id'::uuid AND n.note_id = :'note_id'::uuid;
-
--- QF — all stored family stems and signal provenance, including drafts
-WITH family AS (
-  SELECT family_id, family_key, lesson_id
-  FROM public.question_families
-  WHERE family_id = NULLIF(:'family_id', '')::uuid
-     OR (family_key = :'family_key' AND lesson_id = NULLIF(:'lesson_id', '')::uuid)
-)
-SELECT jsonb_build_object(
-  'family_id', (SELECT family_id FROM family),
-  'family_key', COALESCE((SELECT family_key FROM family), NULLIF(:'family_key', '')),
-  'lesson_id', COALESCE((SELECT lesson_id FROM family), NULLIF(:'lesson_id', '')::uuid),
-  'questions', COALESCE((
-    SELECT jsonb_agg(jsonb_build_object(
-      'question_id', q.question_id,
-      'stem', q.question_text_english,
-      'stem_si', q.question_text_sinhala,
-      'parts', COALESCE((
-        SELECT jsonb_agg(jsonb_build_object(
-          'label', s.label,
-          'text', s.text_english,
-          'text_si', s.text_sinhala,
-          'parts', COALESCE((
-            SELECT jsonb_agg(jsonb_build_object(
-              'label', c.label,
-              'text', c.text_english,
-              'text_si', c.text_sinhala
-            ) ORDER BY c.sort_order, c.label)
-            FROM public.sub_questions c
-            WHERE c.parent_sub_question_id = s.sub_question_id
-          ), '[]'::jsonb)
-        ) ORDER BY s.sort_order, s.label)
-        FROM public.sub_questions s
-        WHERE s.question_id = q.question_id
-          AND s.parent_sub_question_id IS NULL
-      ), '[]'::jsonb),
-      'signal_source_url', q.signal_source_url,
-      'signal_key', q.signal_key
-    ) ORDER BY q.question_id)
-    FROM public.questions q
-    JOIN family f ON q.family_id = f.family_id
-  ), '[]'::jsonb)
-) AS snapshot;

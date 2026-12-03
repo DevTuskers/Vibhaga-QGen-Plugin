@@ -49,10 +49,18 @@ stem you author. These rules hold in every session that loads the plugin.
     ප්‍රතිශත, අනුපාත, ඛණ්ඩාංක, සම්භාවිතාව) and everyday conversational words (පාසල, සිසුන්, ගංගාව, දුම්රිය)
     must **NEVER** be glossed. Audit with [`qgen-term-gloss-critic`](agents/qgen-term-gloss-critic.md).
 11. **Independent critics.** Use a fresh context with paths only (T25), never a self-review in the
-    authoring context: content (`qgen-critic`), diagrams (`qgen-diagram-critic`), and Sinhala technical glosses
-    (`qgen-term-gloss-critic`). Devin cloud follows [Devin runtime](skills/generate/devin-runtime.md).
+    authoring context: content (`qgen-critic`), diagrams (`qgen-diagram-critic`), Sinhala technical glosses
+    (`qgen-term-gloss-critic`), and plan-stage accessibility (`qgen-accessibility-critic`).
+    Devin cloud follows [Devin runtime](skills/generate/devin-runtime.md).
     Other hosts (Gemini CLI, Claude Code, Codex, …) use native subagents or fresh conversations
     and can run critics concurrently when supported.
+12. **Accessible contexts.** Difficulty must come from the mathematics, never from unfamiliar world
+    knowledge. Choose signals and word problems that a rural Sri Lankan student with no exposure to
+    city life, latest news, or new technology can understand. Prefer everyday rural/familiar
+    settings (school, village, farming, markets, buses/trains, festivals, cricket, nature). If a
+    signal needs background knowledge to understand, either drop it or rewrite the stem so all
+    needed facts are stated plainly inside the stem. Validate at plan stage with
+    [`qgen-accessibility-critic`](agents/qgen-accessibility-critic.md) (TRAPS T-QG-26).
 
 ## Session discipline
 - **Session names follow the standard** (owner ruling 2026-10-15): `G<grade> Maths · <Easy|Medium|Hard> · <N>Q · <d Mon YYYY, h:mm AM/PM>`

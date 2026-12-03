@@ -27,8 +27,11 @@ No figures unless a question needs one. Never re-read a skill or corpus file alr
    leaf; `number_line` takes only non-negative endpoints and needs every drawn number (incl. step `1`) written in
    the stem — write `$0, 1, 2, \ldots, 8$`; a maths-only `approach_si` identical to English fails Q2b
    (`part_approach_no_sinhala`; `build-staged.py` now refuses it) — always add a Sinhala sentence to the approach. Easy pictograph parts are ONE read (one row, or a given count → its row); reading two rows and adding is M. A "Is X correct? Show your working" part is H — in a Medium batch ask the computation instead ("how many more …", "find the wrong entry").
-3b. **Plan critic** — follow [Plan-stage critic](#plan-stage-critic): select N OK candidates that meet the
-   requested lesson/band mix before rewriting. At most two rounds, the second only for replacements. Never author unreviewed lines.
+3b. **Plan critics** — follow [Plan-stage critics](#plan-stage-critics): the plan critic and the
+   [`qgen-accessibility-critic`](../../agents/qgen-accessibility-critic.md) review the same plan
+   round (rural-student accessibility — AGENTS rule 12). Select N candidates that are OK under
+   **both** and meet the requested lesson/band mix before rewriting. At most two rounds, the
+   second only for replacements. Never author unreviewed lines.
 4. Write `$A/content.yaml` (bilingual, readable layout, required `difficulty: easy|medium|hard`; questions may override it; `check:` on every leaf). Follow the [grade description depth](../creative-signals/SKILL.md#8-description-depth-by-grade); build blocks thin or repeated stems.
    Write the English stem first, then write `stem_si` in the lesson's natural textbook Sinhala, not word for word.
    Follow [Writing natural Sinhala](../author-question-text/SKILL.md#writing-natural-sinhala) in every `*_si` field:
@@ -82,147 +85,6 @@ Optional generation history: [docs/MIGRATION.md](../../docs/migration/archive/hi
 
 ---
 
-## Scaled run (families)
-
-Use this opt-in route for one lesson at a time, aiming for 50–100 questions from multiple families.
-For small bespoke batches use Quick run. The [non-negotiables](#0-non-negotiables-read-first) and all
-per-row build, visual, validation, flagged publish and SQL proof gates remain in force.
-
-1. **Blueprint.** Use one published lesson and its scope card as in Quick run. Run
-   `python3 tools/lesson-blueprint.py build <card.yaml> --out <blueprint.yaml>`. Fill feasible cells:
-   skill × task chain × word/table/graph/diagram × forward/reverse/find-error/justify/decide ×
-   easy/medium/hard × structured/MCQ/short. Pick formats the current staging and student surfaces
-   support; a blueprint cell does not grant an unsupported format. Do not enumerate the Cartesian product.
-   Map a lesson-only live-row dump to its `cell_id` per row (omit if not yet mapped); run
-   `python3 tools/lesson-blueprint.py check <blueprint.yaml> --coverage <mapped-rows.yaml>`.
-   Have a fresh plan critic approve the blueprint (mode `lesson blueprint`); reuse that revision until
-   the card or authored cells change. Update coverage without re-approving the same revision.
-2. **Family plan critique.** Plan one line per new family with a stable Q-key, cell ID, task chain,
-   proposed variant count, difficulty evidence and a sourced signal plus the student/teacher rubric.
-   Before critique, plan at least one fresh context per proposed variant in this run. Give each entry a
-   stable ID, its own kept S# anchor from `signals.md`, and a sketch of the setting, who needs the result,
-   and which details the student must turn into maths. Use several signal categories across the run:
-   Sri Lankan news/infrastructure, sport, culture/festivals, environment, science/space, world events and
-   everyday life. Vary the people, roles and places; where fictional names fit, reflect Sinhala, Tamil,
-   Muslim and Burgher communities naturally. Do not just rename the same person in the same story.
-   Follow the [grade description depth](../creative-signals/SKILL.md#8-description-depth-by-grade).
-   “Suppose” permits plausible fictional quantities; facts are sourced. Keep the approved reasoning chain.
-   Run the family tier of [Copy check](#copy-check) against the card and live chains. Keep a private
-   indexed list of reviewed live families, with each chain's row IDs; give the critic that index and a
-   dedup sheet for legacy or otherwise unmapped rows. Do not treat rows missing from the index as covered.
-   A fresh `family plan` critic approves or replaces each family, not each variant. Auto-continue on
-   replacements up to four family plan rounds; at cap proceed only with OK families and report any
-   shortfall. Record a per-lesson variant budget and use the default cap of 30 per family; check both
-   against prior and planned rows before expansion.
-3. **Expand.** Write exact solver expressions, a separate check for every answer leaf, and shared bilingual
-   answer templates. Keep scenario entries out of the [family spec](../../tests/fixtures/scaled-family.yaml).
-   Gather fresh creative signals for this run and write a [per-run contexts file](../../tests/fixtures/scaled-run-contexts.yaml)
-   with a top-level `contexts` list: one entry per variant, each with a run-local `id`, kept `signal` (S#),
-   stable lowercase `signal_key`, HTTP(S) `signal_source_url` matching that S# row in `signals.md`,
-   and complete `stem`/`stem_si`. Use the
-   same topic key for the same signal even when a different URL covers it; keys must be distinct within
-   the file. By default both languages must include every raw parameter used by the solver or a check
-   in the stem or part text. When visible givens differ from generation inputs, declare all student-facing
-   givens in the family spec as `student_givens: [slot, ...]` (unique parameter or computed solver slot
-   names). Both languages must include those slots instead; do not reveal internal generation controls
-   or worked steps. For any multipart family expanded to more than one variant, override `text`/`text_si`
-   in `parts` by label (`a`, `a.i`) on every context so sub-question phrasing varies naturally across
-   variants in both English and Sinhala — keep sub-parts concise and no more complex than the task needs,
-   tie them to the variant's setting where natural, and vary instruction framing rather than inheriting
-   the family spec's shared part text verbatim. Supply strings in `slots` for
-   `{ctx.name}`-style references.
-   **Write the English stem first.** Then write `stem_si` in the lesson's natural textbook Sinhala, not
-   word for word. Follow [Writing natural Sinhala](../author-question-text/SKILL.md#writing-natural-sinhala)
-   for contexts, part overrides and shared `text_si`, `approach_si` and `final_si` templates. Look up each
-   maths term for the grade in [the dictionary](../../terms/si-maths-terms.yaml); put the English term in
-   brackets immediately after any translated technical, scientific, engineering, infrastructure, apparatus,
-   industrial, or IT term (e.g. `අංශු ත්වරක වළලු (particle accelerator ring sectors)`, `ද්විධ්‍රැව චුම්භක (dipole magnets)`,
-   `භූගත නළ මාර්ග (underground conduits)`). Students find pure or coined Sinhala technical terms difficult to
-   understand, whereas English technical terms are widely recognised in practice and classrooms. Use short sentences, one
-   idea each, so students can read each sentence once. Build depth with meaningful scenario details,
-   not longer sentences or Sinhala padding.
-   **Required before expansion:** run
-   `python3 tools/sql-proof.py family-stems --family-key <key> --lesson-id <lesson-UUID> --out <published.json>`
-   (or use `--family-id <UUID>` instead of key and lesson). This reads both stems and signal metadata
-   from questions of all statuses. For a new family, query by key and lesson; the snapshot confirms
-   no matching family yet. A failed query is not evidence of a new family. Keep the snapshot private.
-   Run `python3 tools/family-expand.py <family.yaml> --contexts <run.yaml> --published <published.json> --count <N> --seed <seed> --first <first-Q> --grade <g> --signals <signals.md> --out <content.yaml> --ledger <variants.yaml>`.
-   The expander refuses missing or mismatched snapshots, similar existing family stems in either
-   language, identical or near-identical sub-part wording across variants of the same family in either
-   language, and topic keys already used by that family, even if the URL changed. A reused URL under
-   a different key warns; check that it covers a genuinely different topic.
-   `--grade` is optional for the tool; provide it to check bilingual depth on all emitted contexts before
-   writing outputs. The spec's `difficulty` sets the band; only use `--band` if it is absent.
-   Use unique names, including across families in the batch. When counted objects vary by context,
-   list the singular, plural and any inflected context slot names under spec
-   `item_nouns: {en: [item, items], si: [item_si, items_si]}`. Use those `{ctx.*}` slots in the
-   stem and shared part/answer prose rather than hard-coding object words in either language.
-   Give families with the same load-bearing task chain the same spec `mechanic` key even if their
-   settings, bands or blueprint cells differ. Otherwise the key defaults to `cell_id`.
-   Pass `--prior-ledger` for each available prior or pending ledger to check exact repeats, the family
-   cap, bilingual stem similarity and topic key reuse even before questions reach the DB. Context IDs
-   are only local to this run. The ledger records the rendered stems, context ID, S# and stable
-   signal fields. For a VDD template, also pass
-   `--figures-out <specs/figures.json>`. Use one `id_seed` and disjoint
-   question-number ranges for the session; merge the family outputs' questions and figure maps and
-   concatenate their figure spec lists. Interleave questions in the actual merged list order: no
-   consecutive instances of the same family or mechanic, at most two of each per batch. Keep variants
-   for later batches if there are too few distinct mechanics; do not disguise them by renaming a key.
-   For each new family, choose a [catalogue template](../figure-templates/catalogue.md) in
-   `figure: {template: …}`. If a figure is essential and nothing fits, first add and test a
-   reusable catalogue builder. A figureless family must declare `figure: none` plus a nonblank
-   `figure_reason` explaining why the task can be solved without a picture. A diagram mechanic
-   cannot use `none`.
-   For every repeated template, plan a student-visible change in geometry using the variant's
-   parameters: e.g. vary relative placement, orientations, counts, or which candidate works.
-   Keep evidence, numbered referents, and the independent answer check in sync. Label swaps,
-   recolouring, whole-figure resizing and tiny nudges alone do not count. The merged build
-   rejects repeated normalized geometry across different questions.
-   Vary the multipart task sequences, not just the setup or labels. For a planned mixed batch put
-   `batch_difficulties: [easy, medium, hard]` (or the exact planned subset) in merged content and retain
-   each question's explicit `difficulty`. Count actual operations and required decisions; one small
-   addition/subtraction per leaf without further reasoning is Easy, even with multiple prompts.
-   Keep each ledger and sample list in private run files. Apply the
-   variant tier of Copy check to the combined renderings, then run build with `--grade` and all pre-publish
-   checks. Bind every tagged family lesson with `--card KEY=NN` (for an exam pool use `--exam ol|al`
-   and the applicable reviewed `--cards-dir` instead of `--grade`). Build compares both languages'
-   scenario prose across families too.
-   For Grade 6 Circles derive the mix from the current card's taught sections and hooks: for
-   example, diversify tracing-tool choice, fold evidence, boundary position and construction/design
-   constraints instead of multiplying inventory-count reskins. Do not introduce formal circle parts
-   or measurements that are not taught; a folding activity does not license named-centre or radius
-   terminology. Use a diagram when the student must infer a visual arrangement; below the spatial
-   threshold, a private `visual_note` may explain which text/table cues make the preview unambiguous.
-4. **Sample critique.** Before publishing, a fresh `family sample` critic reviews the solver and ledger
-   sample, max(3, ceil(10%)) per family capped at its size, drawn by the expander's seed. Give paths to
-   the specs, run contexts, published snapshots, ledgers, `signals.md`, prepared content and scope card,
-   not actor notes or suggestions.
-   The critic checks for distinct settings and purposes, distinct sub-part wording across variants of the
-   same family (no copied or number-swap-only sub-question prompts), depth in both languages and natural
-   Sinhala in the sample and shared templates; a repeated scenario or templated sub-part phrasing is MAJOR
-   even if the names or maths change.
-   Additionally, audit Sinhala templates and the sample with [`qgen-term-gloss-critic`](../../agents/qgen-term-gloss-critic.md)
-   to confirm all specialized technical terms carry parenthetical English glosses and that standard curriculum maths terms
-   are kept free of bloat. Fix a major
-   finding at the family level, re-expand affected rows, re-run mechanical gates and re-sample. The
-   usual independent diagram review still applies to every published figure, in chunks if needed.
-   The sample replaces the per-row **content** critic, not the all-row SQL/staged reconciliation and
-   bilingual proofs. Publish everything flagged-only; no sampled result clears a human review flag.
-5. **Register and publish.** After the sample passes, save a private `family-metadata.json` per family
-   with `title`, `title_si`, `description`, `description_si`, `task_chain`, `representation`,
-   `unknown_direction`, `format` and `creative_rationale` from the approved plan and blueprint.
-   Run `python3 tools/playground-publish.py families upsert --variants <variants.yaml> --metadata <family-metadata.json> [--status draft|active|retired]`
-   for each family before the ship gates. This reuses the normal admin credentials and takes the
-   lesson, key, band and cap from the expansion ledger. Registration also checks the private
-   ledger's figure declaration; an older ledger without it must be re-expanded from a declared
-   spec before upsert. The spec and catalogue, not the API payload, hold the VDD template data.
-   Expansion and build carry the ledger's
-   `family_key`, `signal_source_url` and `signal_key` into each staged question; keep them when
-   merging families. This path requires DB migration 0036 and its matching API publish support.
-   Do not register or ship a rejected family.
-
-Devin cloud: use the [Devin runtime](devin-runtime.md) modes for blueprint, family plan and family sample.
-
 ## 0. Non-negotiables (read first)
 
 1. **The lesson comes from your own checkout of `Vibhaga-Maths-Corpus`, never from the API.** There is no lesson-content
@@ -254,10 +116,9 @@ Devin cloud: use the [Devin runtime](devin-runtime.md) modes for blueprint, fami
 10. **Production runs never repair tools.** On tool friction mid-run (a refusal you route around, a flag that is
     missing, a gate that skipped), write ONE line to `wt/<topic>/FRICTION.md` — `symptom · workaround · suspected
     fix` — and continue with the workaround. Tool fixes land in a separate tooling session and their own PR.
-11. **Single-item blueprints: at most one per batch** (owner ruling 2026-10-03). The existing
-    `tools/blueprint.py` contract is unchanged (`precritic-lint --existing` watches for it).
-    The separate scaled-family route records family provenance in its ledger, not `blueprint_id`.
-
+11. **No question families or parameterised blueprints.** Generation is per-question only, through the
+    Quick run. The database may still carry family/`blueprint_id` columns from earlier runs — the plugin
+    no longer reads or writes them (owner direction 2026-12-03).
 ## 1. Stable facts — and how to re-verify them
 
 | Fact | Where to re-verify |
@@ -277,6 +138,7 @@ Devin cloud: use the [Devin runtime](devin-runtime.md) modes for blueprint, fami
 | Step | Owner | Why |
 |---|---|---|
 | 1 scope statement · 2 dedup judgment · 3 plan | **lead** | judgment: what the lesson teaches, what counts as a copy |
+| 3b plan copy check · rural-accessibility check | **qgen-critic** · **qgen-accessibility-critic** | independent judgment on paths only; the critic is not told what you doubt |
 | 4 `content.yaml` — stems, parts, answers, figure specs (which template, which stem numbers) | **lead** | the content *is* the product; a delegated stem or answer is unreviewed authorship |
 | 5–6 `run-gates.py build` · 7 session create · 8–11 `run-gates.py ship` · 12 pre-critic lint FAILs | mechanical (delegable: give exact commands and the run dir; ask for exit codes + the quoted lines) | each is one command whose exit code is the verdict |
 | 6b the contact sheet look | **lead** | gates authoring; independent rendered-pixel judgment belongs to the diagram critic |
@@ -374,7 +236,7 @@ same two checkout paths in the critic's spawn prompt.
      an unfamiliar situation the lesson never shows, a reverse step (given the result, find the input), a
      decision after the arithmetic, or a "why / why not" justification. Write the trigger into the plan line
      (`H: reverse`, `H: decide`, `H: justify`, `H: new context`).
-### Plan-stage critic
+### Plan-stage critics
 
 3b. **Plan critic (one fresh-context `qgen-critic` per round; [Devin runtime](devin-runtime.md)).**
    Use this paths-only prompt:
@@ -393,6 +255,16 @@ same two checkout paths in the critic's spawn prompt.
    include its card and source signals. Round 2 judges only those replacements against the same copy check.
    Create the session only once the selection meets both count and mix. If no such selection exists after
    round 2, report the shortfall to the owner rather than change the mix, author an unjudged line or run a third round.
+   **Accessibility critic (one fresh-context [`qgen-accessibility-critic`](../../agents/qgen-accessibility-critic.md)
+   per round, run alongside the plan critic).** Use this paths-only prompt:
+   ```
+   Mode: plan
+   Critique the plan's accessibility per your profile. Paths: signals <signals.md>; plan-items <plan-items.yaml>; notes <notes.md>; cards <JSON list of card paths>; write the report to <wt/<topic>/critic/plan-access-rN.md>. [Previous report: <path>.]
+   ```
+   It answers per line `OK` or `REPLACE` against AGENTS rule 12: the setting must be picturable by a
+   rural Sri Lankan student without outside knowledge, every needed fact must be stated in the stem,
+   and the difficulty must be mathematical. Only lines OK under **both** critics may be selected;
+   rewrite or drop REPLACE lines on the same two-round budget.
 4. **Author `content.yaml`** (`id_seed`, `lessons:` key map, `figures:` key map, `questions:`
    with `n`, `lessons`, `stem`, `figure`, `parts[label, text, figure, approach, final]`; `build-staged.py` docstring):
    - **Stem** — [`author-question-text`](../author-question-text/SKILL.md) §1a + §3: `$…$`/`$$…$$`, never Sinhala
@@ -435,13 +307,8 @@ same two checkout paths in the critic's spawn prompt.
      ([`read-figure-claim-set`](../read-figure-claim-set/SKILL.md) §2.3), then
      [`draw-and-verify-question-vdd`](../draw-and-verify-question-vdd/SKILL.md) §3–§5. A real `a11y.title` and
      `a11y.description`, and the description never states what is asked (**T125**).
-   - **Blueprints** — when one stem should be re-rolled with different numbers (a parameterised question the
-     owner wants re-drawn per session), author it once as a blueprint YAML and instantiate it:
-     `python3 tools/blueprint.py instantiate <file> --seed N --n Q [--spec-out $A/specs/figures.json]` prints a
-     `questions:` item to paste in (it carries `blueprint_id`/`blueprint_seed` provenance — actor-only keys
-     build-staged validates and never emits). **At most one variant per blueprint per batch** — a second
-     question with the same `blueprint_id` is refused (**T-QG-8**). The emitted item is an ordinary question
-     afterwards: every gate and the critic see it like any other.
+   - **Every question is authored individually** in `content.yaml` — there is no template/parameterised
+     re-roll path; write each stem, part and answer for this batch only.
 5. **Build figures, then the doc** (mechanical) — one command runs the whole segment:
    `python3 tools/run-gates.py build $A --medium <medium> --card <lesson-key>=<NN> --grade <g>` — stops at the
    first failing stage with its last ~15 lines, prints one `Q<n> audit ok · vdd-check ok · vc PASS WxH` line per
@@ -529,8 +396,8 @@ same two checkout paths in the critic's spawn prompt.
     answers only to the cards its `lessons:` keys tag; `--all-probes` is the old run-wide check) and look at each WARN (a11y `description`
     carrying a figure's readable number — T125; vocabulary and wording heuristics) before the critic
     sees the batch. For a reasoning part, ask for the result and justification without giving away the method.
-    `--existing` may WARN a blueprint variant against a row from another session — expected: across sessions
-    variants count as distinct (owner ruling 2026-10-03; within a batch build-staged already refused, T-QG-8).
+    `--existing` may WARN a new question against a row from another session — expected: a resemblance
+    across sessions is advisory; judge it, do not auto-fail it.
 13. **Critique — a fresh-context `qgen-critic`** ([profile](../../agents/qgen-critic.md);
     [Devin runtime](devin-runtime.md)). Spawn it with **paths only**, in exactly this shape
     (bracketed clauses are optional):
@@ -592,6 +459,7 @@ same two checkout paths in the critic's spawn prompt.
 - [ ] 2 coverage-before.json saved · lessons picked (None/Thin + card) __ ; dedup: existing.json rows = __ ; stems compared: __
 - [ ] 2b signals.md: __ kept of __ · __ searches · __ categories · __ Sri Lankan
 - [ ] 3 plan: N lines, each with signal + students/teachers rubric, rubric checked, rule 3 checked · similar-plan.json saved, every line names its closest row
+- [ ] 3b plan critic + accessibility critic both OK on the selected N · reports saved under critic/
 - [ ] 4 content.yaml + second-method results per leaf in notes.md
 - [ ] 5 run-gates build exit 0 — gates.json: audit + vdd-check per figure (hand-drawn too), staged.json, ids.json = N ids, check-answers, markdown-gate 0 BLOCKED, layout 0 FAIL, mode 1, lint
 - [ ] FRICTION.md lines: __
@@ -624,10 +492,9 @@ The critic grades every part against this table (profile §3) — keep it and th
 
 *What counts as a copy (shared definition; the sighted plan critic reads source items).*
 
-**Quick run questions and scaled family plans:** use strict task-chain novelty. A textbook worked
-example or exercise can inspire a family only when changing the unknown, representation or format
-makes the actual chain novel. Mapped live rows can be represented by a reviewed family index in the
-scaled path; the critic still checks every unmapped row and the card's source items.
+**Every planned question:** use strict task-chain novelty. A textbook worked example or exercise can
+inspire a question only when changing the unknown, representation or format makes the actual chain
+novel. The critic checks every live row and the card's source items.
 
 A planned or written question is a **copy** when its task chain (what the student is asked to do, step by step) matches any one of the following. Changing the numbers, names or story does not stop it being a copy.
 1. any live row tagged with the same lesson (every row, read in full — not only the `similar` top 5),
@@ -641,14 +508,6 @@ A new real-world context from [`creative-signals`](../creative-signals/SKILL.md)
 the task chain does.
 A match on one part only, where the other parts are new, is a scaffold echo (MINOR). A match on the whole question, or on every part, is a copy (MAJOR).
 
-**Scaled variants of an approved family:** the shared chain is intentional. Check near-duplicate
-surface wording/data against other variants and pending/live rows, not task-chain identity. Use
-embedding candidates at a recorded pilot threshold and inspect exact given-number tuple reuse
-(including legacy rows absent from the ledger). Embeddings are advisory, not a replacement for
-inspection; reject confirmed surface duplicates and repeated number tuples within a family. Each variant
-needs a genuinely different situation, not just different numbers or names. The numbers, unknown and
-representation may vary only where the approved reasoning chain still holds.
-
 ### Difficulty bands
 
 | Band | Leaf levels | Shape |
@@ -661,11 +520,8 @@ For an Easy question, "new" means one of these: a context the lesson does not us
 
 ### Room left and stop rule
 
-- **Scaled room and stop.** Count uncovered approved blueprint cells per band, not used difficulty hooks.
-  Separately count space in approved families within their caps and the lesson budget. Run up to four
-  family plan rounds without awaiting owner approval between rounds. Do not expand a REPLACE family.
-- **Quick room left, not just row count.** Have the plan critic check the dedup sheet, not the writer. If the live rows already use every card section task and every `difficulty_hooks` entry at the target band, the lesson is **full**. Skip it and take the next thin lesson.
-- **Quick stop rule.** At most two [plan rounds](#plan-stage-critic). Discard still-REPLACE candidates and select from the OK pool as above.
+- **Room left, not just row count.** Have the plan critic check the dedup sheet, not the writer. If the live rows already use every card section task and every `difficulty_hooks` entry at the target band, the lesson is **full**. Skip it and take the next thin lesson.
+- **Stop rule.** At most two [plan rounds](#plan-stage-critics). Discard still-REPLACE candidates and select from the OK pool as above.
   After two copy MAJORs on one slot (plan or batch), stop rewriting it. Use an eligible alternative from a different
   lesson only when it preserves that mix (`playground-publish.py session update <sid> --lessons …` adds a lesson
   after session creation), or drop the question and report the shortfall to the owner. This never allows a third plan round.
@@ -678,7 +534,7 @@ For an Easy question, "new" means one of these: a context the lesson does not us
 - **T77 / T-QG-4:** PUT before publish; verify staged/live agreement after it. ([TRAPS.md](../../docs/TRAPS.md), T77, T-QG-4)
 - **T-QG-2:** Build claims from stem numbers; never self-validate a drawn ratio. ([TRAPS.md](../../docs/TRAPS.md), T-QG-2)
 - **T25:** Give the critic paths only, never hints or actor files. ([TRAPS.md](../../docs/TRAPS.md), T25)
-- **T-QG-8:** One blueprint variant per batch; roll another in a later session. ([TRAPS.md](../../docs/TRAPS.md), T-QG-8)
+- **T-QG-8:** Historical — blueprint variants no longer exist; every question is authored individually. ([TRAPS.md](../../docs/TRAPS.md), T-QG-8)
 
 ## 5. Verify (definition of done, per run)
 

@@ -37,34 +37,6 @@ def previous_prompt(previous):
     return f" Previous report: {previous['report']}." if previous.get("report") else ""
 
 
-def diagram_sample(staged, report):
-    def project(node, *keys):
-        return {key: node[key] for key in keys if key in node}
-
-    def answer(node):
-        return {**project(node, "diagram_dsl"),
-                "signed": node.get("verified_by") is not None or node.get("verified_at") is not None}
-
-    def node_with_diagrams(node, *keys):
-        answers = [node["sub_answer"]] if "label" in keys and node.get("sub_answer") else []
-        answers.extend(node.get("answers") or [])
-        return {**project(node, *keys, "diagram_dsl"), "answers": [answer(a) for a in answers],
-                "sub_questions": [node_with_diagrams(p, "label", "text")
-                                  for p in node.get("sub_questions") or []]}
-
-    staged_questions = json.loads(Path(staged).read_text(encoding="utf-8"))["questions"]
-    if not staged_questions:
-        raise ValueError("A sample diagram review requires staged questions")
-    rows = [{**node_with_diagrams(q, "question_number", "question_text"),
-             "needs_human_review": (q.get("ingestion_metadata") or {}).get("needs_human_review")}
-            for q in staged_questions]
-    path = report.with_name("diagram-input.json")
-    if path == report:
-        raise ValueError("The diagram report path must not be named diagram-input.json")
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps({"questions": rows}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-
-
 def batch_prompt(cfg, chunk, kind):
     report = chunk["reports"][kind]
     if kind == "content":
@@ -101,58 +73,35 @@ def batch_prompt(cfg, chunk, kind):
 
 def jobs_for(cfg):
     stage, round_number = cfg["stage"], cfg["round"]
-    mode = cfg.get("mode", "quick")
-    if stage not in ("plan", "batch", "blueprint", "sample") or type(round_number) is not int:
-        raise ValueError("Expected plan, batch, blueprint or sample stage and an integer round")
-    if mode not in ("quick", "families") or (stage in ("blueprint", "sample") and mode != "families"):
-        raise ValueError("Expected quick or families mode; blueprint and sample require families mode")
-    limit = {"plan": 4 if mode == "families" else 2, "batch": 3, "blueprint": 4, "sample": 3}
+    if stage not in ("plan", "batch") or type(round_number) is not int:
+        raise ValueError("Expected plan or batch stage and an integer round")
+    limit = {"plan": 2, "batch": 3}
     if not 1 <= round_number <= limit[stage]:
         raise ValueError(f"{stage} critique round limit exceeded")
-    if stage == "blueprint":
-        report = cfg["reports"]["blueprint"]
-        return [("blueprint", report, (
-            f"Mode: lesson blueprint\nPaths: blueprint {cfg['blueprint']}; card {cfg['card']}; "
-            f"write the report to {report}."
-        ) + previous_prompt(cfg.get("previous", {}).get("blueprint", {})))]
-    if stage == "sample":
-        report = cfg["reports"]["sample"]
-        jobs = [("sample", report, (
-            f"Mode: family sample\nPaths: content {cfg['content']}; "
-            f"family specs {json.dumps(cfg['families'])}; ledgers {json.dumps(cfg['ledgers'])}; "
-            f"run contexts {json.dumps(cfg['contexts'])}; published snapshots {json.dumps(cfg['published'])}; "
-            f"signals {cfg['signals']}; card {cfg['card']}; visual evidence {cfg.get('visual', 'none')}; "
-            f"write the report to {report}."
-        ) + previous_prompt(cfg.get("previous", {}).get("sample", {})))]
-        previous = cfg.get("previous", {})
-        if "diagram" in cfg["reports"]:
-            report = cfg["reports"]["diagram"]
-            if not cfg.get("staged") or cfg.get("visual") in (None, "", "none"):
-                raise ValueError("A sample diagram review requires staged and visual paths")
-            jobs.append(("diagram", report, (
-                f"Mode: private diagram sample\nPaths: diagram sample {Path(report).with_name('diagram-input.json')}; "
-                f"visual-check output {cfg['visual']}; write the report to {report}."
-            ) + previous_prompt(previous.get("diagram", {}))))
-        if "gloss" in cfg["reports"]:
-            report = cfg["reports"]["gloss"]
-            jobs.append(("gloss", report, (
-                f"Mode: pre-publish context/content review\nPaths: content {cfg['content']}; "
-                f"write the report to {report}."
-            ) + previous_prompt(previous.get("gloss", {}))))
-        return jobs
     if stage == "plan":
-        report = cfg["reports"]["plan"]
         plan = cfg["plan"]
+        reports = cfg["reports"]
+        jobs = []
+        report = reports["plan"]
         prompt = (
-            ("Mode: family plan\n" if mode == "families" else "Mode: plan\n")
-            + f"Critique the plan per your profile. Paths: plan-items {plan['items']}; "
+            "Mode: plan\n"
+            f"Critique the plan per your profile. Paths: plan-items {plan['items']}; "
             f"similar-plan {plan['similar']}; dedup-sheet {plan['dedup']}; signals {plan['signals']}; "
             f"cards {json.dumps(plan['cards'], sort_keys=True)}; write the report to {report}."
+            + previous_prompt(cfg.get("previous", {}).get("plan", {}))
         )
-        if mode == "families":
-            prompt += f" Approved lesson blueprint: {plan['blueprint']}; mapped live family index: {plan['families']}."
-        prompt += previous_prompt(cfg.get("previous", {}).get("plan", {}))
-        return [("plan", report, prompt)]
+        jobs.append(("plan", report, prompt))
+        if reports.get("accessibility"):
+            report = reports["accessibility"]
+            prompt = (
+                "Mode: plan\n"
+                f"Critique the plan's accessibility per your profile. Paths: signals {plan['signals']}; "
+                f"plan-items {plan['items']}; notes {plan.get('notes', 'none')}; "
+                f"cards {json.dumps(plan['cards'], sort_keys=True)}; write the report to {report}."
+                + previous_prompt(cfg.get("previous", {}).get("accessibility", {}))
+            )
+            jobs.append(("accessibility", report, prompt))
+        return jobs
 
     if not isinstance(cfg["figures"], bool):
         raise ValueError("Expected a figures boolean")
@@ -179,6 +128,8 @@ async def critique(cfg, kind, report, prompt):
         profile = "qgen-diagram-critic"
     elif kind == "gloss":
         profile = "qgen-term-gloss-critic"
+    elif kind == "accessibility":
+        profile = "qgen-accessibility-critic"
     else:
         profile = "qgen-critic"
     instructions = (
@@ -189,7 +140,7 @@ async def critique(cfg, kind, report, prompt):
     if cfg["stage"] == "batch" and kind in ("content", "diagram", "gloss"):
         instructions += " If needed, set VIBHAGA_ADMIN_ENV=/dev/shm/qgen-admin.env; do not read or print secrets."
     properties = dict(SCHEMA)
-    if kind == "plan":
+    if kind in ("plan", "accessibility"):
         properties["replace"] = {"type": "array", "items": {"type": "string"}}
         instructions += " Return REPLACE keys as Q<n>; use zero for counts not applicable to the plan."
     try:
@@ -201,7 +152,7 @@ async def critique(cfg, kind, report, prompt):
             # "when Devin uses that plugin in a cloud session, I need it to use the shared_vm.
             # I.e all the sub-agents should run in the parents machines. Also there it should use dynamic workflows."
             vm_mode="shared",
-            soft_time_limit_minutes=15 if kind in ("plan", "blueprint") else 25,
+            soft_time_limit_minutes=15 if kind in ("plan", "accessibility") else 25,
         )
     except WorkflowAgentError as exc:
         return {"report_path": report, "error": str(exc)}
@@ -227,8 +178,6 @@ async def main():
         if len(path.parts) < 3 or path.parts[1] != "critic" or path.parent in dirs:
             raise ValueError("Reports must have separate directories under wt/<topic>/critic")
         dirs.add(path.parent)
-    if cfg["stage"] == "sample" and "diagram" in cfg["reports"]:
-        diagram_sample(cfg["staged"], Path(cfg["reports"]["diagram"]))
     calls = [partial(critique, cfg, *job) for job in jobs]
     results = await parallel(calls) if len(calls) > 1 else [await calls[0]()]
     log(json.dumps({"stage": cfg["stage"], "round": cfg["round"], "results": results}, sort_keys=True))
