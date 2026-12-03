@@ -166,6 +166,10 @@ cannot** — which points are joined, which angle is marked, what is labelled. T
 script for it: walk `segments`, the mark claims and `labels`, in that order, and you have written
 it. A short description is a smell; an empty one is a defect.
 
+**a11y is plain spoken text — never `$…$`, backticks or other markup.** A screen reader reads the
+string verbatim, so `$52$ cm` is heard as "dollar five two dollar cm". Write `52 cm`, `4 cm × 6 cm`.
+`vdd-check.mjs` fails any `$` or backtick inside `a11y.title`/`description`.
+
 ⚠️ **A description can be wrong in a way no schema check can see.** Every comparative word —
 *"steeper"*, *"larger"*, *"above"*, *"between"* — is a claim: the claim set either has it or you are
 inventing it. On a question about parallel lines a wrong comparative is read by exactly the students

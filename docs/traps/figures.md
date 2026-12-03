@@ -531,3 +531,18 @@ it to a common scale. It ignores label text, absolute position, and small coordi
 paint order. Free-form SVG paths are compared as path data, not reinterpreted as geometry.
 Render both versions and have the diagram critic verify the meaningful change; the gate is not
 a substitute for that judgment.
+
+<a name="t-qg-23"></a>
+
+## T-QG-23 — `$…$` markup inside `a11y` is read aloud to the student
+
+**Looked true:** `a11y.description` carried the figure's values in the question's medium, and
+`$52$ cm` looked like normal maths text because every other student-facing field uses it.
+
+**Actually:** `a11y.title`/`description` never reach a renderer — they land on `role="img"`
+and the SVG `<desc>`, so a screen reader speaks the `$` signs literally ("dollar five two
+dollar cm"). Eighteen descriptions in one live batch shipped raw `$…$`.
+
+**The check:** write a11y as plain spoken text (`52 cm`, `4 cm × 6 cm`); `vdd-check.mjs`
+fails `$` or backticks inside `a11y.title`/`description`, and `check-si-terms.py` now scans
+a11y fields for banned Sinhala terms.

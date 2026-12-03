@@ -261,6 +261,11 @@ that would be a separate Admin proposal and ADR. See the [gate rationale](refere
 - **Write a situation the student uses.** Follow the [grade description depth](../creative-signals/SKILL.md#8-description-depth-by-grade)
   in both languages. Build blocks thin stems and near-identical scenario prose in either language. A table, extra
   numbers or a new name cannot replace a meaningful setup.
+- **Pick contexts a school student can picture.** Prefer classroom, sport, craft, garden, school-ground and
+  household settings over industrial/engineering ones — a marker post on a boundary fence or running track
+  carries the same position-and-axis maths as a sensor on a telescope bay or a stress gauge on an aircraft
+  fuselage, without the jargon load. If a real-world signal is industrial, adapt the surface story, keep the
+  numbers honest (plausible sizes for the new setting), and record the signal unchanged in `signal_key`.
 - **Vary sub-part wording across variants of the same family.** Even when opening scenarios differ, reusing the
   same sub-question wording (or changing only a substituted number) exposes a template. Keep sub-parts short,
   clear and no more complex than the task needs, but vary the phrasing in both English and Sinhala — tie parts
@@ -322,6 +327,7 @@ The Sinhala side is not a translation of the English. Write it as a Sinhala math
      - Examiner/marker (e.g. "A marker states...", "An observer claims...") is a person: `නිරීක්ෂකයෙකු ප්‍රකාශ කරයි` / `පරීක්ෂකයෙකු පවසයි` (never inanimate mark `සලකුණක් පවසයි` / `සලකුණක් ප්‍රකාශ කරයි`).
      - Altitude/height in real-world contexts (e.g. drone, airplane, tower) is `උස` or `ලම්බ උස` (never `උච්චය`, which is strictly the geometric altitude of a triangle or parallelogram relative to a base).
      - Metal/cardboard sheet is `තහඩුව` or `කොළය` (never `ලෙඛනය` which means a written document); dashed lines are `කඩ ඉරි` (never hallucination `තිඹිරි ඉරි`); matchsticks are `ගිනිකූරු` / `ගිනිකූරු කැබලි` (never hallucination `තීන්සිලි`); roof rafters are `පරාල` (never `පරෙක`); paving stones/tiles are `ඇතුරුම් ගල්` / `ගෙබිම් ඇතුරුම්` (never `පාත්තුම්`); cable/wire is `කේබලය` or `කම්බිය` (never `කැබලය`).
+     - Wall is `බිත්තිය` (never `බිත්තරය` — that is an egg); a folded piece of paper is `නමා ඇති කොටස` (never `තුවාලය` — that is a wound); a shaded region is `පැහැ ගැන්වූ` or `සෙවනැලි කළ කොටස` (never `වර්ණාරක්ෂිත` — colour-protected); a central/main path is `මධ්‍ය මාවත` / `ප්‍රධාන මාවත` (never garbled `ආසළිම් මාවත`); a running track is `දිව් පථය` (never `පන්ති පථය` — that is a class path); cricket is `ක්‍රිකට්` (never misspelt `ක්‍රීකට්`); an ornamental border is `බෝඩරය` / `ආන්තිකය` (never `වටු` — that is a weir/fence); a terrace/forecourt is `ප්‍රවේශ මණ්ඩපය` / `මණ්ඩපය` (never loan calque `ටැරසය`).
    * *Geometry & polygon terminology:* angle bisector is `කෝණ සමච්ඡේදකය` (never `කෝණ සමභාජකය` / `සමභාජක`); bisecting an angle is `කෝණ සමච්ඡේදනය` (never `කෝණ සමභාජනය`); sum of interior angles is `අභ්‍යන්තර කෝණවල ඓක්‍යය`; regular polygon is `සවිධි බහු අස්‍රය` (never typographic missing letter `බහුස්‍රය`); central angle is `කේන්ද්‍රික කෝණය` (never calque `කේන්ද්‍රීය`); right angle is `ඍජු කෝණය` (or `සෘජු කෝණය`); rectangle is `ඍජුකෝණාස්‍රය` (or `සෘජුකෝණාස්‍රය`).
    * *Converse of theorems:* always `විලෝමය` (e.g. `මධ්‍ය ලක්ෂ්‍ය ප්‍රමේයයේ විලෝමය`), never `ප්‍රතිලෝමය` (which means inverse).
    * *Contextual meaning of "base":* for cones and pyramids in the syllabus, the base is `ආධාරකය` (or `ආධාරක වෘත්තය`); for plane figures and prisms, it is `පාදය`; for containers/tanks/vessels, it is `පතුල` (never translate a container's bottom as `ආධාරකය`).
@@ -329,7 +335,7 @@ The Sinhala side is not a translation of the English. Write it as a Sinhala math
    * *Never Sinhala inside KaTeX `\text{}`:* prose and maths are separate nodes (D7, S4 §0.4, S8 §0.8); KaTeX cannot render Sinhala script reliably and it breaks accessibility. `precritic-lint.py` blocks any field with Sinhala in `\text{}`.
 2. **Short sentences.** One idea per sentence. Split "… වන අතර එය …" into two sentences: `$3 + 4 = 7$ වේ.` / `$7$, $8$ ට වඩා කුඩා ය.`
 3. **Active verbs.** Prefer active phrasing (`බෙදා දෙයි` / `බෙදා දුන්නේ ය`, `සාදයි` / `සාදා ඇත`, `ගනී`, `නමයි` / `නමා ඇත`) to mechanical passive constructions (`බෙදා දෙනු ලැබේ`, `සාදනු ලැබේ`, `ගනු ලැබේ`, `නමනු ලැබේ`), unless the syllabus or context naturally requires the passive.
-4. **Sinhala word order.** Write the count after the noun with ක්: `පවුල් $3$ක්`, not `$3$ පවුල්`. Put the verb last. Ask questions with ද: `… කීය ද?`, `… කුමක් ද?`.
+4. **Sinhala word order.** Write the count after the noun with ක්: `පවුල් $3$ක්`, not `$3$ පවුල්`. Units stay in English after their number exactly as in the English stem: `$100$ m ක දිව් පථයක`, never `m $100$ ක පථයක` — a unit symbol before its number is a machine-translation word-order bug. Put the verb last. Ask questions with ද: `… කීය ද?`, `… කුමක් ද?`.
 5. **No calques.** Avoid "හි" chains copied from English "of" (`AC හි දිග හි අගය`). Write `AC පාදයේ දිග`. Do not open with කරුණාකර.
 6. **Read it alone.** Cover the English and read the Sinhala aloud. If a student would read a sentence twice, rewrite it.
 7. Read the Sinhala on its own, then check it against the English: distinguish completed counts from ongoing actions, and state rates directly in their units. `si-style.py` and `precritic-lint.py` flag some mechanical symptoms; they do not verify fluency.
