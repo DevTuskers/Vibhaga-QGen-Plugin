@@ -6,6 +6,11 @@
 
 | Lesson or task | Builder to try first |
 |---|---|
+| Compare a circular trace and candidate working rims | `rim_match_panels` |
+| Check marks against tested creases on a circular blank | `circle_fold_test` |
+| Classify marked positions or compare moved circular outlines | `circle_placement` (or `circle_points` for one ring with polar point placement) |
+| Infer order from the overlap of opaque circular pieces | `circle_overlap_layers` |
+| Complete a circle-size sequence from separate choices | `circle_size_pattern` |
 | G11 L08 — area between parallels | `parallel_area` |
 | G11 L23 — construction starting figure | `construction(stage="setup")` |
 | G10/G11 graphs of lines and quadratics | `function_graph`; `cartesian_plot` for guides and piecewise lines |
@@ -14,6 +19,25 @@
 | Grouped statistics: standalone frequency polygon | `frequency_polygon` when available; do not label class boundaries as midpoints |
 
 ## Builder reference
+
+### Circle comparisons
+
+These builders use drawing coordinates, not printed givens. Each also takes the
+`circles_repair` evidence inputs `observations: [{text: …}]` and
+`derivations: [{equation: …}]`. Label records take `at`, `value`, `target`,
+`anchor`, and optional `size`; use simple English marks and seat them clear of
+the geometry. Optional `id` overrides a generated element ID.
+
+| Template | Inputs |
+|---|---|
+| `rim_match_panels` | `reference: {center, r}`, `candidates: [{center, r, body?: {r, fill}}]`, optional `labels`; every outline uses the same scale |
+| `circle_fold_test` | `outline: {center, r}`, `creases: [{points, dashed?}]`, `marks: [{at, r?}]`, optional `labels` |
+| `circle_placement` | `panels: [{outline: {center, r}, marks: [{at, r?}]}]`, optional `labels`; absolute positions preserve the relation when an outline moves |
+| `circle_overlap_layers` | `layers: [{center, r, fill}]` in back-to-front order; at least one pair of outlines must cross |
+| `circle_size_pattern` | `sequence: [{center, r, fill?}]`, `vacancy: {points}`, `choices: [{center, r, fill?}]`, optional `labels` |
+
+For mixed outlines, sampled curves and non-circular shapes that do not fit a
+specialised builder, use `circles_repair(elements, observations, derivations)`.
 
 **Graph labels:** `function_graph` accepts optional `x_step` and `y_step`
 (positive integers dividing their spans) and `x_label_side="below"|"above"`,

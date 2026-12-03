@@ -168,6 +168,16 @@ per-row build, visual, validation, flagged publish and SQL proof gates remain in
    concatenate their figure spec lists. Interleave questions in the actual merged list order: no
    consecutive instances of the same family or mechanic, at most two of each per batch. Keep variants
    for later batches if there are too few distinct mechanics; do not disguise them by renaming a key.
+   For each new family, choose a [catalogue template](../figure-templates/catalogue.md) in
+   `figure: {template: …}`. If a figure is essential and nothing fits, first add and test a
+   reusable catalogue builder. A figureless family must declare `figure: none` plus a nonblank
+   `figure_reason` explaining why the task can be solved without a picture. A diagram mechanic
+   cannot use `none`.
+   For every repeated template, plan a student-visible change in geometry using the variant's
+   parameters: e.g. vary relative placement, orientations, counts, or which candidate works.
+   Keep evidence, numbered referents, and the independent answer check in sync. Label swaps,
+   recolouring, whole-figure resizing and tiny nudges alone do not count. The merged build
+   rejects repeated normalized geometry across different questions.
    Vary the multipart task sequences, not just the setup or labels. For a planned mixed batch put
    `batch_difficulties: [easy, medium, hard]` (or the exact planned subset) in merged content and retain
    each question's explicit `difficulty`. Count actual operations and required decisions; one small
@@ -203,7 +213,10 @@ per-row build, visual, validation, flagged publish and SQL proof gates remain in
    `unknown_direction`, `format` and `creative_rationale` from the approved plan and blueprint.
    Run `python3 tools/playground-publish.py families upsert --variants <variants.yaml> --metadata <family-metadata.json> [--status draft|active|retired]`
    for each family before the ship gates. This reuses the normal admin credentials and takes the
-   lesson, key, band and cap from the expansion ledger. Expansion and build carry the ledger's
+   lesson, key, band and cap from the expansion ledger. Registration also checks the private
+   ledger's figure declaration; an older ledger without it must be re-expanded from a declared
+   spec before upsert. The spec and catalogue, not the API payload, hold the VDD template data.
+   Expansion and build carry the ledger's
    `family_key`, `signal_source_url` and `signal_key` into each staged question; keep them when
    merging families. This path requires DB migration 0036 and its matching API publish support.
    Do not register or ship a rejected family.

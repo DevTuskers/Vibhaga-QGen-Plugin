@@ -21,6 +21,8 @@ Optional `figure` is an existing VDD builder template; pass `--figures-out` for
 the figure specs JSON that run-gates reads. Bilingual `figure_refs` can use
 `figure.figure_id` as a local alias, or use one shared key if the alias is
 omitted; the expansion binds that key to the generated figure on each variant.
+For registration, declare a catalogue template or `figure: none` with a
+nonblank `figure_reason` in the family spec.
 Keep these outputs in the run directory.
 """
 from __future__ import annotations
@@ -44,6 +46,7 @@ from signal_metadata import SIGNAL_FIELDS, signal_metadata
 from stem_quality import (BANDS, GRADES, MECHANIC_KEY, MIN_COMMON_RUN, capitalized_tokens, depth_findings, mask_math,
                           part_variety_findings, prose_paragraphs, scenario_capitals, scenario_findings, stems)
 from vdd_circles_repair import circles_repair_surface_spec
+from vdd_templates import BUILDERS
 
 TOOLS = Path(__file__).resolve().parent
 loader = importlib.util.spec_from_file_location("question_blueprint", TOOLS / "blueprint.py")
@@ -398,6 +401,10 @@ def figure_references(node):
         yield from figure_references(child)
 
 
+def has_figure_attachment(node):
+    return bool(node.get("figure")) or any(has_figure_attachment(child) for child in node.get("parts", []))
+
+
 def bind_figure_refs(question, alias, figure_id):
     refs = list(figure_references(question))
     if alias is None:
@@ -475,8 +482,17 @@ def expand(spec, count, seed, first, history=(), *, contexts, published, kept_si
     if {"n", "blueprint_id", "blueprint_seed", "figure", "difficulty", "family_key", "mechanic",
         "item_nouns", *SIGNAL_FIELDS} & set(question):
         raise ValueError("question may not override generated numbers, blueprint keys, figure or difficulty")
-    if figure is not None and (not isinstance(figure, dict) or not isinstance(figure.get("template"), str)):
-        raise ValueError("figure needs a VDD template")
+    declaration = None
+    if figure == "none":
+        reason = spec.get("figure_reason")
+        if not isinstance(reason, str) or not reason.strip():
+            raise ValueError("figure: none requires a nonblank figure_reason")
+        declaration, figure = {"none": reason.strip()}, None
+    elif figure is not None:
+        template = figure.get("template") if isinstance(figure, dict) else None
+        if not isinstance(template, str) or template not in BUILDERS:
+            raise ValueError("figure needs a registered VDD template")
+        declaration = {"template": template}
 
     values = domains(spec.get("params"))
     solver = spec.get("solver")
@@ -488,6 +504,10 @@ def expand(spec, count, seed, first, history=(), *, contexts, published, kept_si
     if not isinstance(constraints, list) or not all(isinstance(x, str) for x in constraints):
         raise ValueError("constraints must be expression strings")
     validate_template(question, set(solver))
+    if figure is None and any(figure_references(question)):
+        raise ValueError("figure_refs require a registered VDD template")
+    if declaration is not None and "none" in declaration and has_figure_attachment(question):
+        raise ValueError("figure: none cannot be combined with a part figure")
     bank = context_bank(contexts, question, student_givens(spec, values, solver, question), kept_signals)
     nouns = ({key: item_noun_forms(spec["item_nouns"], slots, template)
               for key, (_, _, slots, template) in bank.items()} if "item_nouns" in spec else {})
@@ -584,7 +604,7 @@ def expand(spec, count, seed, first, history=(), *, contexts, published, kept_si
     if figures:
         content["figures"] = {fig["figure_id"]: f"figures/{fig['figure_id']}.json" for fig in figures}
     sample_size = min(count, max(3, (count + 9) // 10))
-    return content, {"variants": ledger,
+    return content, {"variants": ledger, **({"figure": declaration} if declaration is not None else {}),
                      "sample": sorted(rng.sample(range(first, first + count), sample_size))}, figures
 
 

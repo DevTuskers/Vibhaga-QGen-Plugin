@@ -82,7 +82,8 @@ class PlaygroundTests(unittest.TestCase):
         ledger = self.root / "variants.yaml"
         metadata = self.root / "family.json"
         row = {"family_id": "routes", "lesson_id": LESSON, "band": "medium", "variant_cap": 30}
-        ledger.write_text(json.dumps({"variants": [row]}))
+        no_figure = {"none": "The student compares distances given in the stem."}
+        ledger.write_text(json.dumps({"variants": [row], "figure": no_figure}))
         attributes = {"title": "Compare routes", "title_si": "මාර්ග සසඳන්න",
                       "description": "Choose a route", "description_si": "මාර්ගයක් තෝරන්න",
                       "task_chain": "Compare distances", "representation": "word",
@@ -106,9 +107,23 @@ class PlaygroundTests(unittest.TestCase):
         self.assertEqual(tool.family_registration_body(ledger, metadata, "active"), {**body, "status": "active"})
         with self.assertRaises(tool.Refuse):
             tool.family_registration_body(ledger, metadata, "live")
-        ledger.write_text(json.dumps({"variants": [row, {**row, "family_id": "another"}]}))
+        ledger.write_text(json.dumps({"variants": [row, {**row, "family_id": "another"}],
+                                      "figure": no_figure}))
         with self.assertRaises(tool.Refuse):
             tool.family_registration_body(ledger, metadata)
+        ledger.write_text(json.dumps({"variants": [row]}))
+        with self.assertRaisesRegex(tool.Refuse, "re-expand"):
+            tool.family_registration_body(ledger, metadata)
+        metadata.write_text(json.dumps({**attributes, "representation": "diagram"}))
+        ledger.write_text(json.dumps({"variants": [row], "figure": no_figure}))
+        with self.assertRaisesRegex(tool.Refuse, "diagram family requires"):
+            tool.family_registration_body(ledger, metadata)
+        ledger.write_text(json.dumps({"variants": [row], "figure": {"template": "not-in-the-catalogue"}}))
+        with self.assertRaisesRegex(tool.Refuse, "unregistered"):
+            tool.family_registration_body(ledger, metadata)
+        ledger.write_text(json.dumps({"variants": [row], "figure": {"template": "circle_placement"}}))
+        self.assertEqual(tool.family_registration_body(ledger, metadata),
+                         {**body, "representation": "diagram"})
 
     def call(self, fn, *args, write=True, **kwargs):
         self.logs.clear()

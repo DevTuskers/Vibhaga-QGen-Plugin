@@ -63,6 +63,9 @@ from pathlib import Path
 import yaml
 
 TOOLS = Path(__file__).resolve().parent
+sys.path.insert(0, str(TOOLS))
+from vdd_variation import repeated_figures
+
 PROG = "run-gates"
 TAIL = 15
 
@@ -318,6 +321,23 @@ def cmd_build(args, runner=run_cmd, log=print) -> int:
         per_fig[fid]["vdd"] = rc
         if rc:
             return fail(gates, run, f"vdd-check:{fid}", rc, out)
+
+    if uses:
+        documents = []
+        for key, question_figures in uses.items():
+            path = (run / content_doc["figures"][key] if key in (content_doc.get("figures") or {})
+                    else figs_dir / f"{key}.json")
+            if not path.is_file():
+                continue  # build-staged diagnoses unresolved figure keys
+            document = json.loads(path.read_text(encoding="utf-8"))
+            documents.extend((qid, document) for qid in question_figures)
+        repeats = repeated_figures(documents)
+        gates["figure-variation"] = int(bool(repeats))
+        if repeats:
+            return fail(gates, run, "figure-variation", 1,
+                        "\n".join(f"{first} and {second}: same or near-identical drawn geometry; "
+                                  "vary a visible part of the task without changing its mechanic"
+                                  for first, second in repeats))
 
     # 3. staged doc + ids
     rc, out = runner([sys.executable, str(TOOLS / "build-staged.py"), str(content),
