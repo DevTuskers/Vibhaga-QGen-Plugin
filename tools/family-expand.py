@@ -401,6 +401,10 @@ def figure_references(node):
         yield from figure_references(child)
 
 
+def has_figure_attachment(node):
+    return bool(node.get("figure")) or any(has_figure_attachment(child) for child in node.get("parts", []))
+
+
 def bind_figure_refs(question, alias, figure_id):
     refs = list(figure_references(question))
     if alias is None:
@@ -502,6 +506,8 @@ def expand(spec, count, seed, first, history=(), *, contexts, published, kept_si
     validate_template(question, set(solver))
     if figure is None and any(figure_references(question)):
         raise ValueError("figure_refs require a registered VDD template")
+    if declaration is not None and "none" in declaration and has_figure_attachment(question):
+        raise ValueError("figure: none cannot be combined with a part figure")
     bank = context_bank(contexts, question, student_givens(spec, values, solver, question), kept_signals)
     nouns = ({key: item_noun_forms(spec["item_nouns"], slots, template)
               for key, (_, _, slots, template) in bank.items()} if "item_nouns" in spec else {})

@@ -534,6 +534,24 @@ class FamilyExpandTests(unittest.TestCase):
         self.assertEqual(result.returncode, 2, result.stderr)
         self.assertIn("figure_refs require a registered VDD template", result.stderr)
 
+    def test_figureless_declaration_refuses_a_nested_figure_without_refs(self):
+        spec = yaml.safe_load(FIXTURE.read_text())
+        spec.update(figure="none", figure_reason="Only the givens are needed.")
+        question = spec["question"]
+        answers = {key: question.pop(key)
+                   for key in ("approach", "approach_si", "final", "final_si", "check", "level")}
+        inner = {"label": "i", "text": "Find the width.", "text_si": "පළල සොයන්න.",
+                 "figure": "separate", **answers}
+        question["parts"] = [{"label": "a", "text": "Consider each gap.",
+                              "text_si": "එක් එක් හිඩැස සලකන්න.", "parts": [inner]}]
+        path = self.work / "family.yaml"
+        path.write_text(yaml.safe_dump(spec))
+        contexts = self.write_contexts(yaml.safe_load(CONTEXTS.read_text())["contexts"][:1])
+        result = self.run_tool(path, count=1, contexts=contexts)
+        self.assertEqual(result.returncode, 2, result.stderr)
+        self.assertIn("figure: none cannot be combined with a part figure", result.stderr)
+        self.assertFalse(self.ledger.exists())
+
     def test_raw_skeleton_keeps_story_between_formulas_starting_with_slots(self):
         spec = yaml.safe_load(FIXTURE.read_text())
         contexts = yaml.safe_load(CONTEXTS.read_text())["contexts"]
