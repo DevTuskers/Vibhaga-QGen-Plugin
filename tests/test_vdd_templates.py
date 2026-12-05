@@ -3461,10 +3461,11 @@ class ByteIdentity(unittest.TestCase):
         # 2026-11-17: refreshed — spec cells had the (3x+2)(2x+3) cross
         # terms transposed; now [["6x^2","4x"],["9x","6"]] (true products)
         "selftest-area": "17f3d9c309e9f2fbf1a196c850241ca8c2000eea31053f45e356214ef07994cd",
-        "selftest-circ-rect-attach": "4b6f9947bd5c9e57e34f42a8acc34c023de9231cc747aed66e159a2cba1f6cf7",
+        # Re-pinned: attached shared joins are dashed construction lines and side labels seat outside.
+        "selftest-circ-rect-attach": "b982dbec2800ddff962cb147cd1198a35a992c6ce6962a36c433d81396af7eea",
         "selftest-circ-rect-cut": "36481a2f3b36682be00fa2d6dd178ab2ce0d534137f728091367eb0d367a827f",
         "selftest-circ-rect-corner": "fa2bee75693d41982d45afe357a72044e64fbcee998e66e46a55a953af0b89dc",
-        "selftest-circ-rect-sector": "fdf5e0d60bdfb98ec4465905958d7ba396d8b70ed501070a5af3c2094897c2e5",
+        "selftest-circ-rect-sector": "529b108b2d9d424c5faee9515ab1b28a0de4a7bc765e03efa70fc9ed846a28cc",
         "selftest-circ-stadium": "d94a54f61da8e7c5ff75e80cac6017d711448609f0ab371d4770c167b7a6cffd",
         "selftest-circ-stadium-fig": "f93b75a5b0535db5a425673c4cce434c23de093f2bf363996f52a228667f99c2",
         "selftest-circ-tri-right": "071e844e1d64bdcf39f1fa3e79f4af0384c0ca07fadf47bb7c9f8582a2a2c1af",
@@ -3892,6 +3893,15 @@ class G10ContractTests(unittest.TestCase):
                     stem=f"A sector of {th} degrees has radius 7 cm.",
                     angle=th, radius=7, labels={"radius": "7 cm"})
                 self.assertIn("A", b.anchors)
+
+    def test_sector_reflex_angle_declares_numeric_departure(self):
+        b = vt.build_sector(
+            figure_id="g10-sec270",
+            stem="A sector has radius 7 cm and angle 270 degrees.",
+            ask=[["a", "the perimeter"]], angle=270, radius=7,
+            labels={"radius": "7 cm", "angle": "270°"})
+        self.assertIn("allow: K1", b.claims)
+        self.assertIn("boundary angle is reflex", b.claims)
 
     def test_sector_annular_ring(self):
         b = vt.build_sector(
@@ -5068,6 +5078,23 @@ class G10CircularContract(unittest.TestCase):
             self.B(stem="Read the figure.", shape="rect", length=10, width=6,
                    values="figure",
                    pieces=[dict(on="BC", kind="semicircle")])
+
+    def test_attached_piece_shared_join_is_dashed_and_described(self):
+        b = self.B(shape="rect", length=10, width=6,
+                   pieces=[dict(on="BC", kind="semicircle")])
+        shared = next(e for e in b.doc["elements"] if e.get("id") == "lBC")
+        self.assertEqual((shared.get("stroke") or {}).get("style"), "dashed")
+        self.assertIn("shared joins are dashed construction lines", b.claims)
+        self.assertNotIn("none tickMark parallelMark angleMark arrow dashed", b.claims)
+
+    def test_rect_length_label_seats_outside_unshared_side(self):
+        b = self.B(shape="rect", length=10, width=6,
+                   pieces=[dict(on="BC", kind="semicircle")],
+                   labels={"CD": "10 cm"})
+        cd = next(e for e in b.doc["elements"] if e.get("id") == "lCD")
+        label = next(e for e in b.doc["elements"] if e.get("id") == "flCD")
+        side_y = cd["points"][0][1]
+        self.assertLess(label["at"][1], side_y)
 
     def test_refusals(self):
         for spec in (
