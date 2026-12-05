@@ -24,6 +24,8 @@ the migration tables and generation history. No workflow or validation rules cha
 
 2026-11-27: Grade 11 mixed run — 20 bilingual Medium questions (60 answer parts; 8 diagrams: L18 Surface Area and Volume of Solids, L16 Parallelograms II, L11 Mid-point Theorem, L12 Graphs, L15 Frequency Distributions, L08 Pythagoras' Theorem, L10 Cyclic Quadrilaterals, L21 Tangents; 12 figureless: L01 Real Numbers, L03 Quadratic Equations, L05 Logarithms, L04 Binomial Expressions, L07 Algebraic Fractions, L02 Percentages, L13 Shares, L16 Geometric Progressions, L17 Matrices, L14 Inequalities, L24 Sets, L25 Probability), published flagged to session b16807af-776c-4294-b8b8-8eff38a36183. Q2/Q2b/Q3/T77 passed (0 mismatches), visual 6-rule standard verified (8/8 PASS across 320/375/768 px light/dark, 0 collisions), independent diagram critic satisfied (0 Blocker, 0 Major), independent content critic satisfied (20/20 clean, 0 Blocker, 0 Major). Grade 11 comprehensive O/L exam-length scenarios strictly enforced with chunked paragraphs <= 240 chars, approaches <= 180 chars, and 0 banned MT terms.
 
+2026-12-05: Grade 8 Lesson 1 external-LLM run — 10 bilingual Medium Number Patterns questions (30 answer parts; no diagrams), drafted with SubQ and repaired with Gemini under writer-safe corpus context; published flagged. Q2/Q2b/Q2c/Q3/T77 passed, visual session checks passed in light and dark themes, embeddings refreshed, and final batch content and term-gloss critics were satisfied after all critic minors were repaired. No workflow or validation rules changed.
+
 ## Archive — not required before a generation run
 
 - <a name="tools"></a>[Tools](migration/archive/history.md#tools)
