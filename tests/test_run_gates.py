@@ -687,7 +687,7 @@ class ShipTest(unittest.TestCase):
                 rc = rg.cmd_ship(ship_args(run), runner=stub)
             self.assertEqual(rc, 0, out.getvalue())
             stages = [" ".join(c) for c in stub.calls]
-            order = [next(i for i, c in enumerate(stages) if m in c)
+            order = [next(i for i, c in enumerate(stages) if (("sql-proof" in c and " q2 " in c) if m == "q2" else m in c))
                      for m in ("validate", "doc put", "doc get", "--dry-run", "q2")]
             self.assertEqual(order, sorted(order))
             publishes = [c for c in stages if " publish " in f" {c} "]

@@ -68,3 +68,4 @@ case you need. The paper-era cases are [archived](traps/archive.md).
 | <a name="t-qg-24"></a>[T-QG-24](traps/authoring.md#t-qg-24) | synonym drift inside one batch: a term looked up per field is not the same term across stem, approach and a11y |
 | <a name="t-qg-25"></a>[T-QG-25](traps/figures.md#t-qg-25) | a drawn dimension label is a given — never label an edge with the value a part asks the student to compute |
 | <a name="t-qg-26"></a>[T-QG-26](traps/authoring.md#t-qg-26) | a context needing outside world knowledge makes the question harder for the wrong reason — difficulty comes from the maths; the accessibility critic checks every plan line |
+| <a name="t-qg-27"></a>[T-QG-27](traps/authoring.md#t-qg-27) | schema-valid external LLM output is still an untrusted draft — writer-safe context, deterministic validation, terminology feedback, normal gates/critics and rendered visual checks remain mandatory |

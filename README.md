@@ -54,6 +54,16 @@ Used by the org `lesson-short-notes` skill. `WORK` holds `en.md`, `si.md`, `diag
 | `node tools/note-render.mjs --work WORK --lesson ID --grade N [--stored]` | Real Admin preview (writes blocked): counts, KaTeX errors, exposed `$`, overflow at desktop and 375 px, screenshots. |
 | `tools/note-proof.py WORK --lesson ID` | Stored bodies equal WORK, draft with no verifier (API + Q5), audit event by this admin, student 404, sign-out, Q3. |
 
+## External-LLM draft authoring
+
+SubQ/Gemini can draft `content.yaml` inside the generate flow, but only as
+untrusted draft writers. `skills/external-llm-authoring` is the contract:
+writer-safe context compilation, strict-schema generation, Sinhala critic
+repair, terminology feedback, structural smoke validation, then the ordinary
+gates, independent critics, visual checks and flagged-only publish path. API
+keys stay in the calling shell environment; `tools/qgen-setup.py --external-llm`
+checks their presence without writing them to the admin env file.
+
 ## Offline tests
 
 Everything runs offline — no session create, no publish, no network:

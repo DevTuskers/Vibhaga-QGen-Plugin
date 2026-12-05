@@ -37,6 +37,23 @@ class QgenSetupTests(unittest.TestCase):
             printed = " ".join(str(c) for c in pr.call_args_list)
             self.assertNotIn("synthetic-", printed)
 
+    def test_external_llm_keys_are_checked_but_not_written(self):
+        with tempfile.TemporaryDirectory() as d:
+            out = Path(d) / "x.env"
+            env = {**FULL, "VIBHAGA_ADMIN": "/nonexistent", "SUBQ_API_KEY": "synthetic-subq", "OPENROUTER_API_KEY": "synthetic-openrouter"}
+            with mock.patch.dict(os.environ, env, clear=True), \
+                 mock.patch.object(qs, "preflight", return_value=[]), \
+                 mock.patch("builtins.print") as pr:
+                rc = qs.main(["--out", str(out), "--external-llm"])
+            self.assertEqual(rc, 0)
+            written = out.read_text()
+            self.assertNotIn("SUBQ_API_KEY", written)
+            self.assertNotIn("OPENROUTER_API_KEY", written)
+            printed = " ".join(str(c) for c in pr.call_args_list)
+            self.assertIn("SUBQ_API_KEY", printed)
+            self.assertNotIn("synthetic-subq", printed)
+            self.assertNotIn("synthetic-openrouter", printed)
+
 
     def test_pg_env_splits_the_url_so_libpq_never_sees_it_as_a_dbname(self):
         env = qs.pg_env("postgresql://u%40x:p%2Fw@db.example.test:6543/postgres?sslmode=verify-full")
