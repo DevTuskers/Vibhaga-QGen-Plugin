@@ -808,7 +808,7 @@ def finish(*, kind: str, figure_id: str, stem: str, elements: list[dict],
            title: str | None, description: str | None,
            scale: str, ambiguous: list[str] | None = None,
            departures: list[str] | None = None, budget: int | None = None,
-           contested: list[tuple[str, str]] | None = None,
+           allow: list[str] | None = None, contested: list[tuple[str, str]] | None = None,
            medium: str = "english") -> Built:
     """Fit the figure to its canvas, run the label-clearance pre-flight, emit the claim set.
 
@@ -1092,6 +1092,8 @@ def finish(*, kind: str, figure_id: str, stem: str, elements: list[dict],
         L.append(f"{'ask:' if i == 0 else ' ' * 10:<10}{ref}  {text}")
     L.append(f"labels:   {' '.join(q(g) for g in drawn) or ''}")
     L.append(f"points:   {' '.join(points)}")
+    if allow:
+        L.append("allow: " + " ".join(allow))
     L.append(f"segments: {' '.join(segments)}")
     L.append("anchors:")
     for p in points:
@@ -14002,6 +14004,10 @@ def build_sector(*, figure_id, stem, ask=None, title=None, description=None,
                       f"{'two arcs' if annular else 'an arc'}, with labelled "
                       "givens."),
                   scale=(f"drawn to scale: {vc.r2(r_px):g} units = {R:g} {unit}"),
+                  departures=(["the boundary angle is reflex (>180°), while the numeric "
+                               "angle check measures the smaller angle between OA and OB"]
+                              if not annular and th > 180 else None),
+                  allow=(["K1"] if not annular and th > 180 else None),
                   medium=medium)
 
 
@@ -17202,7 +17208,7 @@ def _circ_build_rect(figure_id, stem, ask, title, description, medium, unit, val
         t0 = body["trim"][s]["start"] / sl_px
         t1 = 1.0 - body["trim"][s]["end"] / sl_px
         elements.append(vc.line(vc.lerp(a, b, t0), vc.lerp(a, b, t1),
-                                id=f"l{s}"))
+                                dashed=(s in attach_sides), id=f"l{s}"))
     for arc_ in body["arcs"]:
         elements.append(vc.arc(arc_["c"], arc_["r"], arc_["s0"], arc_["s1"],
                                id=f"a{len(elements)}"))
@@ -17222,7 +17228,8 @@ def _circ_build_rect(figure_id, stem, ask, title, description, medium, unit, val
             away = G
         else:
             nx, ny = _circ_norm_out(a, b, G)
-            away = (G[0] - nx * 200.0, G[1] - ny * 200.0)
+            mid = vc.lerp(a, b, 0.5)
+            away = (mid[0] + nx * 200.0, mid[1] + ny * 200.0)
         el_ = _seat_side_label(_CIRC_KIND, elements, boxes, a, b, g, away,
                                   clr, f"fl{s}")
         elements.append(el_)
@@ -17424,7 +17431,10 @@ def _circ_rect_claims(figure_id, stem, ask, title, description, medium, unit, va
         for nm in "ABCD":
             if nm not in corner_specs:
                 add(f'label "{nm}" names {nm}', "inferred", "a corner letter")
-    absent = "tickMark parallelMark angleMark arrow dashed"
+    if attach_sides:
+        add('describe "shared joins are dashed construction lines, not outer-boundary edges"',
+            "inferred", "an attached circular piece replaces its shared side in the perimeter")
+    absent = "tickMark parallelMark angleMark arrow" + ("" if attach_sides else " dashed")
     if not shaded:
         absent += " shaded"
     add(f"none {absent}", "inferred", "the outline and labels only")
