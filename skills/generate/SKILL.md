@@ -33,6 +33,7 @@ No figures unless a question needs one. Never re-read a skill or corpus file alr
    **both** and meet the requested lesson/band mix before rewriting. At most two rounds, the
    second only for replacements. Never author unreviewed lines.
 4. Write `$A/content.yaml` (bilingual, readable layout, required `difficulty: easy|medium|hard`; questions may override it; `check:` on every leaf). Follow the [grade description depth](../creative-signals/SKILL.md#8-description-depth-by-grade); build blocks thin or repeated stems.
+   **External-LLM drafting option:** when the owner asks for the SubQ/Gemini pipeline, use [`external-llm-authoring`](../external-llm-authoring/SKILL.md) only after steps 1–3b approve the plan. It compiles writer-safe context, drafts and repairs `content.yaml`, and writes provenance/usage artifacts; its output remains an untrusted draft and every later gate/critic/publish proof is unchanged. Never inject a full lesson file or publish raw model output.
    Write the English stem first, then write `stem_si` in the lesson's natural textbook Sinhala, not word for word.
    Follow [Writing natural Sinhala](../author-question-text/SKILL.md#writing-natural-sinhala) in every `*_si` field:
    look up each maths term for the grade in [the dictionary](../../terms/si-maths-terms.yaml) and put the English
@@ -139,7 +140,7 @@ Optional generation history: [docs/MIGRATION.md](../../docs/migration/archive/hi
 |---|---|---|
 | 1 scope statement · 2 dedup judgment · 3 plan | **lead** | judgment: what the lesson teaches, what counts as a copy |
 | 3b plan copy check · rural-accessibility check | **qgen-critic** · **qgen-accessibility-critic** | independent judgment on paths only; the critic is not told what you doubt |
-| 4 `content.yaml` — stems, parts, answers, figure specs (which template, which stem numbers) | **lead** | the content *is* the product; a delegated stem or answer is unreviewed authorship |
+| 4 `content.yaml` — stems, parts, answers, figure specs (which template, which stem numbers) | **lead** | the content *is* the product; external LLMs may draft only inside [`external-llm-authoring`](../external-llm-authoring/SKILL.md), after plan approval, and their output remains unreviewed until the lead and normal critics/gates accept it |
 | 5–6 `run-gates.py build` · 7 session create · 8–11 `run-gates.py ship` · 12 pre-critic lint FAILs | mechanical (delegable: give exact commands and the run dir; ask for exit codes + the quoted lines) | each is one command whose exit code is the verdict |
 | 6b the contact sheet look | **lead** | gates authoring; independent rendered-pixel judgment belongs to the diagram critic |
 | 13 diagram critique (batches with figures) | **qgen-diagram-critic** | independent description-match and mathematical-tidiness judgment from PNGs, not metrics alone |

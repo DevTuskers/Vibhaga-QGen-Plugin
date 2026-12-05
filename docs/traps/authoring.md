@@ -281,3 +281,25 @@ and state every needed fact plainly in the stem. The
 for this before authoring; a REPLACE there is not negotiable.
 
 *Source: owner direction, 2026-12-03.*
+<a name="t-qg-27"></a>
+
+## T-QG-27 — An external model draft is not authored content until the qgen pipeline accepts it
+
+**Looked true:** a capable external model read a large prompt, returned schema-valid JSON, and
+its output therefore saved the authoring/review work.
+
+**Actually:** schema validity is only transport validity. External drafts in the first SubQ/Gemini
+proof of concept missed rubric shape, executable checks, stem depth, narrative-to-imperative
+alignment, exact-chain continuity, natural Sinhala predicates, curriculum terminology and readable
+layout. Gemini could audit those problems, but it was not sufficient as the only enforcement: corpus
+terminology still needed the deterministic dictionary feedback loop, and one long display equation
+passed everything until the rendered student preview clipped it.
+
+**The check:** treat external LLM output as an untrusted draft. Compile only writer-safe context;
+never inject a full lesson file. Validate formation and answer checks before translation, feed
+terminology-gate failures back verbatim, stop on upstream English-stem warnings, then run the same
+`build` gates, independent critics, rendered visual checks, flagged publish and SQL proofs as a
+hand-authored batch. Internal model metadata stays out of `content.yaml`; provenance and usage stay
+in run artifacts.
+
+*Source: SubQ/Gemini proof-of-concept batch, 2026-12-04.*
