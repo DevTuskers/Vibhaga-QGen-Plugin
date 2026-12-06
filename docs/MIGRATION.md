@@ -28,6 +28,8 @@ the migration tables and generation history. No workflow or validation rules cha
 
 2026-12-05: Grade 9 L01 Round Off and Scientific Notation external-LLM run — 10 bilingual Medium questions, 30 answer leaves, 0 figures, drafted through writer-safe SubQ context and Gemini linguistic QA, then repaired through the normal deterministic gates and independent critic loop. All rows published flagged; Q2/Q2b/Q2c/Q3/T77 passed, 460 comparisons with 0 mismatches, session visual check 20/20 PASS. Content critic rounds: r1 not satisfied, r2 satisfied with 3 minors, r3 satisfied with 1 minor; every minor was fixed after the final allowed round. External usage: SubQ 160,099 tokens; Gemini 53,399 tokens, about $0.096.
 
+2026-12-05: Grade 8 Lesson 2 external-LLM run — 10 bilingual Medium Perimeter questions (30 answer parts; one constructed figure), drafted with SubQ and repaired with Gemini under writer-safe corpus context; published flagged. Q2/Q2b/Q2c/Q3/T77 passed, session visual checks passed in light and dark themes, embeddings refreshed, and final independent critics had no blockers or majors; final-round minors and claim-set metadata were repaired after the third allowed batch round. No workflow or validation rules changed.
+
 ## Archive — not required before a generation run
 
 - <a name="tools"></a>[Tools](migration/archive/history.md#tools)
