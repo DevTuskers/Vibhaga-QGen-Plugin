@@ -86,6 +86,22 @@ class LlmAuthorTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             la.merge_translation(en, tr)
 
+    def test_merge_translation_rejects_empty_sinhala_fields(self):
+        en = {'questions': [easy_question()]}
+        tr = {'questions': [{'n': 1, 'stem_si': 'සිංහල', 'parts': [], 'approach_si': '', 'final_si': 'පිළිතුර වේ'}]}
+        with self.assertRaisesRegex(ValueError, 'Q1 approach_si: empty Sinhala translation'):
+            la.merge_translation(en, tr)
+
+    def test_merge_translation_rejects_empty_multipart_leaf_fields(self):
+        q = easy_question()
+        q['parts'] = [{'label': 'a', 'text': 'Part.', 'approach': q['approach'], 'final': q['final'], 'check': q['check'], 'level': 'R'}]
+        en = {'questions': [q]}
+        tr = {'questions': [{'n': 1, 'stem_si': 'සිංහල', 'parts': [
+            {'label': 'a', 'text_si': 'කොටස.', 'approach_si': '', 'final_si': 'පිළිතුර වේ'},
+        ], 'approach_si': '', 'final_si': ''}]}
+        with self.assertRaisesRegex(ValueError, 'Q1.a approach_si: empty Sinhala translation'):
+            la.merge_translation(en, tr)
+
     def test_apply_corrected_accepts_gemini_corrected_questions_array(self):
         en = {'questions': [easy_question()]}
         rows = [{'n': 1, 'stem_si': 'නිවැරදි සිංහල', 'parts': [], 'approach_si': 'පියවර', 'final_si': 'පිළිතුර වේ'}]

@@ -308,20 +308,28 @@ Corrected output rules: preserve every mathematical value, variable, KaTeX fragm
     return [{'role':'system','content':system},{'role':'user','content':'Audit and correct this bilingual batch:\n```json\n'+json.dumps(translation_payload(content),ensure_ascii=False)+'\n```'}]
 
 def merge_translation(english,tr):
+    def required(value,field):
+        if not isinstance(value,str) or not value.strip(): raise ValueError(f'{field}: empty Sinhala translation')
+        return value
+
     out=copy.deepcopy(english)
     byn={q['n']:q for q in tr['questions']}
     if sorted(byn)!=sorted(q['n'] for q in out['questions']): raise ValueError('translation question ids mismatch')
     for q in out['questions']:
         t=byn[q['n']]
-        q['stem_si']=t['stem_si']
+        q['stem_si']=required(t['stem_si'],f"Q{q['n']} stem_si")
         if q.get('parts'):
             tb={p['label']:p for p in t['parts']}
             if sorted(tb)!=sorted(p['label'] for p in q['parts']): raise ValueError(f"Q{q['n']}: translation part labels mismatch")
             for p in q['parts']:
                 z=tb[p['label']]
-                p['text_si']=z['text_si']; p['approach_si']=z['approach_si']; p['final_si']=z['final_si']
+                prefix=f"Q{q['n']}.{p['label']}"
+                p['text_si']=required(z['text_si'],f'{prefix} text_si')
+                p['approach_si']=required(z['approach_si'],f'{prefix} approach_si')
+                p['final_si']=required(z['final_si'],f'{prefix} final_si')
         else:
-            q['approach_si']=t['approach_si']; q['final_si']=t['final_si']
+            q['approach_si']=required(t['approach_si'],f"Q{q['n']} approach_si")
+            q['final_si']=required(t['final_si'],f"Q{q['n']} final_si")
     return out
 
 def apply_corrected(content,corrected_questions):
