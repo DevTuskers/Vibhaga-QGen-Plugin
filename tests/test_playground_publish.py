@@ -1,4 +1,5 @@
 import contextlib
+import datetime as dt
 import importlib.util
 import io
 import json
@@ -349,6 +350,54 @@ class PlaygroundTests(unittest.TestCase):
         fake = self.new_fake()
         self.assertEqual(self.call(tool.cmd_session_create, "run", SCOPE_KV, LESSON, "extreme", self.ledger_path), 2)
         self.assertFalse(fake.calls)
+
+    def test_compose_session_name_standard(self):
+        at_ol = dt.datetime(2026, 12, 6, 9, 35, tzinfo=dt.timezone.utc)   # 15:05 in Colombo
+        scope = {"grade": None, "exam": "ol", "subject": "Mathematics", "medium": "sinhala"}
+        self.assertEqual(
+            tool.compose_session_name(scope, "31,12,23,26,12", "medium", 10, now=at_ol),
+            "O/L · L12+L23+L26+L31 · Medium · 10Q · 06/12/26 15:05")
+        at_g8 = dt.datetime(2026, 12, 6, 3, 35, tzinfo=dt.timezone.utc)   # 09:05 in Colombo
+        grade_scope = {"grade": 8, "exam": None, "subject": "Mathematics", "medium": "sinhala"}
+        self.assertEqual(
+            tool.compose_session_name(grade_scope, "26", "easy", 10, now=at_g8),
+            "G8 · L26 · Easy · 10Q · 06/12/26 09:05")
+        al_scope = {**scope, "exam": "al"}
+        self.assertTrue(tool.compose_session_name(al_scope, "2", "hard", 3, now=at_g8).startswith("A/L · L02 · Hard · 3Q ·"))
+
+    def test_compose_session_name_validation(self):
+        scope = {"grade": 8, "exam": None, "subject": "Mathematics", "medium": "sinhala"}
+        for lessons in ("", "abc", "1,a", "0"):
+            with self.subTest(lessons=lessons), self.assertRaises(tool.Refuse):
+                tool.compose_session_name(scope, lessons, "easy", 10)
+        for qcount in (None, 0, -1):
+            with self.subTest(qcount=qcount), self.assertRaises(tool.Refuse):
+                tool.compose_session_name(scope, "1", "easy", qcount)
+
+    def test_session_create_composed_name_and_flag_rules(self):
+        fake = self.new_fake()
+        rc = self.call(tool.cmd_session_create, None, SCOPE_KV, LESSON, "easy", self.ledger_path,
+                       lesson_numbers="26,1,01", qcount=10)
+        self.assertEqual(rc, 0)
+        new_sid = f"00000000-0000-4000-8000-{fake.created:012d}"
+        name = fake.sessions[new_sid]["name"]
+        self.assertRegex(name, r"^G6 · L01\+L26 · Easy · 10Q · \d{2}/\d{2}/\d{2} \d{2}:\d{2}$")
+        led = json.loads(self.ledger_path.read_text())
+        self.assertEqual(led["sessions"][new_sid]["name"], name)
+
+        cases = [
+            ("manual", {"lesson_numbers": "1", "qcount": 10}),       # conflicts with --name
+            (None, {"lesson_numbers": "x", "qcount": 10}),
+            (None, {"lesson_numbers": "1"}),                         # missing --qcount
+            (None, {"lesson_numbers": "1", "qcount": 0}),
+            (None, {"qcount": 10}),                                  # qcount without composition
+            (None, {}),                                              # neither manual nor composed
+        ]
+        for name, kwargs in cases:
+            with self.subTest(name=name, kwargs=kwargs):
+                fake = self.new_fake()
+                self.assertEqual(self.call(tool.cmd_session_create, name, SCOPE_KV, LESSON, "easy", self.ledger_path, **kwargs), 2)
+                self.assertFalse(fake.calls)
 
     def test_session_update_adds_lessons_and_reports_before_after(self):
         extra = "00000000-0000-4000-8000-000000000099"

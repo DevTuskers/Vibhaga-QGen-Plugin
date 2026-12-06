@@ -68,11 +68,14 @@ stem you author. These rules hold in every session that loads the plugin.
     flagged-only publishing and SQL proofs still apply.
 
 ## Session discipline
-- **Session names follow the standard** (owner ruling 2026-10-15): `G<grade> Maths · <Easy|Medium|Hard> · <N>Q · <d Mon YYYY, h:mm AM/PM>`
-  — `·` is U+00B7 with a space each side, the time is the creation time in Asia/Colombo
-  (`TZ=Asia/Colombo date '+%-d %b %Y, %-I:%M %p'`), and there is **no medium indicator**, no lesson
-  list and no extra words — e.g. `G8 Maths · Easy · 10Q · 15 Oct 2026, 3:05 PM`. A misnamed session
-  is renamed via the session PATCH (`name` field), never recreated.
+- **Session names follow the standard** (owner direction 2026-12-06, superseding the 2026-10-15 ruling):
+  `<G<grade>|O/L|A/L> · L<NN>+L<NN>+… · <Easy|Medium|Hard> · <N>Q · <DD/MM/YY HH:mm>` — the first
+  segment is `G<grade>` for a grade scope or the exam display name for an exam scope (`ol` → `O/L`,
+  `al` → `A/L`); lesson numbers are ascending, zero-padded to two digits, `L`-prefixed and `+`-joined; `·` is U+00B7 with a
+  space each side; the time is the creation time in Asia/Colombo (`TZ=Asia/Colombo date '+%d/%m/%y %H:%M'`),
+  and there is no subject or medium indicator and no extra words — e.g. `G8 · L26 · Easy · 10Q · 06/12/26 09:05`
+  or `O/L · L12+L23+L26+L31 · Medium · 10Q · 06/12/26 15:05`. A misnamed session is renamed via the
+  session PATCH (`name` field), never recreated.
 - **One image per `read` call.** An image is seen only if the result shows it. Log what you saw at
   once; never re-read an image already confirmed. A read that came back without the image may be
   retried once, alone; after that, change approach.
