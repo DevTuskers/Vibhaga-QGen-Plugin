@@ -36,7 +36,7 @@ flag is a human act (decision 0014 PD-1 guard-rail 4 / PD-2, 0009, 0020) — use
 on the Admin /generate page.
 
 Usage (from anywhere; credentials + URLs are read at run time from Vibhaga-Admin/.env.local — never printed):
-  playground-publish.py session create --name N --scope grade=6,subject=Mathematics,medium=sinhala --lessons uuid,uuid --difficulty easy|medium|hard --ledger L.json
+  playground-publish.py session create (--name N | --lesson-numbers NN,NN --qcount N) --scope grade=6,subject=Mathematics,medium=sinhala --lessons uuid,uuid --difficulty easy|medium|hard --ledger L.json
   playground-publish.py session show <sid> · session list [--status active|archived] [--limit N] · session archive <sid> --ledger L.json
   playground-publish.py session update <sid> [--lessons UUID[,UUID]] [--name N] [--difficulty easy|medium|hard] [--ledger L.json]
   playground-publish.py doc get <sid> --out staged.json
@@ -78,6 +78,7 @@ from __future__ import annotations
 
 import argparse, datetime as dt, importlib.util, json, os, re, sys, tempfile, time, urllib.parse
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import _admin_auth as _auth  # noqa: E402  (shared env + transport — a bare urllib UA gets Cloudflare 1010)
@@ -450,6 +451,38 @@ def ledger_entry(path: Path, sid: str) -> tuple[dict, dict]:
 
 
 DIFFICULTIES = ("easy", "medium", "hard")
+COLOMBO = ZoneInfo("Asia/Colombo")
+EXAM_NAME = {"ol": "O/L", "al": "A/L"}
+
+
+def parse_lesson_numbers(s: str) -> list[int]:
+    parts = [p.strip() for p in (s or "").split(",") if p.strip()]
+    if not parts or any(not p.isdigit() for p in parts):
+        raise Refuse("bad --lesson-numbers — want comma-separated digits, e.g. 12,23,26,31", 2)
+    nums = sorted({int(p) for p in parts})
+    if nums[0] < 1:
+        raise Refuse("bad --lesson-numbers — lesson numbers are positive integers", 2)
+    return nums
+
+
+def compose_session_name(scope: dict, lesson_numbers: str, difficulty: str, qcount: int,
+                         now: dt.datetime | None = None) -> str:
+    """Owner-standard playground session name. `--qcount` is explicit because session create runs
+    before the staged questions exist, so N cannot be derived from the batch yet."""
+    nums = parse_lesson_numbers(lesson_numbers)
+    if type(qcount) is not int or qcount < 1:
+        raise Refuse("--qcount is required with --lesson-numbers and must be a positive integer", 2)
+    first = f"G{scope['grade']}" if scope.get("grade") is not None \
+        else EXAM_NAME.get(str(scope.get("exam", "")).lower(), str(scope.get("exam")))
+    moment = now or dt.datetime.now(COLOMBO)
+    if moment.tzinfo is None:
+        moment = moment.replace(tzinfo=COLOMBO)
+    stamp = moment.astimezone(COLOMBO).strftime("%d/%m/%y %H:%M")
+    lessons = "+".join(f"L{n:02d}" for n in nums)
+    name = f"{first} · {lessons} · {difficulty.title()} · {qcount}Q · {stamp}"
+    if len(name) > 200:
+        raise Refuse("composed session name exceeds 200 characters", 2)
+    return name
 
 
 def upsert_meta(ent: dict, sess: dict) -> None:
@@ -525,8 +558,9 @@ def finish(api: PlaygroundApi, *, write: bool, sid: str | None = None, ledger: P
 
 
 # ----------------------------------------------------------------------------------------------- subcommands
-def cmd_session_create(api: PlaygroundApi, name: str, scope_kv, lessons_csv: str, difficulty: str,
-                       ledger_path: Path, log=print, sid_out: dict | None = None) -> int:
+def cmd_session_create(api: PlaygroundApi, name: str | None, scope_kv, lessons_csv: str, difficulty: str,
+                       ledger_path: Path, log=print, sid_out: dict | None = None,
+                       lesson_numbers: str | None = None, qcount: int | None = None) -> int:
     if ledger_path.suffix != ".json":
         raise Refuse("--ledger must have a .json suffix", 2)
     if difficulty not in DIFFICULTIES:
@@ -535,8 +569,14 @@ def cmd_session_create(api: PlaygroundApi, name: str, scope_kv, lessons_csv: str
     lessons = parse_uuid_list(lessons_csv, "--lessons")
     if not lessons:
         raise Refuse("--lessons must name at least one lesson uuid (the session's lesson intent)", 2)
+    if lesson_numbers is not None:
+        if name is not None:
+            raise Refuse("use either --name or --lesson-numbers, not both", 2)
+        name = compose_session_name(scope, lesson_numbers, difficulty, qcount)
+    elif qcount is not None:
+        raise Refuse("--qcount is only meaningful with --lesson-numbers", 2)
     if not isinstance(name, str) or not 1 <= len(name.strip()) <= 200:
-        raise Refuse("--name required (1–200 chars)", 2)
+        raise Refuse("--name or --lesson-numbers required (name 1–200 chars)", 2)
     body = {"name": name, "medium": scope["medium"], "difficulty_band": difficulty, "lesson_ids": lessons}
     for k in ("grade", "exam", "subject"):                # send each scope key only when set
         if scope.get(k) is not None: body[k] = scope[k]
@@ -1263,7 +1303,11 @@ def main(argv=None) -> int:
     common.add_argument("--env", help="path to Vibhaga-Admin/.env.local"); common.add_argument("--cred-prefix", default="VIBHAGA_ADMIN")
     sub = ap.add_subparsers(dest="cmd")
     sess = sub.add_parser("session"); ssub = sess.add_subparsers(dest="sub")
-    c = ssub.add_parser("create", parents=[common]); c.add_argument("--name", required=True); c.add_argument("--scope", required=True); c.add_argument("--lessons", required=True); c.add_argument("--difficulty", choices=DIFFICULTIES, required=True); c.add_argument("--ledger", required=True)
+    c = ssub.add_parser("create", parents=[common])
+    c.add_argument("--name", help="full manual session name (1–200 chars); omit when using --lesson-numbers")
+    c.add_argument("--lesson-numbers", metavar="NN,NN,...", help="lesson numbers for the standard composed name; digits only, sorted ascending and deduplicated before use; requires --qcount and cannot be combined with --name")
+    c.add_argument("--qcount", type=int, help="question count N for the composed <N>Q segment; required with --lesson-numbers because the count is not derivable at session-create time")
+    c.add_argument("--scope", required=True); c.add_argument("--lessons", required=True); c.add_argument("--difficulty", choices=DIFFICULTIES, required=True); c.add_argument("--ledger", required=True)
     sh = ssub.add_parser("show", parents=[common]); sh.add_argument("sid")
     li = ssub.add_parser("list", parents=[common]); li.add_argument("--status", choices=["active", "archived"]); li.add_argument("--limit", type=int)
     ar = ssub.add_parser("archive", parents=[common]); ar.add_argument("sid"); ar.add_argument("--ledger", required=True)
@@ -1325,7 +1369,7 @@ def main(argv=None) -> int:
 
         def go() -> int:
             if a.cmd == "session":
-                if a.sub == "create": return cmd_session_create(api, a.name, a.scope, a.lessons, a.difficulty, Path(a.ledger), sid_out=created)
+                if a.sub == "create": return cmd_session_create(api, a.name, a.scope, a.lessons, a.difficulty, Path(a.ledger), sid_out=created, lesson_numbers=a.lesson_numbers, qcount=a.qcount)
                 if a.sub == "show": return cmd_session_show(api, a.sid)
                 if a.sub == "list": return cmd_session_list(api, a.status, a.limit)
                 if a.sub == "archive": return cmd_session_archive(api, a.sid, Path(a.ledger))
