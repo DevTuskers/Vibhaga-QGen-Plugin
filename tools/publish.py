@@ -381,7 +381,16 @@ def cmd_put(api: Api, job: str, staged_path: Path, paper_metadata: dict | None, 
     staged_qs = staged["questions"] if isinstance(staged, dict) else staged
     if paper_metadata is None and isinstance(staged, dict): paper_metadata = (staged.get("paper") or {}).get("paper_metadata") or None
     api.fresh_token("put"); server = api.get_initial_doc(job, proof) if proof is not None else api.get_doc(job)                      # GET immediately before the PUT (S10 §8 rule 2)
-    merged, stats = merge_questions(server.get("questions") or [], staged_qs, drop_missing, allow_drop)
+    server_questions = server.get("questions") or []
+    known_ids = {q["question_id"] for q in server_questions}
+    unflagged_new = [
+        q.get("question_number") for q in staged_qs
+        if q["question_id"] not in known_ids
+        and (q.get("ingestion_metadata") or {}).get("needs_human_review") is not True
+    ]
+    if unflagged_new:
+        raise Refuse(f"REFUSED: new questions must have ingestion_metadata.needs_human_review: true — Q{unflagged_new}", 3)
+    merged, stats = merge_questions(server_questions, staged_qs, drop_missing, allow_drop)
     log(f"put: merge {json.dumps(stats)} · paper_metadata {json.dumps(paper_metadata)}")
     if proof is not None:
         log("initialize-empty: operator-attested SQL + R2 evidence; not atomic — exclusive writer required; concurrent writes can race GET/PUT")

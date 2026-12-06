@@ -335,6 +335,20 @@ class InitialDraftTests(unittest.TestCase):
             tool.cmd_put(api, JOB, self.staged_path, None, False, False, log=self.logs.append)
         self.assertEqual(self.fake.put_bodies, [])
 
+    def test_normal_put_refuses_new_question_without_review_flag(self):
+        server = copy.deepcopy(self.staged)
+        server["questions"] = []
+        for metadata in ({}, {"needs_human_review": False}):
+            with self.subTest(metadata=metadata):
+                staged = copy.deepcopy(self.staged)
+                staged["questions"][0]["ingestion_metadata"] = metadata
+                self.staged_path.write_text(json.dumps(staged))
+                fake = tool.FakeAdmin(server)
+                api = tool.Api(tool.FAKE_ENV, transport=fake, log=self.logs.append)
+                with self.assertRaisesRegex(tool.Refuse, "new questions must have"):
+                    tool.cmd_put(api, JOB, self.staged_path, None, False, False, log=self.logs.append)
+                self.assertEqual(fake.doc["questions"], [])
+
     def test_flag_rejected_on_read_and_publish_before_env(self):
         for argv in [["publish.py", "get", JOB, "--out", "out.json"],
                      ["publish.py", "publish", JOB, "--staged", "s.json", "--scope", "grade=8"]]:
