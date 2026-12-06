@@ -32,6 +32,8 @@ the migration tables and generation history. No workflow or validation rules cha
 
 2026-12-05: Grade 7 Lesson 2 external-LLM run — 10 bilingual Medium Sets questions (29 answer parts; one constructed Venn figure), drafted with SubQ and repaired with Gemini under writer-safe corpus context; published flagged. The owner authorised one exceptional replacement-only third plan round. Q2/Q2b/Q2c/Q3/T77 passed, light/dark session visual checks passed, embeddings refreshed, and final content, diagram and term-gloss critics were satisfied; the final must-fix minor was repaired after round 2 under the no-extra-round-for-a-minor rule. One visual-check sign-out proof friction line was recorded; no workflow or validation rules changed.
 
+2026-12-06: Grade 10 Lesson 2 external-LLM run — 10 bilingual Medium Square Root questions (28 answer parts; no diagrams), drafted with SubQ and repaired with Gemini under writer-safe corpus context; published flagged. Q2/Q2b/Q2c/Q3/T77 passed, session visual checks passed in light and dark themes, embeddings refreshed, and final content and term-gloss critics were satisfied after one out-of-scope radical-manipulation major and one Sinhala fluency minor were repaired. No workflow or validation rules changed.
+
 ## Archive — not required before a generation run
 
 - <a name="tools"></a>[Tools](migration/archive/history.md#tools)
