@@ -43,6 +43,12 @@ OTHER_ITEMS = {
 }
 SMALL_STEP = re.compile(r"\s*(\d{1,2})\s*([+−-])\s*(\d{1,2})\s*=\s*(\d{1,3})\s*")
 REASONING = re.compile(r"\b(?:why|explain|justify|prove|compare|show that|fewest|minimum|maximum)\b", re.I)
+GROUP_SEPARATOR = r"\\,[ \t]*|\\ |[\u2009\u202f\u00a0]|\{,\}|,"
+GROUPED_INTEGER = re.compile(rf"(?<![\d.,])\d{{1,3}}(?:(?:{GROUP_SEPARATOR})\d{{3}})+(?!\d)")
+EXACT_SI = {
+    term: re.compile(rf"\b{term}\s+(?:එකතුව|අගය|මුළු\s+අගය)\b") for term in ("තථ්‍ය", "සත්‍ය")
+}
+INTENSIFIED_COMPARISON_SI = re.compile(r"\bවඩා\s+දැඩිවම\s+(?:අඩු|වැඩි)(?![\w\u0d80-\u0dff])")
 
 
 def plain(text):
@@ -51,6 +57,7 @@ def plain(text):
 
 
 def numeric_values(text):
+    text = GROUPED_INTEGER.sub(lambda match: re.sub(GROUP_SEPARATOR, "", match[0]), text)
     text = re.sub(r"\\(?:begin|end)\{[^}]+\}|\\[A-Za-z]+", " ", plain(text))
     # In an equation, a binary minus is an operation, not part of the next value.
     text = re.sub(r"(\d)\s*[-−]\s*(?=\d)", r"\1 ", text)
@@ -101,9 +108,17 @@ def findings(doc, grade):
         if band in ("medium", "hard") and small_arithmetic_only(nodes):
             yield f"FAIL {path}: only one small addition/subtraction per leaf; use Easy unless the task demands more"
 
+        grouping, exact_terms = set(), set()
         for node, location, prompt_field, trail, has_figure in nodes:
             for field in (prompt_field, "approach", "final"):
                 en, si = node.get(field), node.get(field + "_si")
+                for text in (en or "", si or ""):
+                    for numeral in GROUPED_INTEGER.findall(text):
+                        grouping.update("comma" if sep in (",", "{,}") else "space"
+                                        for sep in re.findall(GROUP_SEPARATOR, numeral))
+                exact_terms.update(term for term, pattern in EXACT_SI.items() if pattern.search(si or ""))
+                if INTENSIFIED_COMPARISON_SI.search(si or ""):
+                    yield f"WARN {location}.{field}_si: redundant දැඩිවම in a comparative"
                 if not en or not si:
                     continue
                 if numeric_values(en) != numeric_values(si):
@@ -117,10 +132,13 @@ def findings(doc, grade):
                     if (re.search(LEGACY_DOTS[side], text, re.I) and not re.search(LEGACY_DOTS[side], given, re.I)
                             and re.search(OTHER_ITEMS[side], given, re.I)):
                         yield f"FAIL {location}.{field} ({side}): answer refers to dots but the question uses another object"
-
             if grade is not None and not has_figure:
                 for severity, message in spatial.preview_findings(q, trail, grade):
                     yield f"{severity} {location}: {message}"
+        if len(grouping) > 1:
+            yield f"WARN {path}: inconsistent digit grouping (comma and spaced)"
+        if len(exact_terms) > 1:
+            yield f"WARN {path}: inconsistent Sinhala wording for exact/actual quantities (තථ්‍ය / සත්‍ය)"
 
 
 def main():

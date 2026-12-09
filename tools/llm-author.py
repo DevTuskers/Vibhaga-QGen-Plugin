@@ -249,6 +249,7 @@ Additional pipeline rules:
 - Set diagram_candidate true only when a student-facing diagram materially helps; diagram output is advisory and does not itself create a figure.
 - Copy signal_id, signal_source_url and signal_key exactly from the supplied SIGNAL KEY MAP for the chosen creative signal.
 - Every check must be executable Python-style arithmetic/boolean logic accepted by tools/check-answers.py — never LaTeX, prose, or a truth assertion written as mathematics. Use `none — reason` only for pure classification/naming.
+- For school rounding use `round_half_up(value, ndigits)`: ties round away from zero, and negative ndigits round to tens, hundreds, etc. The existing `round()` uses ties-to-even.
 - English stems must meet the grade depth floor: at least 36 prose tokens for easy/medium and 44 for hard at Grade 11; do not compress the setup into a few telegram-like lines.
 - self_audit is internal provenance, not student text.
 '''

@@ -38,7 +38,7 @@ python3 tools/llm-author.py \
   --batch-difficulty <easy|medium|hard>
 ```
 
-`llm-context.py` writes `llm-context.md` and `llm-context-manifest.json`. Read the manifest before calling the author: check byte size, section list, input files and SHA. `--count` and `--difficulty-mix` must be the exact approved plan split, not a convenience default. If the bundle is missing the approved plan, signals, or dedup constraints, stop; do not draft.
+`llm-context.py` writes `llm-context.md` and `llm-context-manifest.json`. The compiler keeps the selected lesson headings but does not forward lesson bodies or `grounds:` evidence. Supply original, teaching-only summaries for the selected sections via `--notes`; do not paste corpus examples, exercises or activities. Read the manifest before calling the author: check byte size, section list, input files and SHA. `--count` and `--difficulty-mix` must be the exact approved plan split, not a convenience default. If the bundle is missing the approved plan, signals, or dedup constraints, stop; do not draft.
 
 `llm-author.py` writes:
 

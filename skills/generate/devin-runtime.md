@@ -43,8 +43,9 @@ Common keys: `stage` (`plan` or `batch`), `round` (integer starting at 1), `plug
 
 When `reports.accessibility` is set, the plan round also spawns the
 [`qgen-accessibility-critic`](../../agents/qgen-accessibility-critic.md) alongside the plan critic;
-run it every plan round before authoring. Plans allow up to two rounds. The parent starts each
-round as a new workflow.
+run it every plan round before authoring. Plans allow up to two rounds by default. With explicit
+owner approval for a replacement-only third round, set `owner_approved_plan_round_3: true` in that
+round's config and supply only the new candidates. The parent starts each round as a new workflow.
 
 A typical batch has a single chunk. For each chunk set `reports.content` to its report file
 path, plus `reports.diagram` when `figures` is true. For a split batch provide `questions` as

@@ -12,6 +12,32 @@ spec.loader.exec_module(audit)
 
 
 class CheckContentTests(unittest.TestCase):
+    def test_tex_thin_space_with_trailing_whitespace_preserves_numeric_parity(self):
+        q = {"n": 1, "stem": r"There are $12\,345$ beads.", "stem_si": r"පබළු $12\, 345$ ක් ඇත."}
+        doc = {"questions": [q]}
+        self.assertEqual(list(audit.findings(doc, None)), [])
+        q["stem_si"] = q["stem_si"].replace("345", "346")
+        self.assertEqual(list(audit.findings(doc, None)),
+                         ["FAIL Q1.stem: English and Sinhala use different numeric values"])
+
+    def test_grouping_and_sinhala_comparison_warnings_are_question_local(self):
+        q = {"n": 1, "stem": r"The exact value is $7\,432$.", "stem_si": "තථ්‍ය අගය $7{,}432$ වේ.",
+             "parts": [{"label": "a", "text": "Is it less than the estimate?",
+                        "text_si": "එය ඇස්තමේන්තුවට වඩා අඩු ද?",
+                        "approach": "The exact value is $7{,}432$.",
+                        "approach_si": "සත්‍ය අගය $7{,}432$ වේ. එය ඇස්තමේන්තුවට වඩා දැඩිවම අඩු වේ."}]}
+        lines = list(audit.findings({"questions": [q]}, None))
+        self.assertEqual(len(lines), 3)
+        self.assertTrue(all(line.startswith("WARN") for line in lines))
+        self.assertIn("inconsistent digit grouping", "\n".join(lines))
+        self.assertIn("inconsistent Sinhala wording", "\n".join(lines))
+        self.assertIn("Q1.a.approach_si: redundant", "\n".join(lines))
+        part = q["parts"][0]
+        q["stem_si"] = q["stem_si"].replace("{,}", r"\,")
+        part["approach"] = part["approach"].replace("{,}", r"\,")
+        part["approach_si"] = part["approach_si"].replace("{,}", r"\,").replace("සත්‍ය", "තථ්‍ය").replace(" දැඩිවම", "")
+        other = {"n": 2, "stem": "$8{,}642$", "stem_si": "සත්‍ය අගය $8{,}642$ වේ."}
+        self.assertEqual(list(audit.findings({"questions": [q, other]}, None)), [])
     def test_difficulty_and_bilingual_noun_regressions(self):
         q = {"n": 1, "stem": "There are $12$ pins. Remove $3$ pins.",
              "stem_si": "පින් $12$ ක් තිබේ. පින් $3$ ක් ඉවත් කරන්න.",

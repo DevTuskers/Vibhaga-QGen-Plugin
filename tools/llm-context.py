@@ -49,10 +49,17 @@ def run_scope(args):
                           stderr=subprocess.PIPE, check=True).stdout.strip()
 
 def brief(card, grade):
-    return run_scope(['python3', 'tools/scope-cards.py', 'brief', card, '--grade', str(grade), '--writer'])
+    text = run_scope(['python3', 'tools/scope-cards.py', 'brief', card, '--grade', str(grade), '--writer'])
+    return '\n'.join(line for line in text.splitlines()
+                     if not line.lstrip().startswith(('grounds:', 'examples/exercises/activities:')))
 
 def lesson_section(card, grade, section):
-    return run_scope(['python3', 'tools/scope-cards.py', 'lesson', card, '--grade', str(grade), '--section', section])
+    text = run_scope(['python3', 'tools/scope-cards.py', 'lesson', card, '--grade', str(grade), '--section', section])
+    number = r'[ \t]*\.[ \t]*'.join(map(re.escape, section.split('.')))
+    heading = re.search(rf'^#{{1,6}}[ \t]+{number}(?:[ \t]+[^\r\n]*)?$', text, re.M)
+    if heading is None:
+        raise SystemExit(f'selected section {section} has no matching lesson heading')
+    return heading[0]
 
 def default_sections(brief_text):
     out=[]
@@ -194,7 +201,7 @@ def main():
     ap.add_argument('--plan')
     ap.add_argument('--signals')
     ap.add_argument('--dedup')
-    ap.add_argument('--notes')
+    ap.add_argument('--notes', help='writer-safe teaching summaries, without examples, exercises, activities or grounds')
     ap.add_argument('--task')
     ap.add_argument('--out')
     build(ap.parse_args())

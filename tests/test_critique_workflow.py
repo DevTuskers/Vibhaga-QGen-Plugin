@@ -195,6 +195,20 @@ class CritiqueWorkflowTests(unittest.TestCase):
             self.run_round({"stage": "plan", "round": 3})
         self.assertEqual(self.events, ["register"])
 
+    def test_explicit_owner_approval_allows_only_third_plan_round(self):
+        config = {
+            "stage": "plan", "round": 3, "owner_approved_plan_round_3": True,
+            "reports": {"plan": str(self.critic / "plan-r3.md")},
+            "plan": {"items": "/test/replacements.yaml", "similar": "/test/similar.json",
+                     "dedup": "/test/dedup.md", "signals": "/test/signals.md", "cards": []},
+        }
+        self.run_round(config)
+        self.assertEqual(len(self.events), 2)
+        self.assertIn("/test/replacements.yaml", self.events[1][0])
+        for changes in ({"round": 4}, {"stage": "batch"}, {"owner_approved_plan_round_3": "true"}):
+            with self.subTest(changes=changes), self.assertRaisesRegex(ValueError, "owner_approved_plan_round_3"):
+                self.run_round({**config, **changes})
+
     def test_plan_without_accessibility_report_runs_plan_only(self):
         self.run_round({
             "stage": "plan", "round": 1, "reports": {"plan": str(self.critic / "plan-r1.md")},
