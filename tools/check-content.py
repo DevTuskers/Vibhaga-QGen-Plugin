@@ -43,7 +43,7 @@ OTHER_ITEMS = {
 }
 SMALL_STEP = re.compile(r"\s*(\d{1,2})\s*([+−-])\s*(\d{1,2})\s*=\s*(\d{1,3})\s*")
 REASONING = re.compile(r"\b(?:why|explain|justify|prove|compare|show that|fewest|minimum|maximum)\b", re.I)
-GROUP_SEPARATOR = r"\\,|\\ |[\u2009\u202f\u00a0]|\{,\}|,"
+GROUP_SEPARATOR = r"\\,[ \t]*|\\ |[\u2009\u202f\u00a0]|\{,\}|,"
 GROUPED_INTEGER = re.compile(rf"(?<![\d.,])\d{{1,3}}(?:(?:{GROUP_SEPARATOR})\d{{3}})+(?!\d)")
 EXACT_SI = {
     term: re.compile(rf"\b{term}\s+(?:එකතුව|අගය|මුළු\s+අගය)\b") for term in ("තථ්‍ය", "සත්‍ය")
@@ -114,7 +114,7 @@ def findings(doc, grade):
                 en, si = node.get(field), node.get(field + "_si")
                 for text in (en or "", si or ""):
                     for numeral in GROUPED_INTEGER.findall(text):
-                        grouping.update("comma" if "," in sep and sep != r"\," else "space"
+                        grouping.update("comma" if sep in (",", "{,}") else "space"
                                         for sep in re.findall(GROUP_SEPARATOR, numeral))
                 exact_terms.update(term for term, pattern in EXACT_SI.items() if pattern.search(si or ""))
                 if INTENSIFIED_COMPARISON_SI.search(si or ""):

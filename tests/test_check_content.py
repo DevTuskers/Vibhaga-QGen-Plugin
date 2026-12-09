@@ -12,6 +12,14 @@ spec.loader.exec_module(audit)
 
 
 class CheckContentTests(unittest.TestCase):
+    def test_tex_thin_space_with_trailing_whitespace_preserves_numeric_parity(self):
+        q = {"n": 1, "stem": r"There are $12\,345$ beads.", "stem_si": r"පබළු $12\, 345$ ක් ඇත."}
+        doc = {"questions": [q]}
+        self.assertEqual(list(audit.findings(doc, None)), [])
+        q["stem_si"] = q["stem_si"].replace("345", "346")
+        self.assertEqual(list(audit.findings(doc, None)),
+                         ["FAIL Q1.stem: English and Sinhala use different numeric values"])
+
     def test_grouping_and_sinhala_comparison_warnings_are_question_local(self):
         q = {"n": 1, "stem": r"The exact value is $7\,432$.", "stem_si": "තථ්‍ය අගය $7{,}432$ වේ.",
              "parts": [{"label": "a", "text": "Is it less than the estimate?",
