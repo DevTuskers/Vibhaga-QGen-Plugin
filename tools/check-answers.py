@@ -66,9 +66,6 @@ def die(msg: str) -> "None":
 # ---------------------------------------------------------------------------
 # The expression evaluator — an AST whitelist, never eval()
 # ---------------------------------------------------------------------------
-FUNCS = {"ceil": math.ceil, "floor": math.floor, "divmod": divmod, "min": min, "max": max,
-         "abs": abs, "sum": sum, "round": round, "sorted": sorted, "int": int,
-         "len": len}
 _BIN = {ast.Add: lambda a, b: a + b, ast.Sub: lambda a, b: a - b,
         ast.Mult: lambda a, b: a * b, ast.Div: lambda a, b: a / b,
         ast.FloorDiv: lambda a, b: a // b, ast.Mod: lambda a, b: a % b}
@@ -86,6 +83,25 @@ NONE_CHECK = re.compile(r"^none\s*(?:—|-)\s*(.+)$", re.S)
 
 class Refuse(ValueError):
     """A construct outside the whitelist, or a resource bound hit."""
+
+
+def round_half_up(value, ndigits=0):
+    """Round to a decimal place, with ties away from zero."""
+    if type(ndigits) is not int or not -15 <= ndigits <= 400:
+        raise Refuse("round_half_up ndigits must be an integer in [-15, 400]")
+    if type(value) not in (int, float, Fraction):
+        raise Refuse("round_half_up needs a number")
+    exact = Fraction(str(value)) if isinstance(value, float) else Fraction(value)
+    precision = Fraction(10) ** -ndigits
+    scaled = abs(exact) / precision
+    n, remainder = divmod(scaled.numerator, scaled.denominator)
+    rounded = (n + (2 * remainder >= scaled.denominator)) * precision
+    return -rounded if exact < 0 else rounded
+
+
+FUNCS = {"ceil": math.ceil, "floor": math.floor, "divmod": divmod, "min": min, "max": max,
+         "abs": abs, "sum": sum, "round": round, "round_half_up": round_half_up,
+         "sorted": sorted, "int": int, "len": len}
 
 
 def _cap(v):
@@ -473,13 +489,7 @@ def check_worked_math(approach, approach_si):
                                 exponent = -len(right.partition(".")[2])
                             else:
                                 exponent = len(right) - len(right.rstrip("0")) if b else 0
-                        if not -400 <= exponent <= 15:
-                            raise Refuse("rounding place outside the permitted range")
-                        precision = Fraction(10) ** exponent
-                        scaled = abs(a) / precision
-                        n, remainder = divmod(scaled.numerator, scaled.denominator)
-                        rounded = (n + (2 * remainder >= scaled.denominator)) * precision
-                        ok = (-rounded if a < 0 else rounded) == b
+                        ok = round_half_up(a, -exponent) == b
                     else:
                         ok = abs(a - b) <= 4 * max(math.ulp(a), math.ulp(b))
                 except (Refuse, ArithmeticError, SyntaxError, ValueError, TypeError, RecursionError):

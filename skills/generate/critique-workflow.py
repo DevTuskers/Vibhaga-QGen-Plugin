@@ -75,7 +75,10 @@ def jobs_for(cfg):
     stage, round_number = cfg["stage"], cfg["round"]
     if stage not in ("plan", "batch") or type(round_number) is not int:
         raise ValueError("Expected plan or batch stage and an integer round")
-    limit = {"plan": 2, "batch": 3}
+    exceptional = cfg.get("owner_approved_plan_round_3", False)
+    if type(exceptional) is not bool or (exceptional and (stage != "plan" or round_number != 3)):
+        raise ValueError("owner_approved_plan_round_3 must be a boolean and may only be true for plan round 3")
+    limit = {"plan": 3 if exceptional else 2, "batch": 3}
     if not 1 <= round_number <= limit[stage]:
         raise ValueError(f"{stage} critique round limit exceeded")
     if stage == "plan":

@@ -45,6 +45,24 @@ def run_tool(path) -> subprocess.CompletedProcess:
 
 
 class CheckAnswersTest(unittest.TestCase):
+    def test_exact_half_up_and_unchanged_ties_to_even(self):
+        with tempfile.TemporaryDirectory() as td:
+            source = BASE.replace("40 * 23 == 920",
+                                  "round_half_up(2450, -2) == 2500 and round(2450, -2) == 2400"
+                                  " and round_half_up(1.005, 2) == 1.01"
+                                  " and round_half_up(-1.005, 2) == -1.01"
+                                  " and round_half_up(1049 / 1000, 1) == 1.0"
+                                  " and round_half_up(5 / 2) == 3").replace("$920$", "$2500$")
+            content = Path(td) / "content.yaml"
+            content.write_text(source, encoding="utf-8")
+            proc = run_tool(content)
+            self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+            content.write_text(source.replace("round_half_up(2450, -2)", "round_half_up(2450, 401)"),
+                               encoding="utf-8")
+            proc = run_tool(content)
+            self.assertNotEqual(proc.returncode, 0)
+            self.assertIn("round_half_up ndigits", proc.stdout + proc.stderr)
+
     def test_worked_links_in_both_media_are_checked_even_without_final_check(self):
         with tempfile.TemporaryDirectory() as td:
             run = write_run(Path(td), """\
