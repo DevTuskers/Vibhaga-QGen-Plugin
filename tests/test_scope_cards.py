@@ -456,6 +456,26 @@ class ScopeCardsTest(unittest.TestCase):
             r = self.check(corpus)
             self.assertEqual(r.returncode, 0, r.stdout)
 
+    def test_check_uses_syllabus_order_for_same_grade_prerequisites(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            corpus = self.make_corpus(tmp)
+            manifest = corpus / "maths" / "grade-06" / "manifest.yaml"
+            original = manifest.read_text(encoding="utf-8")
+            manifest.write_text(original + "\nsyllabus_order: [2, 1]\n",
+                                encoding="utf-8")
+            self.draft(corpus)
+            self.curate_all(corpus)
+            self.curate(corpus, "01-Alpha", {
+                **CURATED, "prerequisites": [{"lesson": "grade-06/02", "why": "taught first"}]})
+            r = self.check(corpus)
+            self.assertEqual(r.returncode, 0, r.stdout)
+
+            self.curate(corpus, "02-Beta", {
+                **CURATED, "prerequisites": [{"lesson": "grade-06/01", "why": "taught later"}]})
+            r = self.check(corpus)
+            self.assertEqual(r.returncode, 1, r.stdout)
+            self.assertIn("not earlier in the syllabus teaching order", r.stdout)
+
     def test_check_fails_hook_counts(self):
         with tempfile.TemporaryDirectory() as tmp:
             corpus = self.make_corpus(tmp)

@@ -696,6 +696,20 @@ def manifest_lessons(gd: Path) -> list[int]:
     return out
 
 
+def syllabus_positions(gd: Path, included: list[int]) -> dict[int, int]:
+    manifest = gd / "manifest.yaml"
+    data = import_yaml().safe_load(manifest.read_text(encoding="utf-8"))
+    order = data.get("syllabus_order")
+    if order is None:
+        return {}
+    if (not isinstance(order, list) or any(type(chapter) is not int for chapter in order)
+            or len(order) != data.get("official_lessons", len(order))
+            or sorted(order) != list(range(1, len(order) + 1))
+            or not set(included).issubset(order)):
+        die(f"{manifest}: syllabus_order must list each official lesson once")
+    return {chapter: position for position, chapter in enumerate(order)}
+
+
 def lesson_files(gd: Path) -> dict[int, Path]:
     out = {}
     ldir = gd / "lessons"
@@ -860,7 +874,7 @@ def grounds_problems(item: dict, where: str, lesson_text_nfc: str,
 
 
 def curated_problems(curated: dict, lesson_text_nfc: str, card_lesson: int,
-                     grade: int, cards: Path) -> tuple[list[str], int]:
+                     grade: int, cards: Path, positions: dict[int, int]) -> tuple[list[str], int]:
     """(problems, ungrounded count) — prerequisites/difficulty_hooks entries without a
     `grounds` list are counted; the caller prints them as ONE WARN line per card."""
     probs = []
@@ -920,7 +934,9 @@ def curated_problems(curated: dict, lesson_text_nfc: str, card_lesson: int,
             gg, nn = int(m.group(1)), int(m.group(2))
             if gg != grade:
                 probs.append(f"{where}: same-grade form grade-NN/MM must use this grade ({grade:02d})")
-            elif nn >= card_lesson:
+            elif positions and (nn not in positions or positions[nn] >= positions[card_lesson]):
+                probs.append(f"{where}: {ref} is not earlier in the syllabus teaching order")
+            elif not positions and nn >= card_lesson:
                 probs.append(f"{where}: {ref} is not a lower-numbered lesson")
             elif not list(cards.glob(f"{nn:02d}-*.yaml")):
                 probs.append(f"{where}: no scope card for {ref}")
@@ -955,7 +971,8 @@ def curated_problems(curated: dict, lesson_text_nfc: str, card_lesson: int,
 
 
 def check_card(cpath: Path, lesson_path: Path, grade: int, lesson_number: int,
-               cards: Path, lesson_text_nfc: str, ctx: dict) -> tuple[list[str], int]:
+               cards: Path, lesson_text_nfc: str, ctx: dict,
+               positions: dict[int, int]) -> tuple[list[str], int]:
     """(problems, ungrounded count) — the second value is how many curated entries lack a
     `grounds` list; cmd_check prints it as one WARN line per card."""
     yaml = import_yaml()
@@ -976,7 +993,7 @@ def check_card(cpath: Path, lesson_path: Path, grade: int, lesson_number: int,
                          "(generated is tool-owned; phrases depend on every lesson in the "
                          "grade)")
         cur_probs, ungrounded = curated_problems(data["curated"], lesson_text_nfc,
-                                                 lesson_number, grade, cards)
+                                                 lesson_number, grade, cards, positions)
         probs += cur_probs
     return probs, ungrounded
 
@@ -987,6 +1004,7 @@ def cmd_check(args) -> int:
         refuse_ol(corpus)
     gd, included, files = require_grade(corpus, args.grade)
     cards = gd / "scope-cards"
+    positions = syllabus_positions(gd, included)
     ctx = build_context({n: files[n] for n in included})
     n_cards = n_ok = n_fail = 0
     for nn in included:
@@ -1000,7 +1018,7 @@ def cmd_check(args) -> int:
             print(f"{nn:02d}-<no card> FAIL: no scope card for lessons/{lp.name}")
             continue
         lesson_text = probe_norm(lp.read_text(encoding="utf-8"))
-        probs, ungrounded = check_card(cpath, lp, args.grade, nn, cards, lesson_text, ctx)
+        probs, ungrounded = check_card(cpath, lp, args.grade, nn, cards, lesson_text, ctx, positions)
         if probs:
             n_fail += 1
             print(f"{cpath.name} FAIL: " + " · ".join(probs))

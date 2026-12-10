@@ -63,7 +63,8 @@ Open the lesson file and fill `curated:` for each `todo` card:
   probe that hits means the concept is probably taught — re-read the lesson and
   fix the item, never swap in a weaker probe. If no probe can honestly be absent, drop the item.
 - **`prerequisites`** — earlier lessons whose concepts this lesson's worked examples actually use:
-  `grade-06/05` form for the same grade (must be an existing, lower-numbered card) or
+  `grade-06/05` form for the same grade (must be an existing card earlier in the syllabus order,
+  or lower-numbered if the manifest doesn't declare a separate syllabus teaching order) or
   `grade-NN:<free text>` for an earlier grade. An empty list is fine. `grounds:` quotes below.
 - **`difficulty_hooks`** — 2–4 items, `level: M` or `H`, each naming the non-routine move this lesson
   makes possible (e.g. compare an angle with a right angle — not with a degree figure). These anchor
