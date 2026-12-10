@@ -338,7 +338,7 @@ needs_review:
 - en: significant figures
   grades:
   - 9
-  why: 'Searched all-grade lessons/scope-cards for standard form, significant figures, සම්මත ආකාර and scientific-notation definitions; G9 scope-card explicitly excludes significant-figure rounding (maths/grade-09/scope-cards/01-Round-Off-and-Scientific-Notation.yaml). Closest taught concept: විද්‍යාත්මක අංකනය (maths/grade-09/lessons/01-Round-Off-and-Scientific-Notation.md, A × 10ⁿ definition); standard form resolved separately, not a Sinhala label for significant figures.'
+  why: 'Searched all-grade lessons/scope-cards for standard form, significant figures, සම්මත ආකාර and scientific-notation definitions; G9 scope-card explicitly excludes significant-figure rounding (maths/grade-09/scope-cards/13-Round-Off-and-Scientific-Notation.yaml). Closest taught concept: විද්‍යාත්මක අංකනය (maths/grade-09/lessons/13-Round-Off-and-Scientific-Notation.md, A × 10ⁿ definition); standard form resolved separately, not a Sinhala label for significant figures.'
 - en: empty set symbol ∅
   grades:
   - 11
@@ -385,7 +385,7 @@ needs_review:
   - 9
   - 10
   - 11
-  why: 'Alias deliberately not assigned: කෝණ සමච්ඡේදකය and ලම්බ සමච්ඡේදකය identify distinct constructions (maths/grade-09/lessons/13-Loci-and-Constructions.md); use angle bisector or perpendicular bisector. The verb bisect/bisects is a separate action, not a synonym for either line.'
+  why: 'Alias deliberately not assigned: කෝණ සමච්ඡේදකය and ලම්බ සමච්ඡේදකය identify distinct constructions (maths/grade-09/lessons/14-Loci-and-Constructions.md); use angle bisector or perpendicular bisector. The verb bisect/bisects is a separate action, not a synonym for either line.'
 - en: non-empty set
   grades:
   - 8
@@ -559,7 +559,7 @@ not_taught:
     - 8
   Euclid's parallel postulate and non-Euclidean geometry:
     cards:
-    - maths/grade-09/scope-cards/15-Axioms.yaml
+    - maths/grade-09/scope-cards/07-Axioms.yaml
     grades:
     - 9
   Fibonacci-type patterns built from earlier terms:
@@ -955,7 +955,7 @@ not_taught:
     - 10
   algebraic fractions with variables in the denominator:
     cards:
-    - maths/grade-09/scope-cards/04-Fractions.yaml
+    - maths/grade-09/scope-cards/03-Fractions.yaml
     grades:
     - 9
   algebraic fractions — expressions like (x+1)/(x-2) with variables in numerator or denominator:
@@ -1285,7 +1285,7 @@ not_taught:
     - 11
   circumcircle and incircle construction:
     cards:
-    - maths/grade-09/scope-cards/13-Loci-and-Constructions.yaml
+    - maths/grade-09/scope-cards/14-Loci-and-Constructions.yaml
     grades:
     - 9
   circumference:
@@ -1342,7 +1342,7 @@ not_taught:
     - 7
   completing the square or quadratic formula:
     cards:
-    - maths/grade-09/scope-cards/06-Algebraic-Expressions.yaml
+    - maths/grade-09/scope-cards/05-Algebraic-Expressions.yaml
     grades:
     - 9
   completing the square or the discriminant:
@@ -1452,12 +1452,12 @@ not_taught:
     - 7
   constructing tangents to a circle:
     cards:
-    - maths/grade-09/scope-cards/13-Loci-and-Constructions.yaml
+    - maths/grade-09/scope-cards/14-Loci-and-Constructions.yaml
     grades:
     - 9
   continued fractions:
     cards:
-    - maths/grade-09/scope-cards/04-Fractions.yaml
+    - maths/grade-09/scope-cards/03-Fractions.yaml
     grades:
     - 9
   converse of Pythagoras theorem to test if a triangle is right-angled:
@@ -1647,7 +1647,7 @@ not_taught:
     - 11
   depreciation of assets:
     cards:
-    - maths/grade-09/scope-cards/05-Percentages.yaml
+    - maths/grade-09/scope-cards/04-Percentages.yaml
     grades:
     - 9
   deriving areas or volumes by the square or cube of the scale:
@@ -1777,12 +1777,12 @@ not_taught:
     - 11
   expansion of binomial cubes (a + b)^3:
     cards:
-    - maths/grade-09/scope-cards/06-Algebraic-Expressions.yaml
+    - maths/grade-09/scope-cards/05-Algebraic-Expressions.yaml
     grades:
     - 9
   expansion of trinomial squared (a + b + c)^2:
     cards:
-    - maths/grade-09/scope-cards/06-Algebraic-Expressions.yaml
+    - maths/grade-09/scope-cards/05-Algebraic-Expressions.yaml
     grades:
     - 9
   expectation and expected value:
@@ -1822,7 +1822,7 @@ not_taught:
     - 7
   factor theorem or synthetic division of polynomials:
     cards:
-    - maths/grade-09/scope-cards/07-Factors-of-the-Algebraic-Expressions.yaml
+    - maths/grade-09/scope-cards/06-Factors-of-the-Algebraic-Expressions.yaml
     grades:
     - 9
   factoring a sum or difference of cubes (a³ ± b³):
@@ -1832,12 +1832,12 @@ not_taught:
     - 11
   factoring quadratic expressions of form ax^2 + bx + c with leading coefficient a != 1:
     cards:
-    - maths/grade-09/scope-cards/07-Factors-of-the-Algebraic-Expressions.yaml
+    - maths/grade-09/scope-cards/06-Factors-of-the-Algebraic-Expressions.yaml
     grades:
     - 9
   factoring sum or difference of cubes a^3 ± b^3:
     cards:
-    - maths/grade-09/scope-cards/07-Factors-of-the-Algebraic-Expressions.yaml
+    - maths/grade-09/scope-cards/06-Factors-of-the-Algebraic-Expressions.yaml
     grades:
     - 9
   factorising an expression:
@@ -1867,7 +1867,7 @@ not_taught:
     - 7
   formal addition, subtraction and division of numbers in scientific notation using index laws:
     cards:
-    - maths/grade-09/scope-cards/01-Round-Off-and-Scientific-Notation.yaml
+    - maths/grade-09/scope-cards/13-Round-Off-and-Scientific-Notation.yaml
     grades:
     - 9
   formal probability laws in set notation — P(A∪B), P(A∩B) and the multiplication law:
@@ -1877,7 +1877,7 @@ not_taught:
     - 9
   formal proof by contradiction (reductio ad absurdum):
     cards:
-    - maths/grade-09/scope-cards/15-Axioms.yaml
+    - maths/grade-09/scope-cards/07-Axioms.yaml
     grades:
     - 9
   formal triangle congruence proofs (AAS, SAS, SSS, RHS):
@@ -1922,7 +1922,7 @@ not_taught:
     - 10
   geometric progressions and general term ar^(n-1):
     cards:
-    - maths/grade-09/scope-cards/03-Number-Patterns.yaml
+    - maths/grade-09/scope-cards/01-Number-Patterns.yaml
     grades:
     - 9
   geometric transformations of figures by reflection or rotation:
@@ -2166,7 +2166,7 @@ not_taught:
     - 10
   logarithms, mantissa and characteristic:
     cards:
-    - maths/grade-09/scope-cards/01-Round-Off-and-Scientific-Notation.yaml
+    - maths/grade-09/scope-cards/13-Round-Off-and-Scientific-Notation.yaml
     grades:
     - 9
   map and model scales:
@@ -2231,7 +2231,7 @@ not_taught:
     - 6
   modern axiomatic set theory (Peano axioms):
     cards:
-    - maths/grade-09/scope-cards/15-Axioms.yaml
+    - maths/grade-09/scope-cards/07-Axioms.yaml
     grades:
     - 9
   more than one unknown:
@@ -2309,7 +2309,7 @@ not_taught:
     - 10
   non-linear simultaneous equations:
     cards:
-    - maths/grade-09/scope-cards/14-Equations.yaml
+    - maths/grade-09/scope-cards/15-Equations.yaml
     grades:
     - 9
   oblique (non-right) cylinders and prisms:
@@ -2516,7 +2516,7 @@ not_taught:
     - 11
   quadratic number patterns with constant second differences:
     cards:
-    - maths/grade-09/scope-cards/03-Number-Patterns.yaml
+    - maths/grade-09/scope-cards/01-Number-Patterns.yaml
     grades:
     - 9
   quadratic or curved-boundary inequalities (e.g. x² < 9, y ≥ x²):
@@ -2576,7 +2576,7 @@ not_taught:
     - 7
   recurring decimals converted to fractions:
     cards:
-    - maths/grade-09/scope-cards/04-Fractions.yaml
+    - maths/grade-09/scope-cards/03-Fractions.yaml
     grades:
     - 9
   recurring or non-terminating decimals:
@@ -2637,7 +2637,7 @@ not_taught:
     - 7
   rounding to significant figures:
     cards:
-    - maths/grade-09/scope-cards/01-Round-Off-and-Scientific-Notation.yaml
+    - maths/grade-09/scope-cards/13-Round-Off-and-Scientific-Notation.yaml
     grades:
     - 9
   rounding to the nearest hundred or thousand:
@@ -2717,7 +2717,7 @@ not_taught:
     - 10
   simple interest and compound interest:
     cards:
-    - maths/grade-09/scope-cards/05-Percentages.yaml
+    - maths/grade-09/scope-cards/04-Percentages.yaml
     grades:
     - 9
   simplifying algebraic fractions:
@@ -2747,7 +2747,7 @@ not_taught:
     - 10
   simultaneous equations with different coefficient magnitudes requiring LCM scaling:
     cards:
-    - maths/grade-09/scope-cards/14-Equations.yaml
+    - maths/grade-09/scope-cards/15-Equations.yaml
     grades:
     - 9
   sine and cosine rules in triangles:
@@ -2797,7 +2797,7 @@ not_taught:
     - 7
   solving quadratic equations ax^2 + bx + c = 0:
     cards:
-    - maths/grade-09/scope-cards/14-Equations.yaml
+    - maths/grade-09/scope-cards/15-Equations.yaml
     grades:
     - 9
   solving quadratic equations — using factors to solve ax² + bx + c = 0:
@@ -2877,7 +2877,7 @@ not_taught:
     - 9
   sum of n terms formula S_n:
     cards:
-    - maths/grade-09/scope-cards/03-Number-Patterns.yaml
+    - maths/grade-09/scope-cards/01-Number-Patterns.yaml
     grades:
     - 9
   sum or difference of cubes:
@@ -2957,7 +2957,7 @@ not_taught:
     - 10
   taxation including income tax, rates and value added tax:
     cards:
-    - maths/grade-09/scope-cards/05-Percentages.yaml
+    - maths/grade-09/scope-cards/04-Percentages.yaml
     grades:
     - 9
   taxes, VAT and other percentage levies:
@@ -3169,7 +3169,7 @@ not_taught:
     - 9
   triangle construction given three sides only (SSS):
     cards:
-    - maths/grade-09/scope-cards/13-Loci-and-Constructions.yaml
+    - maths/grade-09/scope-cards/14-Loci-and-Constructions.yaml
     grades:
     - 9
   trigonometric area formula for triangles 1/2 ab sin C:
@@ -3469,7 +3469,7 @@ terms:
       9:
         si: මහා පොදු සාධකය
         sources:
-        - maths/grade-09/lessons/07-Factors-of-the-Algebraic-Expressions.md
+        - maths/grade-09/lessons/06-Factors-of-the-Algebraic-Expressions.md
     note: alias of highest common factor
   GCDs:
     grades:
@@ -3490,7 +3490,7 @@ terms:
       9:
         si: මහා පොදු සාධකය
         sources:
-        - maths/grade-09/lessons/07-Factors-of-the-Algebraic-Expressions.md
+        - maths/grade-09/lessons/06-Factors-of-the-Algebraic-Expressions.md
     note: alias of highest common factor
   Greenwich Mean Time:
     grades:
@@ -3525,7 +3525,7 @@ terms:
       9:
         si: මහා පොදු සාධකය
         sources:
-        - maths/grade-09/lessons/07-Factors-of-the-Algebraic-Expressions.md
+        - maths/grade-09/lessons/06-Factors-of-the-Algebraic-Expressions.md
     note: alias of highest common factor
   HCFs:
     grades:
@@ -3546,7 +3546,7 @@ terms:
       9:
         si: මහා පොදු සාධකය
         sources:
-        - maths/grade-09/lessons/07-Factors-of-the-Algebraic-Expressions.md
+        - maths/grade-09/lessons/06-Factors-of-the-Algebraic-Expressions.md
     note: alias of highest common factor
   Hindu-Arabic number system:
     grades:
@@ -3577,7 +3577,7 @@ terms:
       9:
         si: කුඩා ම පොදු ගුණාකාරය
         sources:
-        - maths/grade-09/lessons/14-Equations.md
+        - maths/grade-09/lessons/15-Equations.md
       10:
         si: කුඩා ම පොදු ගුණාකාරය
         sources:
@@ -3596,7 +3596,7 @@ terms:
       9:
         si: කුඩා ම පොදු ගුණාකාරය
         sources:
-        - maths/grade-09/lessons/14-Equations.md
+        - maths/grade-09/lessons/15-Equations.md
       10:
         si: කුඩා ම පොදු ගුණාකාරය
         sources:
@@ -3943,14 +3943,14 @@ terms:
         - වීජීය ප්‍රකාශන
         si: වීජීය ප්‍රකාශනය
         sources:
-        - maths/grade-09/lessons/04-Fractions.md
-        - maths/grade-09/lessons/06-Algebraic-Expressions.md
-        - maths/grade-09/lessons/07-Factors-of-the-Algebraic-Expressions.md
+        - maths/grade-09/lessons/03-Fractions.md
+        - maths/grade-09/lessons/05-Algebraic-Expressions.md
+        - maths/grade-09/lessons/06-Factors-of-the-Algebraic-Expressions.md
         - maths/grade-09/lessons/12-Indices.md
-        - maths/grade-09/lessons/14-Equations.md
+        - maths/grade-09/lessons/15-Equations.md
         - maths/grade-09/lessons/26-Algebraic-Fractions.md
-        - maths/grade-09/scope-cards/06-Algebraic-Expressions.yaml
-        - maths/grade-09/scope-cards/07-Factors-of-the-Algebraic-Expressions.yaml
+        - maths/grade-09/scope-cards/05-Algebraic-Expressions.yaml
+        - maths/grade-09/scope-cards/06-Factors-of-the-Algebraic-Expressions.yaml
         - maths/grade-09/scope-cards/12-Indices.yaml
         - maths/grade-09/scope-cards/26-Algebraic-Fractions.yaml
       10:
@@ -4000,14 +4000,14 @@ terms:
         - වීජීය ප්‍රකාශන
         si: වීජීය ප්‍රකාශනය
         sources:
-        - maths/grade-09/lessons/04-Fractions.md
-        - maths/grade-09/lessons/06-Algebraic-Expressions.md
-        - maths/grade-09/lessons/07-Factors-of-the-Algebraic-Expressions.md
+        - maths/grade-09/lessons/03-Fractions.md
+        - maths/grade-09/lessons/05-Algebraic-Expressions.md
+        - maths/grade-09/lessons/06-Factors-of-the-Algebraic-Expressions.md
         - maths/grade-09/lessons/12-Indices.md
-        - maths/grade-09/lessons/14-Equations.md
+        - maths/grade-09/lessons/15-Equations.md
         - maths/grade-09/lessons/26-Algebraic-Fractions.md
-        - maths/grade-09/scope-cards/06-Algebraic-Expressions.yaml
-        - maths/grade-09/scope-cards/07-Factors-of-the-Algebraic-Expressions.yaml
+        - maths/grade-09/scope-cards/05-Algebraic-Expressions.yaml
+        - maths/grade-09/scope-cards/06-Factors-of-the-Algebraic-Expressions.yaml
         - maths/grade-09/scope-cards/12-Indices.yaml
         - maths/grade-09/scope-cards/26-Algebraic-Fractions.yaml
       10:
@@ -4084,7 +4084,7 @@ terms:
       9:
         si: වීජීය පද
         sources:
-        - maths/grade-09/lessons/06-Algebraic-Expressions.md
+        - maths/grade-09/lessons/05-Algebraic-Expressions.md
       10:
         si: වීජීය පද
         sources:
@@ -4106,7 +4106,7 @@ terms:
       9:
         si: වීජීය පද
         sources:
-        - maths/grade-09/lessons/06-Algebraic-Expressions.md
+        - maths/grade-09/lessons/05-Algebraic-Expressions.md
       10:
         si: වීජීය පද
         sources:
@@ -4277,9 +4277,9 @@ terms:
         - කෝණ සමච්ඡේදක
         si: කෝණ සමච්ඡේදකය
         sources:
-        - maths/grade-09/lessons/13-Loci-and-Constructions.md
+        - maths/grade-09/lessons/14-Loci-and-Constructions.md
         - maths/grade-09/lessons/18-Circumference-of-a-Circle.md
-        - maths/grade-09/scope-cards/13-Loci-and-Constructions.yaml
+        - maths/grade-09/scope-cards/14-Loci-and-Constructions.yaml
       10:
         si: කෝණ සමච්ඡේදකය
         sources:
@@ -4296,9 +4296,9 @@ terms:
         - කෝණ සමච්ඡේදක
         si: කෝණ සමච්ඡේදකය
         sources:
-        - maths/grade-09/lessons/13-Loci-and-Constructions.md
+        - maths/grade-09/lessons/14-Loci-and-Constructions.md
         - maths/grade-09/lessons/18-Circumference-of-a-Circle.md
-        - maths/grade-09/scope-cards/13-Loci-and-Constructions.yaml
+        - maths/grade-09/scope-cards/14-Loci-and-Constructions.yaml
       10:
         si: කෝණ සමච්ඡේදකය
         sources:
@@ -4315,9 +4315,9 @@ terms:
         - කෝණ සමච්ඡේදක
         si: කෝණ සමච්ඡේදකය
         sources:
-        - maths/grade-09/lessons/13-Loci-and-Constructions.md
+        - maths/grade-09/lessons/14-Loci-and-Constructions.md
         - maths/grade-09/lessons/18-Circumference-of-a-Circle.md
-        - maths/grade-09/scope-cards/13-Loci-and-Constructions.yaml
+        - maths/grade-09/scope-cards/14-Loci-and-Constructions.yaml
       10:
         si: කෝණ සමච්ඡේදකය
         sources:
@@ -4333,9 +4333,9 @@ terms:
         - කෝණ සමච්ඡේදක
         si: කෝණ සමච්ඡේදකය
         sources:
-        - maths/grade-09/lessons/13-Loci-and-Constructions.md
+        - maths/grade-09/lessons/14-Loci-and-Constructions.md
         - maths/grade-09/lessons/18-Circumference-of-a-Circle.md
-        - maths/grade-09/scope-cards/13-Loci-and-Constructions.yaml
+        - maths/grade-09/scope-cards/14-Loci-and-Constructions.yaml
       10:
         si: කෝණ සමච්ඡේදකය
         sources:
@@ -4727,23 +4727,23 @@ terms:
         - වර්ගඵල
         si: වර්ගඵලය
         sources:
-        - maths/grade-09/lessons/01-Round-Off-and-Scientific-Notation.md
-        - maths/grade-09/lessons/04-Fractions.md
-        - maths/grade-09/lessons/06-Algebraic-Expressions.md
-        - maths/grade-09/lessons/07-Factors-of-the-Algebraic-Expressions.md
+        - maths/grade-09/lessons/13-Round-Off-and-Scientific-Notation.md
+        - maths/grade-09/lessons/03-Fractions.md
+        - maths/grade-09/lessons/05-Algebraic-Expressions.md
+        - maths/grade-09/lessons/06-Factors-of-the-Algebraic-Expressions.md
         - maths/grade-09/lessons/09-Liquid-Measurements.md
         - maths/grade-09/lessons/10-Direct-Proportion.md
         - maths/grade-09/lessons/11-Calculator.md
-        - maths/grade-09/lessons/15-Axioms.md
+        - maths/grade-09/lessons/07-Axioms.md
         - maths/grade-09/lessons/19-Pythagoras-Relationship.md
         - maths/grade-09/lessons/23-Area.md
         - maths/grade-09/lessons/27-Scale-Diagrams.md
-        - maths/grade-09/scope-cards/01-Round-Off-and-Scientific-Notation.yaml
-        - maths/grade-09/scope-cards/06-Algebraic-Expressions.yaml
+        - maths/grade-09/scope-cards/13-Round-Off-and-Scientific-Notation.yaml
+        - maths/grade-09/scope-cards/05-Algebraic-Expressions.yaml
         - maths/grade-09/scope-cards/09-Liquid-Measurements.yaml
         - maths/grade-09/scope-cards/10-Direct-Proportion.yaml
         - maths/grade-09/scope-cards/11-Calculator.yaml
-        - maths/grade-09/scope-cards/15-Axioms.yaml
+        - maths/grade-09/scope-cards/07-Axioms.yaml
         - maths/grade-09/scope-cards/18-Circumference-of-a-Circle.yaml
         - maths/grade-09/scope-cards/19-Pythagoras-Relationship.yaml
         - maths/grade-09/scope-cards/23-Area.yaml
@@ -4838,23 +4838,23 @@ terms:
         - වර්ගඵල
         si: වර්ගඵලය
         sources:
-        - maths/grade-09/lessons/01-Round-Off-and-Scientific-Notation.md
-        - maths/grade-09/lessons/04-Fractions.md
-        - maths/grade-09/lessons/06-Algebraic-Expressions.md
-        - maths/grade-09/lessons/07-Factors-of-the-Algebraic-Expressions.md
+        - maths/grade-09/lessons/13-Round-Off-and-Scientific-Notation.md
+        - maths/grade-09/lessons/03-Fractions.md
+        - maths/grade-09/lessons/05-Algebraic-Expressions.md
+        - maths/grade-09/lessons/06-Factors-of-the-Algebraic-Expressions.md
         - maths/grade-09/lessons/09-Liquid-Measurements.md
         - maths/grade-09/lessons/10-Direct-Proportion.md
         - maths/grade-09/lessons/11-Calculator.md
-        - maths/grade-09/lessons/15-Axioms.md
+        - maths/grade-09/lessons/07-Axioms.md
         - maths/grade-09/lessons/19-Pythagoras-Relationship.md
         - maths/grade-09/lessons/23-Area.md
         - maths/grade-09/lessons/27-Scale-Diagrams.md
-        - maths/grade-09/scope-cards/01-Round-Off-and-Scientific-Notation.yaml
-        - maths/grade-09/scope-cards/06-Algebraic-Expressions.yaml
+        - maths/grade-09/scope-cards/13-Round-Off-and-Scientific-Notation.yaml
+        - maths/grade-09/scope-cards/05-Algebraic-Expressions.yaml
         - maths/grade-09/scope-cards/09-Liquid-Measurements.yaml
         - maths/grade-09/scope-cards/10-Direct-Proportion.yaml
         - maths/grade-09/scope-cards/11-Calculator.yaml
-        - maths/grade-09/scope-cards/15-Axioms.yaml
+        - maths/grade-09/scope-cards/07-Axioms.yaml
         - maths/grade-09/scope-cards/18-Circumference-of-a-Circle.yaml
         - maths/grade-09/scope-cards/19-Pythagoras-Relationship.yaml
         - maths/grade-09/scope-cards/23-Area.yaml
@@ -5061,7 +5061,7 @@ terms:
       9:
         si: සමමිති අක්ෂය
         sources:
-        - maths/grade-09/lessons/13-Loci-and-Constructions.md
+        - maths/grade-09/lessons/14-Loci-and-Constructions.md
       10:
         si: සමමිති අක්ෂය
         sources:
@@ -5087,9 +5087,9 @@ terms:
         - ප්‍රත්‍යක්ෂ
         si: ප්‍රත්‍යක්ෂය
         sources:
-        - maths/grade-09/lessons/14-Equations.md
-        - maths/grade-09/lessons/15-Axioms.md
-        - maths/grade-09/scope-cards/15-Axioms.yaml
+        - maths/grade-09/lessons/15-Equations.md
+        - maths/grade-09/lessons/07-Axioms.md
+        - maths/grade-09/scope-cards/07-Axioms.yaml
   axioms:
     grades:
       9:
@@ -5097,9 +5097,9 @@ terms:
         - ප්‍රත්‍යක්ෂ
         si: ප්‍රත්‍යක්ෂය
         sources:
-        - maths/grade-09/lessons/14-Equations.md
-        - maths/grade-09/lessons/15-Axioms.md
-        - maths/grade-09/scope-cards/15-Axioms.yaml
+        - maths/grade-09/lessons/15-Equations.md
+        - maths/grade-09/lessons/07-Axioms.md
+        - maths/grade-09/scope-cards/07-Axioms.yaml
     note: alias of axiom
   axis (of a cylinder):
     grades:
@@ -5128,7 +5128,7 @@ terms:
       9:
         si: සමමිති අක්ෂය
         sources:
-        - maths/grade-09/lessons/13-Loci-and-Constructions.md
+        - maths/grade-09/lessons/14-Loci-and-Constructions.md
       10:
         si: සමමිති අක්ෂය
         sources:
@@ -5231,8 +5231,8 @@ terms:
       9:
         si: මූලික පථ
         sources:
-        - maths/grade-09/lessons/13-Loci-and-Constructions.md
-        - maths/grade-09/scope-cards/13-Loci-and-Constructions.yaml
+        - maths/grade-09/lessons/14-Loci-and-Constructions.md
+        - maths/grade-09/scope-cards/14-Loci-and-Constructions.yaml
   bearing:
     grades:
       8:
@@ -5335,7 +5335,7 @@ terms:
         - ද්විපද ප්‍රකාශන
         si: ද්විපද ප්‍රකාශනය
         sources:
-        - maths/grade-09/lessons/07-Factors-of-the-Algebraic-Expressions.md
+        - maths/grade-09/lessons/06-Factors-of-the-Algebraic-Expressions.md
       10:
         alt:
         - ද්විපද ප්‍රකාශන
@@ -5357,7 +5357,7 @@ terms:
         - ද්විපද ප්‍රකාශන
         si: ද්විපද ප්‍රකාශනය
         sources:
-        - maths/grade-09/lessons/07-Factors-of-the-Algebraic-Expressions.md
+        - maths/grade-09/lessons/06-Factors-of-the-Algebraic-Expressions.md
       10:
         alt:
         - ද්විපද ප්‍රකාශන
@@ -5554,13 +5554,13 @@ terms:
         - කේන්ද්‍ර
         si: කේන්ද්‍රය
         sources:
-        - maths/grade-09/lessons/13-Loci-and-Constructions.md
-        - maths/grade-09/lessons/15-Axioms.md
+        - maths/grade-09/lessons/14-Loci-and-Constructions.md
+        - maths/grade-09/lessons/07-Axioms.md
         - maths/grade-09/lessons/18-Circumference-of-a-Circle.md
         - maths/grade-09/lessons/19-Pythagoras-Relationship.md
         - maths/grade-09/lessons/23-Area.md
-        - maths/grade-09/scope-cards/13-Loci-and-Constructions.yaml
-        - maths/grade-09/scope-cards/15-Axioms.yaml
+        - maths/grade-09/scope-cards/14-Loci-and-Constructions.yaml
+        - maths/grade-09/scope-cards/07-Axioms.yaml
         - maths/grade-09/scope-cards/18-Circumference-of-a-Circle.yaml
         - maths/grade-09/scope-cards/19-Pythagoras-Relationship.yaml
         - maths/grade-09/scope-cards/23-Area.yaml
@@ -5654,13 +5654,13 @@ terms:
         - කේන්ද්‍ර
         si: කේන්ද්‍රය
         sources:
-        - maths/grade-09/lessons/13-Loci-and-Constructions.md
-        - maths/grade-09/lessons/15-Axioms.md
+        - maths/grade-09/lessons/14-Loci-and-Constructions.md
+        - maths/grade-09/lessons/07-Axioms.md
         - maths/grade-09/lessons/18-Circumference-of-a-Circle.md
         - maths/grade-09/lessons/19-Pythagoras-Relationship.md
         - maths/grade-09/lessons/23-Area.md
-        - maths/grade-09/scope-cards/13-Loci-and-Constructions.yaml
-        - maths/grade-09/scope-cards/15-Axioms.yaml
+        - maths/grade-09/scope-cards/14-Loci-and-Constructions.yaml
+        - maths/grade-09/scope-cards/07-Axioms.yaml
         - maths/grade-09/scope-cards/18-Circumference-of-a-Circle.yaml
         - maths/grade-09/scope-cards/19-Pythagoras-Relationship.yaml
         - maths/grade-09/scope-cards/23-Area.yaml
@@ -5753,13 +5753,13 @@ terms:
         - කේන්ද්‍ර
         si: කේන්ද්‍රය
         sources:
-        - maths/grade-09/lessons/13-Loci-and-Constructions.md
-        - maths/grade-09/lessons/15-Axioms.md
+        - maths/grade-09/lessons/14-Loci-and-Constructions.md
+        - maths/grade-09/lessons/07-Axioms.md
         - maths/grade-09/lessons/18-Circumference-of-a-Circle.md
         - maths/grade-09/lessons/19-Pythagoras-Relationship.md
         - maths/grade-09/lessons/23-Area.md
-        - maths/grade-09/scope-cards/13-Loci-and-Constructions.yaml
-        - maths/grade-09/scope-cards/15-Axioms.yaml
+        - maths/grade-09/scope-cards/14-Loci-and-Constructions.yaml
+        - maths/grade-09/scope-cards/07-Axioms.yaml
         - maths/grade-09/scope-cards/18-Circumference-of-a-Circle.yaml
         - maths/grade-09/scope-cards/19-Pythagoras-Relationship.yaml
         - maths/grade-09/scope-cards/23-Area.yaml
@@ -5860,13 +5860,13 @@ terms:
         - කේන්ද්‍ර
         si: කේන්ද්‍රය
         sources:
-        - maths/grade-09/lessons/13-Loci-and-Constructions.md
-        - maths/grade-09/lessons/15-Axioms.md
+        - maths/grade-09/lessons/14-Loci-and-Constructions.md
+        - maths/grade-09/lessons/07-Axioms.md
         - maths/grade-09/lessons/18-Circumference-of-a-Circle.md
         - maths/grade-09/lessons/19-Pythagoras-Relationship.md
         - maths/grade-09/lessons/23-Area.md
-        - maths/grade-09/scope-cards/13-Loci-and-Constructions.yaml
-        - maths/grade-09/scope-cards/15-Axioms.yaml
+        - maths/grade-09/scope-cards/14-Loci-and-Constructions.yaml
+        - maths/grade-09/scope-cards/07-Axioms.yaml
         - maths/grade-09/scope-cards/18-Circumference-of-a-Circle.yaml
         - maths/grade-09/scope-cards/19-Pythagoras-Relationship.yaml
         - maths/grade-09/scope-cards/23-Area.yaml
@@ -6372,7 +6372,7 @@ terms:
         - සංගුණක
         si: සංගුණකය
         sources:
-        - maths/grade-09/lessons/14-Equations.md
+        - maths/grade-09/lessons/15-Equations.md
       10:
         si: සංගුණකය
         sources:
@@ -6407,7 +6407,7 @@ terms:
         - සංගුණක
         si: සංගුණකය
         sources:
-        - maths/grade-09/lessons/14-Equations.md
+        - maths/grade-09/lessons/15-Equations.md
       10:
         si: සංගුණකය
         sources:
@@ -6435,15 +6435,15 @@ terms:
       9:
         si: කොමිස් මුදල්
         sources:
-        - maths/grade-09/lessons/05-Percentages.md
-        - maths/grade-09/scope-cards/05-Percentages.yaml
+        - maths/grade-09/lessons/04-Percentages.md
+        - maths/grade-09/scope-cards/04-Percentages.yaml
   commissions:
     grades:
       9:
         si: කොමිස් මුදල්
         sources:
-        - maths/grade-09/lessons/05-Percentages.md
-        - maths/grade-09/scope-cards/05-Percentages.yaml
+        - maths/grade-09/lessons/04-Percentages.md
+        - maths/grade-09/scope-cards/04-Percentages.yaml
     note: alias of commission
   common arm:
     grades:
@@ -6457,8 +6457,8 @@ terms:
       9:
         si: පොදු අන්තරය
         sources:
-        - maths/grade-09/lessons/03-Number-Patterns.md
-        - maths/grade-09/scope-cards/03-Number-Patterns.yaml
+        - maths/grade-09/lessons/01-Number-Patterns.md
+        - maths/grade-09/scope-cards/01-Number-Patterns.yaml
       10:
         alt:
         - පොදු අන්තර
@@ -6893,11 +6893,11 @@ terms:
         - නිර්මාණ
         si: නිර්මාණය
         sources:
-        - maths/grade-09/lessons/13-Loci-and-Constructions.md
+        - maths/grade-09/lessons/14-Loci-and-Constructions.md
         - maths/grade-09/lessons/20-Graphs.md
         - maths/grade-09/lessons/23-Area.md
         - maths/grade-09/lessons/27-Scale-Diagrams.md
-        - maths/grade-09/scope-cards/13-Loci-and-Constructions.yaml
+        - maths/grade-09/scope-cards/14-Loci-and-Constructions.yaml
         - maths/grade-09/scope-cards/20-Graphs.yaml
       10:
         alt:
@@ -6987,11 +6987,11 @@ terms:
         - නිර්මාණ
         si: නිර්මාණය
         sources:
-        - maths/grade-09/lessons/13-Loci-and-Constructions.md
+        - maths/grade-09/lessons/14-Loci-and-Constructions.md
         - maths/grade-09/lessons/20-Graphs.md
         - maths/grade-09/lessons/23-Area.md
         - maths/grade-09/lessons/27-Scale-Diagrams.md
-        - maths/grade-09/scope-cards/13-Loci-and-Constructions.yaml
+        - maths/grade-09/scope-cards/14-Loci-and-Constructions.yaml
         - maths/grade-09/scope-cards/20-Graphs.yaml
       10:
         alt:
@@ -7195,8 +7195,8 @@ terms:
         - නිෂ්පාදන වියදම
         si: වියදම් වූ මුදල
         sources:
-        - maths/grade-09/lessons/05-Percentages.md
-        - maths/grade-09/scope-cards/05-Percentages.yaml
+        - maths/grade-09/lessons/04-Percentages.md
+        - maths/grade-09/scope-cards/04-Percentages.yaml
   cost prices:
     grades:
       9:
@@ -7205,8 +7205,8 @@ terms:
         - නිෂ්පාදන වියදම
         si: වියදම් වූ මුදල
         sources:
-        - maths/grade-09/lessons/05-Percentages.md
-        - maths/grade-09/scope-cards/05-Percentages.yaml
+        - maths/grade-09/lessons/04-Percentages.md
+        - maths/grade-09/scope-cards/04-Percentages.yaml
     note: alias of cost price
   counting number:
     grades:
@@ -7264,7 +7264,7 @@ terms:
         - ඡේදන ලක්ෂ්‍ය
         si: ඡේදන ලක්ෂ්‍යය
         sources:
-        - maths/grade-09/lessons/13-Loci-and-Constructions.md
+        - maths/grade-09/lessons/14-Loci-and-Constructions.md
   crossing points:
     grades:
       8:
@@ -7279,7 +7279,7 @@ terms:
         - ඡේදන ලක්ෂ්‍ය
         si: ඡේදන ලක්ෂ්‍යය
         sources:
-        - maths/grade-09/lessons/13-Loci-and-Constructions.md
+        - maths/grade-09/lessons/14-Loci-and-Constructions.md
     note: alias of crossing point
   cube:
     grades:
@@ -7368,9 +7368,9 @@ terms:
       9:
         si: ඝන සෙන්ටිමීටරය
         sources:
-        - maths/grade-09/lessons/01-Round-Off-and-Scientific-Notation.md
+        - maths/grade-09/lessons/13-Round-Off-and-Scientific-Notation.md
         - maths/grade-09/lessons/09-Liquid-Measurements.md
-        - maths/grade-09/scope-cards/01-Round-Off-and-Scientific-Notation.yaml
+        - maths/grade-09/scope-cards/13-Round-Off-and-Scientific-Notation.yaml
         - maths/grade-09/scope-cards/09-Liquid-Measurements.yaml
   cubic metre:
     grades:
@@ -7751,7 +7751,7 @@ terms:
       9:
         si: දශම
         sources:
-        - maths/grade-09/lessons/01-Round-Off-and-Scientific-Notation.md
+        - maths/grade-09/lessons/13-Round-Off-and-Scientific-Notation.md
       10:
         si: දශම
         sources:
@@ -7778,7 +7778,7 @@ terms:
       9:
         si: දශම තිත
         sources:
-        - maths/grade-09/lessons/01-Round-Off-and-Scientific-Notation.md
+        - maths/grade-09/lessons/13-Round-Off-and-Scientific-Notation.md
       10:
         si: දශම තිත
         sources:
@@ -7805,7 +7805,7 @@ terms:
       9:
         si: දශම තිත
         sources:
-        - maths/grade-09/lessons/01-Round-Off-and-Scientific-Notation.md
+        - maths/grade-09/lessons/13-Round-Off-and-Scientific-Notation.md
       10:
         si: දශම තිත
         sources:
@@ -7860,7 +7860,7 @@ terms:
       9:
         si: දශම
         sources:
-        - maths/grade-09/lessons/01-Round-Off-and-Scientific-Notation.md
+        - maths/grade-09/lessons/13-Round-Off-and-Scientific-Notation.md
       10:
         si: දශම
         sources:
@@ -7911,7 +7911,7 @@ terms:
       9:
         si: හරය
         sources:
-        - maths/grade-09/lessons/04-Fractions.md
+        - maths/grade-09/lessons/03-Fractions.md
       10:
         si: හරය
         sources:
@@ -7945,7 +7945,7 @@ terms:
       9:
         si: හරය
         sources:
-        - maths/grade-09/lessons/04-Fractions.md
+        - maths/grade-09/lessons/03-Fractions.md
       10:
         si: හරය
         sources:
@@ -8011,7 +8011,7 @@ terms:
       9:
         si: විෂ්කම්භය
         sources:
-        - maths/grade-09/lessons/01-Round-Off-and-Scientific-Notation.md
+        - maths/grade-09/lessons/13-Round-Off-and-Scientific-Notation.md
       10:
         alt:
         - විෂ්කම්භ
@@ -8049,7 +8049,7 @@ terms:
       9:
         si: විෂ්කම්භය
         sources:
-        - maths/grade-09/lessons/01-Round-Off-and-Scientific-Notation.md
+        - maths/grade-09/lessons/13-Round-Off-and-Scientific-Notation.md
       10:
         alt:
         - විෂ්කම්භ
@@ -8210,18 +8210,18 @@ terms:
       9:
         si: වට්ටම
         sources:
-        - maths/grade-09/lessons/05-Percentages.md
+        - maths/grade-09/lessons/04-Percentages.md
         - maths/grade-09/lessons/10-Direct-Proportion.md
-        - maths/grade-09/scope-cards/05-Percentages.yaml
+        - maths/grade-09/scope-cards/04-Percentages.yaml
         - maths/grade-09/scope-cards/10-Direct-Proportion.yaml
   discounts:
     grades:
       9:
         si: වට්ටම
         sources:
-        - maths/grade-09/lessons/05-Percentages.md
+        - maths/grade-09/lessons/04-Percentages.md
         - maths/grade-09/lessons/10-Direct-Proportion.md
-        - maths/grade-09/scope-cards/05-Percentages.yaml
+        - maths/grade-09/scope-cards/04-Percentages.yaml
         - maths/grade-09/scope-cards/10-Direct-Proportion.yaml
     note: alias of discount
   discrete data:
@@ -8570,8 +8570,8 @@ terms:
         - maths/grade-09/lessons/09-Liquid-Measurements.md
         - maths/grade-09/lessons/10-Direct-Proportion.md
         - maths/grade-09/lessons/12-Indices.md
-        - maths/grade-09/lessons/14-Equations.md
-        - maths/grade-09/lessons/15-Axioms.md
+        - maths/grade-09/lessons/15-Equations.md
+        - maths/grade-09/lessons/07-Axioms.md
         - maths/grade-09/lessons/16-Angles-of-a-Triangle.md
         - maths/grade-09/lessons/17-Formulae.md
         - maths/grade-09/lessons/18-Circumference-of-a-Circle.md
@@ -8581,8 +8581,8 @@ terms:
         - maths/grade-09/scope-cards/09-Liquid-Measurements.yaml
         - maths/grade-09/scope-cards/10-Direct-Proportion.yaml
         - maths/grade-09/scope-cards/12-Indices.yaml
-        - maths/grade-09/scope-cards/14-Equations.yaml
-        - maths/grade-09/scope-cards/15-Axioms.yaml
+        - maths/grade-09/scope-cards/15-Equations.yaml
+        - maths/grade-09/scope-cards/07-Axioms.yaml
         - maths/grade-09/scope-cards/20-Graphs.yaml
         - maths/grade-09/scope-cards/28-Data-Representation-and-Interpretation.yaml
       10:
@@ -8650,8 +8650,8 @@ terms:
         - maths/grade-09/lessons/09-Liquid-Measurements.md
         - maths/grade-09/lessons/10-Direct-Proportion.md
         - maths/grade-09/lessons/12-Indices.md
-        - maths/grade-09/lessons/14-Equations.md
-        - maths/grade-09/lessons/15-Axioms.md
+        - maths/grade-09/lessons/15-Equations.md
+        - maths/grade-09/lessons/07-Axioms.md
         - maths/grade-09/lessons/16-Angles-of-a-Triangle.md
         - maths/grade-09/lessons/17-Formulae.md
         - maths/grade-09/lessons/18-Circumference-of-a-Circle.md
@@ -8661,8 +8661,8 @@ terms:
         - maths/grade-09/scope-cards/09-Liquid-Measurements.yaml
         - maths/grade-09/scope-cards/10-Direct-Proportion.yaml
         - maths/grade-09/scope-cards/12-Indices.yaml
-        - maths/grade-09/scope-cards/14-Equations.yaml
-        - maths/grade-09/scope-cards/15-Axioms.yaml
+        - maths/grade-09/scope-cards/15-Equations.yaml
+        - maths/grade-09/scope-cards/07-Axioms.yaml
         - maths/grade-09/scope-cards/20-Graphs.yaml
         - maths/grade-09/scope-cards/28-Data-Representation-and-Interpretation.yaml
       10:
@@ -8848,7 +8848,7 @@ terms:
       9:
         si: තුල්‍ය භාග
         sources:
-        - maths/grade-09/lessons/04-Fractions.md
+        - maths/grade-09/lessons/03-Fractions.md
       10:
         alt:
         - තුල්‍ය භාග
@@ -8883,7 +8883,7 @@ terms:
       9:
         si: තුල්‍ය භාග
         sources:
-        - maths/grade-09/lessons/04-Fractions.md
+        - maths/grade-09/lessons/03-Fractions.md
       10:
         alt:
         - තුල්‍ය භාග
@@ -9297,9 +9297,9 @@ terms:
         - සාධක
         si: සාධකය
         sources:
-        - maths/grade-09/lessons/07-Factors-of-the-Algebraic-Expressions.md
+        - maths/grade-09/lessons/06-Factors-of-the-Algebraic-Expressions.md
         - maths/grade-09/lessons/26-Algebraic-Fractions.md
-        - maths/grade-09/scope-cards/07-Factors-of-the-Algebraic-Expressions.yaml
+        - maths/grade-09/scope-cards/06-Factors-of-the-Algebraic-Expressions.yaml
         - maths/grade-09/scope-cards/17-Formulae.yaml
         - maths/grade-09/scope-cards/26-Algebraic-Fractions.yaml
       10:
@@ -9320,7 +9320,7 @@ terms:
       9:
         si: සාධක වෙන් කිරීම
         sources:
-        - maths/grade-09/lessons/07-Factors-of-the-Algebraic-Expressions.md
+        - maths/grade-09/lessons/06-Factors-of-the-Algebraic-Expressions.md
   factors:
     grades:
       6:
@@ -9359,9 +9359,9 @@ terms:
         - සාධක
         si: සාධකය
         sources:
-        - maths/grade-09/lessons/07-Factors-of-the-Algebraic-Expressions.md
+        - maths/grade-09/lessons/06-Factors-of-the-Algebraic-Expressions.md
         - maths/grade-09/lessons/26-Algebraic-Fractions.md
-        - maths/grade-09/scope-cards/07-Factors-of-the-Algebraic-Expressions.yaml
+        - maths/grade-09/scope-cards/06-Factors-of-the-Algebraic-Expressions.yaml
         - maths/grade-09/scope-cards/17-Formulae.yaml
         - maths/grade-09/scope-cards/26-Algebraic-Fractions.yaml
       10:
@@ -9464,7 +9464,7 @@ terms:
         - සූත්‍ර
         si: සූත්‍රය
         sources:
-        - maths/grade-09/lessons/03-Number-Patterns.md
+        - maths/grade-09/lessons/01-Number-Patterns.md
         - maths/grade-09/lessons/17-Formulae.md
         - maths/grade-09/lessons/18-Circumference-of-a-Circle.md
         - maths/grade-09/lessons/28-Data-Representation-and-Interpretation.md
@@ -9504,7 +9504,7 @@ terms:
         - සූත්‍ර
         si: සූත්‍රය
         sources:
-        - maths/grade-09/lessons/03-Number-Patterns.md
+        - maths/grade-09/lessons/01-Number-Patterns.md
         - maths/grade-09/lessons/17-Formulae.md
         - maths/grade-09/lessons/18-Circumference-of-a-Circle.md
         - maths/grade-09/lessons/28-Data-Representation-and-Interpretation.md
@@ -9545,7 +9545,7 @@ terms:
         - සූත්‍ර
         si: සූත්‍රය
         sources:
-        - maths/grade-09/lessons/03-Number-Patterns.md
+        - maths/grade-09/lessons/01-Number-Patterns.md
         - maths/grade-09/lessons/17-Formulae.md
         - maths/grade-09/lessons/18-Circumference-of-a-Circle.md
         - maths/grade-09/lessons/28-Data-Representation-and-Interpretation.md
@@ -9621,16 +9621,16 @@ terms:
         - භාග
         si: භාගය
         sources:
-        - maths/grade-09/lessons/01-Round-Off-and-Scientific-Notation.md
-        - maths/grade-09/lessons/04-Fractions.md
-        - maths/grade-09/lessons/05-Percentages.md
+        - maths/grade-09/lessons/13-Round-Off-and-Scientific-Notation.md
+        - maths/grade-09/lessons/03-Fractions.md
+        - maths/grade-09/lessons/04-Percentages.md
         - maths/grade-09/lessons/10-Direct-Proportion.md
-        - maths/grade-09/lessons/13-Loci-and-Constructions.md
+        - maths/grade-09/lessons/14-Loci-and-Constructions.md
         - maths/grade-09/lessons/16-Angles-of-a-Triangle.md
         - maths/grade-09/lessons/26-Algebraic-Fractions.md
         - maths/grade-09/lessons/28-Data-Representation-and-Interpretation.md
-        - maths/grade-09/scope-cards/04-Fractions.yaml
-        - maths/grade-09/scope-cards/13-Loci-and-Constructions.yaml
+        - maths/grade-09/scope-cards/03-Fractions.yaml
+        - maths/grade-09/scope-cards/14-Loci-and-Constructions.yaml
         - maths/grade-09/scope-cards/26-Algebraic-Fractions.yaml
       10:
         alt:
@@ -9727,16 +9727,16 @@ terms:
         - භාග
         si: භාගය
         sources:
-        - maths/grade-09/lessons/01-Round-Off-and-Scientific-Notation.md
-        - maths/grade-09/lessons/04-Fractions.md
-        - maths/grade-09/lessons/05-Percentages.md
+        - maths/grade-09/lessons/13-Round-Off-and-Scientific-Notation.md
+        - maths/grade-09/lessons/03-Fractions.md
+        - maths/grade-09/lessons/04-Percentages.md
         - maths/grade-09/lessons/10-Direct-Proportion.md
-        - maths/grade-09/lessons/13-Loci-and-Constructions.md
+        - maths/grade-09/lessons/14-Loci-and-Constructions.md
         - maths/grade-09/lessons/16-Angles-of-a-Triangle.md
         - maths/grade-09/lessons/26-Algebraic-Fractions.md
         - maths/grade-09/lessons/28-Data-Representation-and-Interpretation.md
-        - maths/grade-09/scope-cards/04-Fractions.yaml
-        - maths/grade-09/scope-cards/13-Loci-and-Constructions.yaml
+        - maths/grade-09/scope-cards/03-Fractions.yaml
+        - maths/grade-09/scope-cards/14-Loci-and-Constructions.yaml
         - maths/grade-09/scope-cards/26-Algebraic-Fractions.yaml
       10:
         alt:
@@ -9929,7 +9929,7 @@ terms:
       9:
         si: සාධාරණ පදය
         sources:
-        - maths/grade-09/lessons/03-Number-Patterns.md
+        - maths/grade-09/lessons/01-Number-Patterns.md
   general terms:
     grades:
       8:
@@ -9942,7 +9942,7 @@ terms:
       9:
         si: සාධාරණ පදය
         sources:
-        - maths/grade-09/lessons/03-Number-Patterns.md
+        - maths/grade-09/lessons/01-Number-Patterns.md
     note: alias of general term
   generating form (of a set):
     grades:
@@ -10161,7 +10161,7 @@ terms:
       9:
         si: මහා පොදු සාධකය
         sources:
-        - maths/grade-09/lessons/07-Factors-of-the-Algebraic-Expressions.md
+        - maths/grade-09/lessons/06-Factors-of-the-Algebraic-Expressions.md
     note: alias of highest common factor
   greatest common factor:
     grades:
@@ -10182,7 +10182,7 @@ terms:
       9:
         si: මහා පොදු සාධකය
         sources:
-        - maths/grade-09/lessons/07-Factors-of-the-Algebraic-Expressions.md
+        - maths/grade-09/lessons/06-Factors-of-the-Algebraic-Expressions.md
     note: alias of highest common factor
   greatest common factors:
     grades:
@@ -10203,7 +10203,7 @@ terms:
       9:
         si: මහා පොදු සාධකය
         sources:
-        - maths/grade-09/lessons/07-Factors-of-the-Algebraic-Expressions.md
+        - maths/grade-09/lessons/06-Factors-of-the-Algebraic-Expressions.md
     note: alias of greatest common factor
   grouped frequency distribution:
     grades:
@@ -10368,7 +10368,7 @@ terms:
       9:
         si: මහා පොදු සාධකය
         sources:
-        - maths/grade-09/lessons/07-Factors-of-the-Algebraic-Expressions.md
+        - maths/grade-09/lessons/06-Factors-of-the-Algebraic-Expressions.md
   highest common factors:
     grades:
       7:
@@ -10388,7 +10388,7 @@ terms:
       9:
         si: මහා පොදු සාධකය
         sources:
-        - maths/grade-09/lessons/07-Factors-of-the-Algebraic-Expressions.md
+        - maths/grade-09/lessons/06-Factors-of-the-Algebraic-Expressions.md
     note: alias of highest common factor
   histogram:
     grades:
@@ -10416,10 +10416,10 @@ terms:
       9:
         si: තිරස්
         sources:
-        - maths/grade-09/lessons/13-Loci-and-Constructions.md
+        - maths/grade-09/lessons/14-Loci-and-Constructions.md
         - maths/grade-09/lessons/19-Pythagoras-Relationship.md
         - maths/grade-09/lessons/27-Scale-Diagrams.md
-        - maths/grade-09/scope-cards/13-Loci-and-Constructions.yaml
+        - maths/grade-09/scope-cards/14-Loci-and-Constructions.yaml
         - maths/grade-09/scope-cards/19-Pythagoras-Relationship.yaml
         - maths/grade-09/scope-cards/27-Scale-Diagrams.yaml
   horizontal line segment:
@@ -10628,7 +10628,7 @@ terms:
         - විෂම භාග
         si: විෂම භාගය
         sources:
-        - maths/grade-09/lessons/04-Fractions.md
+        - maths/grade-09/lessons/03-Fractions.md
       10:
         alt:
         - විෂම භාග
@@ -10663,7 +10663,7 @@ terms:
         - විෂම භාග
         si: විෂම භාගය
         sources:
-        - maths/grade-09/lessons/04-Fractions.md
+        - maths/grade-09/lessons/03-Fractions.md
       10:
         alt:
         - විෂම භාග
@@ -10763,13 +10763,13 @@ terms:
         - දර්ශක
         si: දර්ශකය
         sources:
-        - maths/grade-09/lessons/01-Round-Off-and-Scientific-Notation.md
+        - maths/grade-09/lessons/13-Round-Off-and-Scientific-Notation.md
         - maths/grade-09/lessons/02-Number-Base-Two.md
         - maths/grade-09/lessons/11-Calculator.md
         - maths/grade-09/lessons/12-Indices.md
         - maths/grade-09/lessons/20-Graphs.md
         - maths/grade-09/lessons/24-Probability.md
-        - maths/grade-09/scope-cards/01-Round-Off-and-Scientific-Notation.yaml
+        - maths/grade-09/scope-cards/13-Round-Off-and-Scientific-Notation.yaml
         - maths/grade-09/scope-cards/02-Number-Base-Two.yaml
         - maths/grade-09/scope-cards/12-Indices.yaml
       10:
@@ -10959,7 +10959,7 @@ terms:
       9:
         si: නිඛිල
         sources:
-        - maths/grade-09/lessons/01-Round-Off-and-Scientific-Notation.md
+        - maths/grade-09/lessons/13-Round-Off-and-Scientific-Notation.md
       10:
         si: නිඛිල
         sources:
@@ -10990,7 +10990,7 @@ terms:
       9:
         si: නිඛිල
         sources:
-        - maths/grade-09/lessons/01-Round-Off-and-Scientific-Notation.md
+        - maths/grade-09/lessons/13-Round-Off-and-Scientific-Notation.md
       10:
         si: නිඛිල
         sources:
@@ -11143,16 +11143,16 @@ terms:
         si: ඡේදනය
         sources:
         - maths/grade-09/lessons/08-Angles-Related-to-Straight-Lines-and-Parallel-Lines.md
-        - maths/grade-09/lessons/13-Loci-and-Constructions.md
-        - maths/grade-09/lessons/15-Axioms.md
+        - maths/grade-09/lessons/14-Loci-and-Constructions.md
+        - maths/grade-09/lessons/07-Axioms.md
         - maths/grade-09/lessons/16-Angles-of-a-Triangle.md
         - maths/grade-09/lessons/18-Circumference-of-a-Circle.md
         - maths/grade-09/lessons/19-Pythagoras-Relationship.md
         - maths/grade-09/lessons/20-Graphs.md
         - maths/grade-09/lessons/22-Sets.md
         - maths/grade-09/scope-cards/08-Angles-Related-to-Straight-Lines-and-Parallel-Lines.yaml
-        - maths/grade-09/scope-cards/13-Loci-and-Constructions.yaml
-        - maths/grade-09/scope-cards/15-Axioms.yaml
+        - maths/grade-09/scope-cards/14-Loci-and-Constructions.yaml
+        - maths/grade-09/scope-cards/07-Axioms.yaml
         - maths/grade-09/scope-cards/18-Circumference-of-a-Circle.yaml
         - maths/grade-09/scope-cards/19-Pythagoras-Relationship.yaml
         - maths/grade-09/scope-cards/20-Graphs.yaml
@@ -11194,7 +11194,7 @@ terms:
         - ඡේදන ලක්ෂ්‍ය
         si: ඡේදන ලක්ෂ්‍යය
         sources:
-        - maths/grade-09/lessons/13-Loci-and-Constructions.md
+        - maths/grade-09/lessons/14-Loci-and-Constructions.md
   intersection points:
     grades:
       8:
@@ -11209,7 +11209,7 @@ terms:
         - ඡේදන ලක්ෂ්‍ය
         si: ඡේදන ලක්ෂ්‍යය
         sources:
-        - maths/grade-09/lessons/13-Loci-and-Constructions.md
+        - maths/grade-09/lessons/14-Loci-and-Constructions.md
     note: alias of intersection point
   intersection set:
     grades:
@@ -11369,7 +11369,7 @@ terms:
       9:
         si: කුඩා ම පොදු ගුණාකාරය
         sources:
-        - maths/grade-09/lessons/14-Equations.md
+        - maths/grade-09/lessons/15-Equations.md
       10:
         si: කුඩා ම පොදු ගුණාකාරය
         sources:
@@ -11394,7 +11394,7 @@ terms:
       9:
         si: කුඩා ම පොදු ගුණාකාරය
         sources:
-        - maths/grade-09/lessons/14-Equations.md
+        - maths/grade-09/lessons/15-Equations.md
       10:
         si: කුඩා ම පොදු ගුණාකාරය
         sources:
@@ -11484,7 +11484,7 @@ terms:
         alt:
         - සජාතීය පද
         sources:
-        - maths/grade-09/lessons/06-Algebraic-Expressions.md
+        - maths/grade-09/lessons/05-Algebraic-Expressions.md
         - maths/grade-08/lessons/05-Algebraic-Expressions.md
   line of sight:
     grades:
@@ -11515,7 +11515,7 @@ terms:
       9:
         si: සරල සමීකරණ
         sources:
-        - maths/grade-09/lessons/14-Equations.md
+        - maths/grade-09/lessons/15-Equations.md
       10:
         si: සරල සමීකරණ
         sources:
@@ -11540,7 +11540,7 @@ terms:
       9:
         si: සරල සමීකරණ
         sources:
-        - maths/grade-09/lessons/14-Equations.md
+        - maths/grade-09/lessons/15-Equations.md
       10:
         si: සරල සමීකරණ
         sources:
@@ -11615,10 +11615,10 @@ terms:
         si: පථය
         sources:
         - maths/grade-09/lessons/02-Number-Base-Two.md
-        - maths/grade-09/lessons/13-Loci-and-Constructions.md
+        - maths/grade-09/lessons/14-Loci-and-Constructions.md
         - maths/grade-09/lessons/18-Circumference-of-a-Circle.md
         - maths/grade-09/lessons/23-Area.md
-        - maths/grade-09/scope-cards/13-Loci-and-Constructions.yaml
+        - maths/grade-09/scope-cards/14-Loci-and-Constructions.yaml
         - maths/grade-09/scope-cards/18-Circumference-of-a-Circle.yaml
     note: alias of locus
   locus:
@@ -11627,10 +11627,10 @@ terms:
         si: පථය
         sources:
         - maths/grade-09/lessons/02-Number-Base-Two.md
-        - maths/grade-09/lessons/13-Loci-and-Constructions.md
+        - maths/grade-09/lessons/14-Loci-and-Constructions.md
         - maths/grade-09/lessons/18-Circumference-of-a-Circle.md
         - maths/grade-09/lessons/23-Area.md
-        - maths/grade-09/scope-cards/13-Loci-and-Constructions.yaml
+        - maths/grade-09/scope-cards/14-Loci-and-Constructions.yaml
         - maths/grade-09/scope-cards/18-Circumference-of-a-Circle.yaml
   logarithm:
     grades:
@@ -11694,8 +11694,8 @@ terms:
         - අලාභ
         si: අලාභය
         sources:
-        - maths/grade-09/lessons/05-Percentages.md
-        - maths/grade-09/scope-cards/05-Percentages.yaml
+        - maths/grade-09/lessons/04-Percentages.md
+        - maths/grade-09/scope-cards/04-Percentages.yaml
       11:
         si: අලාභය
         sources:
@@ -11707,8 +11707,8 @@ terms:
         - අලාභ ප්‍රතිශත
         si: අලාභ ප්‍රතිශතය
         sources:
-        - maths/grade-09/lessons/05-Percentages.md
-        - maths/grade-09/scope-cards/05-Percentages.yaml
+        - maths/grade-09/lessons/04-Percentages.md
+        - maths/grade-09/scope-cards/04-Percentages.yaml
   loss percentages:
     grades:
       9:
@@ -11716,8 +11716,8 @@ terms:
         - අලාභ ප්‍රතිශත
         si: අලාභ ප්‍රතිශතය
         sources:
-        - maths/grade-09/lessons/05-Percentages.md
-        - maths/grade-09/scope-cards/05-Percentages.yaml
+        - maths/grade-09/lessons/04-Percentages.md
+        - maths/grade-09/scope-cards/04-Percentages.yaml
     note: alias of loss percentage
   losses:
     grades:
@@ -11726,8 +11726,8 @@ terms:
         - අලාභ
         si: අලාභය
         sources:
-        - maths/grade-09/lessons/05-Percentages.md
-        - maths/grade-09/scope-cards/05-Percentages.yaml
+        - maths/grade-09/lessons/04-Percentages.md
+        - maths/grade-09/scope-cards/04-Percentages.yaml
       11:
         si: අලාභය
         sources:
@@ -12199,8 +12199,8 @@ terms:
         - මිශ්‍ර සංඛ්‍යා
         si: මිශ්‍ර සංඛ්‍යාව
         sources:
-        - maths/grade-09/lessons/04-Fractions.md
-        - maths/grade-09/scope-cards/04-Fractions.yaml
+        - maths/grade-09/lessons/03-Fractions.md
+        - maths/grade-09/scope-cards/03-Fractions.yaml
       10:
         alt:
         - මිශ්‍ර සංඛ්‍යා
@@ -12236,8 +12236,8 @@ terms:
         - මිශ්‍ර සංඛ්‍යා
         si: මිශ්‍ර සංඛ්‍යාව
         sources:
-        - maths/grade-09/lessons/04-Fractions.md
-        - maths/grade-09/scope-cards/04-Fractions.yaml
+        - maths/grade-09/lessons/03-Fractions.md
+        - maths/grade-09/scope-cards/03-Fractions.yaml
       10:
         alt:
         - මිශ්‍ර සංඛ්‍යා
@@ -12327,7 +12327,7 @@ terms:
         - ගුණාකාර
         si: ගුණාකාරය
         sources:
-        - maths/grade-09/lessons/01-Round-Off-and-Scientific-Notation.md
+        - maths/grade-09/lessons/13-Round-Off-and-Scientific-Notation.md
       10:
         si: ගුණාකාරය
         sources:
@@ -12387,7 +12387,7 @@ terms:
         - ගුණාකාර
         si: ගුණාකාරය
         sources:
-        - maths/grade-09/lessons/01-Round-Off-and-Scientific-Notation.md
+        - maths/grade-09/lessons/13-Round-Off-and-Scientific-Notation.md
       10:
         si: ගුණාකාරය
         sources:
@@ -12698,7 +12698,7 @@ terms:
         - සංඛ්‍යා රටා
         si: සංඛ්‍යා රටාව
         sources:
-        - maths/grade-09/lessons/03-Number-Patterns.md
+        - maths/grade-09/lessons/01-Number-Patterns.md
   number patterns:
     grades:
       6:
@@ -12721,7 +12721,7 @@ terms:
         - සංඛ්‍යා රටා
         si: සංඛ්‍යා රටාව
         sources:
-        - maths/grade-09/lessons/03-Number-Patterns.md
+        - maths/grade-09/lessons/01-Number-Patterns.md
     note: alias of number pattern
   number period:
     grades:
@@ -12753,7 +12753,7 @@ terms:
       9:
         si: ලවය
         sources:
-        - maths/grade-09/lessons/04-Fractions.md
+        - maths/grade-09/lessons/03-Fractions.md
       10:
         si: ලවය
         sources:
@@ -12785,7 +12785,7 @@ terms:
       9:
         si: ලවය
         sources:
-        - maths/grade-09/lessons/04-Fractions.md
+        - maths/grade-09/lessons/03-Fractions.md
       10:
         si: ලවය
         sources:
@@ -13378,10 +13378,10 @@ terms:
         - ප්‍රතිශත
         si: ප්‍රතිශතය
         sources:
-        - maths/grade-09/lessons/05-Percentages.md
+        - maths/grade-09/lessons/04-Percentages.md
         - maths/grade-09/lessons/11-Calculator.md
         - maths/grade-09/lessons/28-Data-Representation-and-Interpretation.md
-        - maths/grade-09/scope-cards/05-Percentages.yaml
+        - maths/grade-09/scope-cards/04-Percentages.yaml
         - maths/grade-09/scope-cards/11-Calculator.yaml
         - maths/grade-09/scope-cards/28-Data-Representation-and-Interpretation.yaml
       10:
@@ -13439,10 +13439,10 @@ terms:
         - ප්‍රතිශත
         si: ප්‍රතිශතය
         sources:
-        - maths/grade-09/lessons/05-Percentages.md
+        - maths/grade-09/lessons/04-Percentages.md
         - maths/grade-09/lessons/11-Calculator.md
         - maths/grade-09/lessons/28-Data-Representation-and-Interpretation.md
-        - maths/grade-09/scope-cards/05-Percentages.yaml
+        - maths/grade-09/scope-cards/04-Percentages.yaml
         - maths/grade-09/scope-cards/11-Calculator.yaml
         - maths/grade-09/scope-cards/28-Data-Representation-and-Interpretation.yaml
       10:
@@ -13498,10 +13498,10 @@ terms:
         - ප්‍රතිශත
         si: ප්‍රතිශතය
         sources:
-        - maths/grade-09/lessons/05-Percentages.md
+        - maths/grade-09/lessons/04-Percentages.md
         - maths/grade-09/lessons/11-Calculator.md
         - maths/grade-09/lessons/28-Data-Representation-and-Interpretation.md
-        - maths/grade-09/scope-cards/05-Percentages.yaml
+        - maths/grade-09/scope-cards/04-Percentages.yaml
         - maths/grade-09/scope-cards/11-Calculator.yaml
         - maths/grade-09/scope-cards/28-Data-Representation-and-Interpretation.yaml
       10:
@@ -13646,8 +13646,8 @@ terms:
         - ලම්බ සමච්ඡේදක
         si: ලම්බ සමච්ඡේදකය
         sources:
-        - maths/grade-09/lessons/13-Loci-and-Constructions.md
-        - maths/grade-09/scope-cards/13-Loci-and-Constructions.yaml
+        - maths/grade-09/lessons/14-Loci-and-Constructions.md
+        - maths/grade-09/scope-cards/14-Loci-and-Constructions.yaml
       10:
         si: ලම්බ සමච්ඡේදකය
         sources:
@@ -13663,8 +13663,8 @@ terms:
         - ලම්බ සමච්ඡේදක
         si: ලම්බ සමච්ඡේදකය
         sources:
-        - maths/grade-09/lessons/13-Loci-and-Constructions.md
-        - maths/grade-09/scope-cards/13-Loci-and-Constructions.yaml
+        - maths/grade-09/lessons/14-Loci-and-Constructions.md
+        - maths/grade-09/scope-cards/14-Loci-and-Constructions.yaml
       10:
         si: ලම්බ සමච්ඡේදකය
         sources:
@@ -13942,7 +13942,7 @@ terms:
       9:
         si: ධන නිඛිල
         sources:
-        - maths/grade-09/lessons/03-Number-Patterns.md
+        - maths/grade-09/lessons/01-Number-Patterns.md
       10:
         si: ධන නිඛිල
         sources:
@@ -13973,7 +13973,7 @@ terms:
       9:
         si: ධන නිඛිල
         sources:
-        - maths/grade-09/lessons/03-Number-Patterns.md
+        - maths/grade-09/lessons/01-Number-Patterns.md
       10:
         si: ධන නිඛිල
         sources:
@@ -14254,10 +14254,10 @@ terms:
         - ලාභ
         si: ලාභය
         sources:
-        - maths/grade-09/lessons/05-Percentages.md
+        - maths/grade-09/lessons/04-Percentages.md
         - maths/grade-09/lessons/10-Direct-Proportion.md
         - maths/grade-09/lessons/11-Calculator.md
-        - maths/grade-09/scope-cards/05-Percentages.yaml
+        - maths/grade-09/scope-cards/04-Percentages.yaml
         - maths/grade-09/scope-cards/10-Direct-Proportion.yaml
       10:
         si: ලාභය
@@ -14274,15 +14274,15 @@ terms:
       9:
         si: ලාභ ප්‍රතිශතය
         sources:
-        - maths/grade-09/lessons/05-Percentages.md
-        - maths/grade-09/scope-cards/05-Percentages.yaml
+        - maths/grade-09/lessons/04-Percentages.md
+        - maths/grade-09/scope-cards/04-Percentages.yaml
   profit percentages:
     grades:
       9:
         si: ලාභ ප්‍රතිශතය
         sources:
-        - maths/grade-09/lessons/05-Percentages.md
-        - maths/grade-09/scope-cards/05-Percentages.yaml
+        - maths/grade-09/lessons/04-Percentages.md
+        - maths/grade-09/scope-cards/04-Percentages.yaml
     note: alias of profit percentage
   profits:
     grades:
@@ -14299,10 +14299,10 @@ terms:
         - ලාභ
         si: ලාභය
         sources:
-        - maths/grade-09/lessons/05-Percentages.md
+        - maths/grade-09/lessons/04-Percentages.md
         - maths/grade-09/lessons/10-Direct-Proportion.md
         - maths/grade-09/lessons/11-Calculator.md
-        - maths/grade-09/scope-cards/05-Percentages.yaml
+        - maths/grade-09/scope-cards/04-Percentages.yaml
         - maths/grade-09/scope-cards/10-Direct-Proportion.yaml
       10:
         si: ලාභය
@@ -14379,7 +14379,7 @@ terms:
       9:
         si: තත්‍ය භාග
         sources:
-        - maths/grade-09/lessons/04-Fractions.md
+        - maths/grade-09/lessons/03-Fractions.md
       10:
         si: තත්‍ය භාග
         sources:
@@ -14411,7 +14411,7 @@ terms:
       9:
         si: තත්‍ය භාග
         sources:
-        - maths/grade-09/lessons/04-Fractions.md
+        - maths/grade-09/lessons/03-Fractions.md
       10:
         si: තත්‍ය භාග
         sources:
@@ -14739,7 +14739,7 @@ terms:
       9:
         si: අරය
         sources:
-        - maths/grade-09/lessons/01-Round-Off-and-Scientific-Notation.md
+        - maths/grade-09/lessons/13-Round-Off-and-Scientific-Notation.md
       10:
         si: අරය
         sources:
@@ -14786,7 +14786,7 @@ terms:
       9:
         si: අරය
         sources:
-        - maths/grade-09/lessons/01-Round-Off-and-Scientific-Notation.md
+        - maths/grade-09/lessons/13-Round-Off-and-Scientific-Notation.md
       10:
         si: අරය
         sources:
@@ -15080,7 +15080,7 @@ terms:
       9:
         si: පරස්පරය
         sources:
-        - maths/grade-09/lessons/04-Fractions.md
+        - maths/grade-09/lessons/03-Fractions.md
       10:
         si: පරස්පරය
         sources:
@@ -15103,7 +15103,7 @@ terms:
       9:
         si: පරස්පරය
         sources:
-        - maths/grade-09/lessons/04-Fractions.md
+        - maths/grade-09/lessons/03-Fractions.md
       10:
         si: පරස්පරය
         sources:
@@ -15938,7 +15938,7 @@ terms:
       9:
         si: වරහන් ඉවත් කිරීම
         sources:
-        - maths/grade-09/lessons/14-Equations.md
+        - maths/grade-09/lessons/15-Equations.md
         - maths/grade-09/lessons/26-Algebraic-Fractions.md
         - maths/grade-09/scope-cards/26-Algebraic-Fractions.yaml
   representative value:
@@ -16360,8 +16360,8 @@ terms:
       9:
         si: වටැයීම
         sources:
-        - maths/grade-09/lessons/01-Round-Off-and-Scientific-Notation.md
-        - maths/grade-09/scope-cards/01-Round-Off-and-Scientific-Notation.yaml
+        - maths/grade-09/lessons/13-Round-Off-and-Scientific-Notation.md
+        - maths/grade-09/scope-cards/13-Round-Off-and-Scientific-Notation.yaml
   row (of a matrix):
     grades:
       11:
@@ -16593,8 +16593,8 @@ terms:
         - විද්‍යාත්මක අංකන
         si: විද්‍යාත්මක අංකනය
         sources:
-        - maths/grade-09/lessons/01-Round-Off-and-Scientific-Notation.md
-        - maths/grade-09/scope-cards/01-Round-Off-and-Scientific-Notation.yaml
+        - maths/grade-09/lessons/13-Round-Off-and-Scientific-Notation.md
+        - maths/grade-09/scope-cards/13-Round-Off-and-Scientific-Notation.yaml
       10:
         si: විද්‍යාත්මක අංකනය
         sources:
@@ -16739,9 +16739,9 @@ terms:
       9:
         si: විකුණුම් මිල
         sources:
-        - maths/grade-09/lessons/05-Percentages.md
+        - maths/grade-09/lessons/04-Percentages.md
         - maths/grade-09/lessons/10-Direct-Proportion.md
-        - maths/grade-09/scope-cards/05-Percentages.yaml
+        - maths/grade-09/scope-cards/04-Percentages.yaml
         - maths/grade-09/scope-cards/10-Direct-Proportion.yaml
       10:
         si: විකුණුම් මිල
@@ -16767,9 +16767,9 @@ terms:
       9:
         si: විකුණුම් මිල
         sources:
-        - maths/grade-09/lessons/05-Percentages.md
+        - maths/grade-09/lessons/04-Percentages.md
         - maths/grade-09/lessons/10-Direct-Proportion.md
-        - maths/grade-09/scope-cards/05-Percentages.yaml
+        - maths/grade-09/scope-cards/04-Percentages.yaml
         - maths/grade-09/scope-cards/10-Direct-Proportion.yaml
       10:
         si: විකුණුම් මිල
@@ -16873,10 +16873,10 @@ terms:
         - කුලක
         si: කුලකය
         sources:
-        - maths/grade-09/lessons/13-Loci-and-Constructions.md
+        - maths/grade-09/lessons/14-Loci-and-Constructions.md
         - maths/grade-09/lessons/22-Sets.md
         - maths/grade-09/lessons/24-Probability.md
-        - maths/grade-09/scope-cards/13-Loci-and-Constructions.yaml
+        - maths/grade-09/scope-cards/14-Loci-and-Constructions.yaml
         - maths/grade-09/scope-cards/22-Sets.yaml
         - maths/grade-09/scope-cards/24-Probability.yaml
       10:
@@ -17033,8 +17033,8 @@ terms:
         - පාදයේ
         si: පාදය
         sources:
-        - maths/grade-09/lessons/06-Algebraic-Expressions.md
-        - maths/grade-09/lessons/13-Loci-and-Constructions.md
+        - maths/grade-09/lessons/05-Algebraic-Expressions.md
+        - maths/grade-09/lessons/14-Loci-and-Constructions.md
         - maths/grade-09/lessons/16-Angles-of-a-Triangle.md
         - maths/grade-09/lessons/19-Pythagoras-Relationship.md
       10:
@@ -17080,7 +17080,7 @@ terms:
       9:
         si: සරල සමීකරණ
         sources:
-        - maths/grade-09/lessons/14-Equations.md
+        - maths/grade-09/lessons/15-Equations.md
       10:
         si: සරල සමීකරණ
         sources:
@@ -17104,7 +17104,7 @@ terms:
       9:
         si: සරල සමීකරණ
         sources:
-        - maths/grade-09/lessons/14-Equations.md
+        - maths/grade-09/lessons/15-Equations.md
       10:
         si: සරල සමීකරණ
         sources:
@@ -17170,18 +17170,18 @@ terms:
       9:
         si: සුළු කිරීම
         sources:
-        - maths/grade-09/lessons/04-Fractions.md
-        - maths/grade-09/lessons/06-Algebraic-Expressions.md
-        - maths/grade-09/lessons/07-Factors-of-the-Algebraic-Expressions.md
+        - maths/grade-09/lessons/03-Fractions.md
+        - maths/grade-09/lessons/05-Algebraic-Expressions.md
+        - maths/grade-09/lessons/06-Factors-of-the-Algebraic-Expressions.md
         - maths/grade-09/lessons/10-Direct-Proportion.md
         - maths/grade-09/lessons/11-Calculator.md
         - maths/grade-09/lessons/12-Indices.md
-        - maths/grade-09/lessons/14-Equations.md
-        - maths/grade-09/lessons/15-Axioms.md
+        - maths/grade-09/lessons/15-Equations.md
+        - maths/grade-09/lessons/07-Axioms.md
         - maths/grade-09/lessons/17-Formulae.md
         - maths/grade-09/lessons/26-Algebraic-Fractions.md
-        - maths/grade-09/scope-cards/04-Fractions.yaml
-        - maths/grade-09/scope-cards/06-Algebraic-Expressions.yaml
+        - maths/grade-09/scope-cards/03-Fractions.yaml
+        - maths/grade-09/scope-cards/05-Algebraic-Expressions.yaml
         - maths/grade-09/scope-cards/11-Calculator.yaml
         - maths/grade-09/scope-cards/12-Indices.yaml
         - maths/grade-09/scope-cards/26-Algebraic-Fractions.yaml
@@ -17202,7 +17202,7 @@ terms:
       9:
         si: සමගාමී සමීකරණ
         sources:
-        - maths/grade-09/lessons/14-Equations.md
+        - maths/grade-09/lessons/15-Equations.md
       10:
         si: සමගාමී සමීකරණ
         sources:
@@ -17441,7 +17441,7 @@ terms:
       9:
         si: වේගය
         sources:
-        - maths/grade-09/lessons/01-Round-Off-and-Scientific-Notation.md
+        - maths/grade-09/lessons/13-Round-Off-and-Scientific-Notation.md
       10:
         alt:
         - වේග
@@ -17756,7 +17756,7 @@ terms:
         note: 'Scientific-notation meaning: A × 10ⁿ with 1 ≤ A < 10, not significant-figure rounding.'
         si: විද්‍යාත්මක අංකනය
         sources:
-        - maths/grade-09/lessons/01-Round-Off-and-Scientific-Notation.md
+        - maths/grade-09/lessons/13-Round-Off-and-Scientific-Notation.md
   static nature (of an angle):
     grades:
       7:
@@ -18153,7 +18153,7 @@ terms:
         - ආදේශ
         si: ආදේශය
         sources:
-        - maths/grade-09/lessons/06-Algebraic-Expressions.md
+        - maths/grade-09/lessons/05-Algebraic-Expressions.md
       10:
         si: ආදේශය
         sources:
@@ -18271,13 +18271,13 @@ terms:
       9:
         si: ඓක්‍යය
         sources:
-        - maths/grade-09/lessons/07-Factors-of-the-Algebraic-Expressions.md
+        - maths/grade-09/lessons/06-Factors-of-the-Algebraic-Expressions.md
         - maths/grade-09/lessons/08-Angles-Related-to-Straight-Lines-and-Parallel-Lines.md
-        - maths/grade-09/lessons/14-Equations.md
+        - maths/grade-09/lessons/15-Equations.md
         - maths/grade-09/lessons/16-Angles-of-a-Triangle.md
         - maths/grade-09/lessons/19-Pythagoras-Relationship.md
         - maths/grade-09/lessons/25-Angles-of-Polygons.md
-        - maths/grade-09/scope-cards/03-Number-Patterns.yaml
+        - maths/grade-09/scope-cards/01-Number-Patterns.yaml
         - maths/grade-09/scope-cards/08-Angles-Related-to-Straight-Lines-and-Parallel-Lines.yaml
         - maths/grade-09/scope-cards/16-Angles-of-a-Triangle.yaml
         - maths/grade-09/scope-cards/25-Angles-of-Polygons.yaml
@@ -18379,7 +18379,7 @@ terms:
       9:
         si: පෘෂ්ඨ වර්ගඵලය
         sources:
-        - maths/grade-09/lessons/01-Round-Off-and-Scientific-Notation.md
+        - maths/grade-09/lessons/13-Round-Off-and-Scientific-Notation.md
       10:
         si: පෘෂ්ඨ වර්ගඵලය
         sources:
@@ -18416,7 +18416,7 @@ terms:
       9:
         si: පෘෂ්ඨ වර්ගඵලය
         sources:
-        - maths/grade-09/lessons/01-Round-Off-and-Scientific-Notation.md
+        - maths/grade-09/lessons/13-Round-Off-and-Scientific-Notation.md
       10:
         si: පෘෂ්ඨ වර්ගඵලය
         sources:
@@ -18747,7 +18747,7 @@ terms:
         - maths/grade-09/lessons/08-Angles-Related-to-Straight-Lines-and-Parallel-Lines.md
         - maths/grade-09/lessons/16-Angles-of-a-Triangle.md
         - maths/grade-09/lessons/25-Angles-of-Polygons.md
-        - maths/grade-09/scope-cards/07-Factors-of-the-Algebraic-Expressions.yaml
+        - maths/grade-09/scope-cards/06-Factors-of-the-Algebraic-Expressions.yaml
         - maths/grade-09/scope-cards/08-Angles-Related-to-Straight-Lines-and-Parallel-Lines.yaml
         - maths/grade-09/scope-cards/16-Angles-of-a-Triangle.yaml
         - maths/grade-09/scope-cards/19-Pythagoras-Relationship.yaml
@@ -18801,7 +18801,7 @@ terms:
         - maths/grade-09/lessons/08-Angles-Related-to-Straight-Lines-and-Parallel-Lines.md
         - maths/grade-09/lessons/16-Angles-of-a-Triangle.md
         - maths/grade-09/lessons/25-Angles-of-Polygons.md
-        - maths/grade-09/scope-cards/07-Factors-of-the-Algebraic-Expressions.yaml
+        - maths/grade-09/scope-cards/06-Factors-of-the-Algebraic-Expressions.yaml
         - maths/grade-09/scope-cards/08-Angles-Related-to-Straight-Lines-and-Parallel-Lines.yaml
         - maths/grade-09/scope-cards/16-Angles-of-a-Triangle.yaml
         - maths/grade-09/scope-cards/19-Pythagoras-Relationship.yaml
@@ -19051,7 +19051,7 @@ terms:
       9:
         si: මුළු පෘෂ්ඨ වර්ගඵලය
         sources:
-        - maths/grade-09/lessons/01-Round-Off-and-Scientific-Notation.md
+        - maths/grade-09/lessons/13-Round-Off-and-Scientific-Notation.md
       10:
         si: මුළු පෘෂ්ඨ වර්ගඵලය
         sources:
@@ -19071,7 +19071,7 @@ terms:
       9:
         si: මුළු පෘෂ්ඨ වර්ගඵලය
         sources:
-        - maths/grade-09/lessons/01-Round-Off-and-Scientific-Notation.md
+        - maths/grade-09/lessons/13-Round-Off-and-Scientific-Notation.md
       10:
         si: මුළු පෘෂ්ඨ වර්ගඵලය
         sources:
@@ -20157,7 +20157,7 @@ terms:
         - පූර්ණ සංඛ්‍යා
         si: පූර්ණ සංඛ්‍යාව
         sources:
-        - maths/grade-09/lessons/01-Round-Off-and-Scientific-Notation.md
+        - maths/grade-09/lessons/13-Round-Off-and-Scientific-Notation.md
       10:
         alt:
         - පූර්ණ සංඛ්‍යා
@@ -20215,7 +20215,7 @@ terms:
         - පූර්ණ සංඛ්‍යා
         si: පූර්ණ සංඛ්‍යාව
         sources:
-        - maths/grade-09/lessons/01-Round-Off-and-Scientific-Notation.md
+        - maths/grade-09/lessons/13-Round-Off-and-Scientific-Notation.md
       10:
         alt:
         - පූර්ණ සංඛ්‍යා
