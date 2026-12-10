@@ -1,4 +1,4 @@
-"""Blocking checks for numeric reskins and thin bilingual stems."""
+"""Block numeric reskins and warn when stems miss the requested description length."""
 from __future__ import annotations
 
 import argparse
@@ -16,12 +16,10 @@ MIN_SIMILARITY = 0.85
 PART_MIN_SIMILARITY = 0.80
 PART_MIN_SIMILARITY_TOKENS = 4
 MIN_COMMON_RUN = 8
-HARD_UPLIFT = 8
-GRADES = range(6, 12)
+DESCRIPTION_RANGES = {"small": (0, 25), "medium": (26, 45), "large": (46, 75)}
 BANDS = ("easy", "medium", "hard")
 MAX_PER_MECHANIC = 2
 MECHANIC_KEY = re.compile(r"[a-z0-9][a-z0-9_-]{0,79}")
-DEPTH_FILE = Path(__file__).with_name("description-depth.yaml")
 MATH = re.compile(r"(?<!\\)\$\$.*?(?<!\\)\$\$|(?<!\\)\$[^\n$]*?(?<!\\)\$", re.S)
 TABLE_DIVIDER = re.compile(r"\s*\|?\s*:?-+:?\s*(?:\|\s*:?-+:?\s*)+\|?\s*")
 LIST_ITEM = re.compile(r"^ *(?:[-+*]|\d+[.)]) +")
@@ -283,42 +281,13 @@ def part_variety_findings(
     return issues
 
 
-def minimums(path=DEPTH_FILE) -> dict[int, int]:
-    config = yaml.safe_load(path.read_text(encoding="utf-8"))
-    if (not isinstance(config, dict) or set(config) != set(GRADES)
-            or any(type(config[g]) is not int or config[g] < 1 for g in GRADES)
-            or any(config[g] >= config[g + 1] for g in range(6, 11))):
-        raise ValueError("description-depth.yaml must have strictly increasing positive word floors for G6–G11")
-    return config
-
-
-def depth_findings(rows: list[Stem], grade: int) -> list[str]:
-    base_floor = minimums()[grade]
-    issues = []
-    for row in rows:
-        floor = base_floor + (HARD_UPLIFT if row.band == "hard" else 0)
-        si_floor = (3 * floor + 4) // 5
-        sides = []
-        for language, words, paragraphs, language_floor, required in (
-            ("English", row.words, row.paragraphs, floor, floor),
-            ("Sinhala", row.si_words, row.si_paragraphs, si_floor, max(si_floor, (len(row.words) + 1) // 2)),
-        ):
-            reasons = []
-            counts = Counter(words)
-            distinct_floor = (3 * language_floor + 4) // 5
-            if len(words) < required:
-                reasons.append(f"{len(words)} prose tokens; needs {required}")
-            if grade >= 10 and paragraphs < 2:
-                reasons.append(f"{paragraphs} prose paragraph(s); needs at least two")
-            if len(counts) < distinct_floor:
-                reasons.append(f"{len(counts)} distinct prose tokens; needs {distinct_floor}")
-            if counts and max(counts.values()) * 5 > len(words):
-                reasons.append("one word exceeds 20% of prose tokens")
-            if reasons:
-                sides.append(f"{language} stem: " + "; ".join(reasons))
-        if sides:
-            issues.append(f"FAIL Q{row.n}: G{grade} " + " | ".join(sides) + f" ({DATA_NOTE})")
-    return issues
+def description_findings(rows: list[Stem], profile: str) -> list[str]:
+    low, high = DESCRIPTION_RANGES[profile]
+    target = f"up to {high}" if low == 0 else f"{low}–{high}"
+    return [
+        f"WARN Q{row.n}: {len(row.words)} English prose tokens; {profile.title()} targets {target} ({DATA_NOTE})"
+        for row in rows if not low <= len(row.words) <= high
+    ]
 
 
 def batch_findings(content: dict, rows: list[Stem]) -> list[str]:
@@ -373,22 +342,22 @@ def batch_findings(content: dict, rows: list[Stem]) -> list[str]:
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("content", type=Path)
-    parser.add_argument("--grade", type=int, required=True, choices=GRADES)
+    parser.add_argument("--question-description-length", type=str.lower, choices=DESCRIPTION_RANGES, default="small")
     args = parser.parse_args(argv)
     try:
         content = yaml.safe_load(args.content.read_text(encoding="utf-8"))
         rows = stems(content)
         variety = scenario_findings(rows)
         part_variety = part_variety_findings(rows, same_mechanic_only=True)
-        depth = depth_findings(rows, args.grade)
+        description = description_findings(rows, args.question_description_length)
         batch = batch_findings(content, rows)
     except (OSError, KeyError, TypeError, ValueError, yaml.YAMLError) as exc:
         parser.exit(2, f"stem-quality: {exc}\n")
-    for finding in variety + part_variety + depth + batch + repeated_name_findings(rows):
+    for finding in variety + part_variety + description + batch + repeated_name_findings(rows):
         print(finding)
     extra = f" · {len(part_variety)} similar part pairs" if part_variety else ""
-    print(f"stem-quality: {len(rows)} stems · {len(variety)} similar pairs · {len(depth)} depth failures{extra}")
-    return int(bool(variety or part_variety or depth or batch))
+    print(f"stem-quality: {len(rows)} stems · {len(variety)} similar pairs · {len(description)} description warnings{extra}")
+    return int(bool(variety or part_variety or batch))
 
 
 if __name__ == "__main__":

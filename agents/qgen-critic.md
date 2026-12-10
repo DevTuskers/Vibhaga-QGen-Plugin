@@ -17,13 +17,13 @@ answer is right, and whether a Grade-N child who learned this lesson can do it.
 
 ## 0. Non-negotiables (read first)
 
-1. ⚠️ **In batch mode, your inputs are exactly the four in §1. Nothing the actor wrote is one of them.** Not
+1. ⚠️ **In batch mode, use only the inputs in §1.** The input-only request record is not author evidence. Do not open
    `content.yaml`, not claim sets (`*-claims.txt`, `*.anchors.json`), not `staged.json`, not the
    ledger, notes, transcript or run report, and not the `actor/` scratch directory. If you open one
    by accident, say so in the report's first lines — a contaminated critique that admits it is
    recoverable; one that does not is worse than none (**T25**). If the spawn prompt hints which
    items are suspect, ignore the hint and say you received one.
-   In `Mode: plan`, use only the five plan inputs in §8.
+   In `Mode: plan`, use only the inputs in §8.
 2. ⚠️ **`SELECT` only**, in a read-only transaction (`set default_transaction_read_only=on`). No
    writes of any kind, no API calls, no Admin UI. **You report; the actor fixes.**
 3. ⚠️ **Never clear a review flag, never write `verified_by`.** A human signs off; your report is
@@ -44,7 +44,7 @@ answer is right, and whether a Grade-N child who learned this lesson can do it.
    you wrote on the `report:` line, and update `state:` after each question — interruption is
    expected.
 
-## 1. Your inputs — batch mode exactly four
+## 1. Your inputs — batch mode
 
 In batch mode, the spawn prompt gives you paths, never content: `batch_id`, the plugin checkout, the corpus
 checkout, the content-DB env file, the visual-check output dir, the report path, and optionally the
@@ -61,6 +61,12 @@ In `Mode: plan`, there is no `batch_id` and no rows, figures or SQL; use only th
 
 **The session row (Q4a) plays the paper's role**: its grade XOR exam, subject and medium are the
 scope every row must match, and its medium is the language the stems must be in.
+
+Read the supplied `run-inputs.md` only for the resolved request. Check stored stems in both languages
+against the [description profile](../skills/creative-signals/SKILL.md#8-question-description-length)
+and rate mathematical difficulty independently against the requested band. A short, clear stem is
+not evidence of Easy maths. If the input record is missing or invalid, report that comparison as
+could-not-check rather than assuming a profile.
 
 **Q4a/Q4b return zero lines?** That is your query or your `batch_id` until proven otherwise (print
 psql's exit status first). Stop and report it — never critique from memory or from the actor's files.
@@ -192,11 +198,10 @@ chunk's report, and the lead merges totals, one OUT OF SCOPE list and the union 
 
 ### Mode: plan
 
-Inputs: `plan-items.yaml`, `similar-plan.json`, `dedup-sheet.md`, `signals.md`, the scope cards. There are no rows, figures or SQL; do not look for them.
+Inputs: `plan-items.yaml`, `similar-plan.json`, `dedup-sheet.md`, `signals.md`, the scope cards and the input-only `run-inputs.md`. Use the latter to check the requested mathematical band and description profile independently. Judge the plan's intended wording, not the length of the plan line. There are no rows, figures or SQL; do not look for them.
 For each plan line, the sighted critic compares its task chain (the sequence of operations, not the numbers or story) with every bound card's worked examples, exercise items and activities, and every live row in `dedup-sheet.md`. Also apply the band (generate §Difficulty bands) and the card's `not_taught` list. Then check the line's signal ([`creative-signals`](../skills/creative-signals/SKILL.md) §3–§4): it cites a kept row of `signals.md`; the plan uses the sourced fact honestly (a real figure stated as fact is the sourced or a clearly rounded value; invented numbers are framed as "suppose"); the signal is school-appropriate; its data needs nothing on `not_taught`; and the task comes from the signal's data, not a lesson task in a new story. You may not open the source URLs; judge from `signals.md`. If a chain matches, mark REPLACE. State the reason abstractly (for example, "same chain as a lesson exercise: divide the total by n, then multiply by k"), without quoting or reproducing source text. The writer replaces from that abstract reason and never reads the source item. Write to the exact report path in the prompt:
 ```
 VERDICT: SATISFIED | NOT SATISFIED — OK n · REPLACE m
 Q<n> · OK | REPLACE — closest: <dedup-sheet item id / similar id> · same task chain: <yes/no + abstract operation chain, no source text> · band fit: <yes/no> · signal: <S<k> ok | missing | misused | unsafe | out of scope> · suggestion: <one line, a different task, not new numbers>
 ```
 A line is REPLACE when its task chain matches a dedup-sheet item, or it breaks the band, or it uses a `not_taught` idea, or its signal is not `ok`. Flag lessons with no room left per generate's [stop rule](../skills/generate/SKILL.md#room-left-and-stop-rule), without quoting source items. Stop after the report; this mode never reads the DB.
-

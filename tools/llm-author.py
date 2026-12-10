@@ -250,13 +250,14 @@ Additional pipeline rules:
 - Copy signal_id, signal_source_url and signal_key exactly from the supplied SIGNAL KEY MAP for the chosen creative signal.
 - Every check must be executable Python-style arithmetic/boolean logic accepted by tools/check-answers.py — never LaTeX, prose, or a truth assertion written as mathematics. Use `none — reason` only for pure classification/naming.
 - For school rounding use `round_half_up(value, ndigits)`: ties round away from zero, and negative ndigits round to tens, hundreds, etc. The existing `round()` uses ties-to-even.
-- English stems must meet the grade depth floor: at least 36 prose tokens for easy/medium and 44 for hard at Grade 11; do not compress the setup into a few telegram-like lines.
+- Follow the selected description profile: Small = up to 25 English prose words, plain and direct; Medium = 26–45 words, moderate context; Large = 46–75 words, a fuller O/L-style setup in clear paragraphs. These are targets, not reasons to omit givens or add filler. Mathematical difficulty follows the approved split, never the wording profile.
 - self_audit is internal provenance, not student text.
 '''
     if feedback:
         system+='\n\nPREVIOUS VALIDATION FEEDBACK — FIX EVERY ITEM IN A FRESH BATCH:\n- '+'\n- '.join(feedback)
     mix=parse_mix(args.difficulty_mix)
-    user=(f'Generate exactly {args.count} schema-valid English questions now: '
+    user=(f'Description profile: {args.question_description_length.title()}. '
+          f'Generate exactly {args.count} schema-valid English questions now: '
           f"exactly {mix['easy']} easy, {mix['medium']} medium and {mix['hard']} hard. "
           'Do not stop after one question. Do not use dummy, placeholder, TODO or filler text anywhere. '
           'For a multipart question use empty strings for top-level approach, final and check and use level "NA"; '
@@ -446,11 +447,13 @@ def parse_args(argv=None):
     ap=argparse.ArgumentParser()
     ap.add_argument('--run',required=True)
     ap.add_argument('--context')
-    ap.add_argument('--grade',type=int,required=True)
+    ap.add_argument('--grade',type=int,choices=range(6,12),required=True)
+    ap.add_argument('--external-llms',type=str.lower,choices=['yes','no'],default='no')
+    ap.add_argument('--question-description-length',type=str.lower,choices=['small','medium','large'],default='small')
     ap.add_argument('--lesson-id',required=True)
     ap.add_argument('--count',type=int,required=True)
     ap.add_argument('--difficulty-mix',required=True)
-    ap.add_argument('--batch-difficulty',default='medium',choices=['easy','medium','hard'])
+    ap.add_argument('--batch-difficulty',type=str.lower,default='easy',choices=['easy','medium','hard'])
     ap.add_argument('--id-seed')
     ap.add_argument('--reuse-generation',action='store_true')
     ap.add_argument('--reuse-translation',action='store_true')
@@ -462,12 +465,16 @@ def parse_args(argv=None):
 
 def main(argv=None):
     args=parse_args(argv)
+    if args.external_llms != 'yes':
+        print('llm-author: external drafting requires --external-llms yes after plan approval',file=sys.stderr)
+        return 2
     run=Path(args.run); run.mkdir(parents=True,exist_ok=True)
     if not args.id_seed: args.id_seed='llm-'+time.strftime('%Y%m%d')+'-'+uuid.uuid4().hex[:8]
     context_path=Path(args.context) if args.context else run/'llm-context.md'
     context=context_path.read_text(encoding='utf-8')
     translation_context_path=run/'llm-translation-context.md'
-    translation_context=translation_context_path.read_text(encoding='utf-8') if translation_context_path.exists() else ''
+    translation_context=(translation_context_path.read_text(encoding='utf-8') if translation_context_path.exists() else '')
+    translation_context+=f'\nPreserve the selected {args.question_description_length.title()} description profile in natural Sinhala, with equivalent detail, plain wording and no filler. Do not change mathematical difficulty.'
     checker=check_tool()
     usage={'subq':[],'gemini':[]}
     gen_path=run/'llm-generation.json'

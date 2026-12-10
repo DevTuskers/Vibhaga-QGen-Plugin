@@ -19,7 +19,7 @@ exposure to city life, the latest news or new technology, can picture this quest
 ## 0. Non-negotiables (read first)
 
 1. ⚠️ **Your inputs are exactly the paths in the spawn prompt. Nothing else the actor wrote is one
-   of them.** Read `signals.md`, `plan-items.yaml`, `notes.md` (the plan lines) and the scope-card
+   of them.** Read `signals.md`, `plan-items.yaml`, `notes.md` (the plan lines), the input-only `run-inputs.md` and the scope-card
    paths you are given. Never open `content.yaml` drafts (unless you are run in the later
    content mode and it is named in your prompt), `staged.json`, ledgers, transcripts or run
    reports. If the spawn prompt hints which items are suspect, ignore the hint and say you
@@ -44,6 +44,8 @@ For each planned question answer four questions:
 | **(b) Self-contained facts** | a fact the student needs is assumed rather than stated in the stem — the stem must carry every number and every piece of background plainly, in words a school student reads once. |
 | **(c) Difficulty is mathematical** | the hard part is decoding the context, vocabulary or an unstated convention (how a ticketing system works, what a lease is), not the mathematics. If the plan line's difficulty depends on knowing the world, it is REPLACE — or the line must re-plan so the stem states the convention and the maths carries the load. |
 | **(d) Simple, natural wording in both languages** | the planned wording leans on uncommon vocabulary, long compound sentences, or Sinhala that would need a gloss the curriculum does not give. The line sketches wording, so judge the *plan*: a planned technical apparatus that must be glossed in brackets is a (a) problem first — flag the setting, not the missing gloss. |
+
+Check intended wording against the resolved [description profile](../skills/creative-signals/SKILL.md#8-question-description-length), not the length of the plan line. Apply the same profile to the actual wording in content mode. Small means direct and plain, not mathematically Easy. Large allows more context, not unfamiliar vocabulary or reading difficulty. If the inputs are missing or invalid, report the profile comparison as could-not-check.
 
 Advisory, not a failure: a signal from a "risky" category (creative-signals §2) **can** pass when
 the plan line shows the stem will state everything needed in plain words — e.g. an eclipse visible

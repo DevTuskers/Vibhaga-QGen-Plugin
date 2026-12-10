@@ -258,9 +258,9 @@ that would be a separate Admin proposal and ADR. See the [gate rationale](refere
 
 ## 5. Writing the stem
 
-- **Write a situation the student uses.** Follow the [grade description depth](../creative-signals/SKILL.md#8-description-depth-by-grade)
-  in both languages. Build blocks thin stems and near-identical scenario prose in either language. A table, extra
-  numbers or a new name cannot replace a meaningful setup.
+- **Write a situation the student uses.** Follow the resolved [description profile](../creative-signals/SKILL.md#8-question-description-length)
+  in both languages. Build warns about length and blocks near-identical scenario prose in either language.
+  A table, extra numbers or a new name cannot replace a meaningful setup.
 - **Pick contexts a school student can picture.** Prefer classroom, sport, craft, garden, school-ground and
   household settings over industrial/engineering ones — a marker post on a boundary fence or running track
   carries the same position-and-axis maths as a sensor on a telescope bay or a stress gauge on an aircraft
@@ -275,8 +275,7 @@ that would be a separate Admin proposal and ADR. See the [gate rationale](refere
     language inside the stem, in BOTH languages;
   - the Sinhala side reads naturally at the same simplicity (see
     [Writing natural Sinhala](#writing-natural-sinhala)).
-  This does **not** lower the [grade description-depth floors](../creative-signals/SKILL.md#8-description-depth-by-grade):
-  depth comes from mathematical modelling — linked givens, a purpose, a decision — not from an exotic context.
+  A Small description still states every necessary given and can ask for Hard maths.
 - **Vary sub-part wording across the batch's questions.** Even when opening scenarios differ, reusing the
   same sub-question wording (or changing only a substituted number) exposes a template. Keep sub-parts short,
   clear and no more complex than the task needs, but vary the phrasing in both English and Sinhala — tie parts

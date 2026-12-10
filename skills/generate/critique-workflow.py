@@ -59,6 +59,8 @@ def batch_prompt(cfg, chunk, kind):
             f"Paths: plugin {cfg['plugin']}; content-DB env {cfg['db_env']}; "
             f"visual-check output {cfg['vc']}; write the report to {report}."
         )
+    if kind == "content" and cfg.get("run_inputs"):
+        prompt += f" Run inputs path: {cfg['run_inputs']}."
     if "questions" in chunk:
         first, last = chunk["questions"]
         if not 1 <= first <= last <= first + 11:
@@ -84,6 +86,7 @@ def jobs_for(cfg):
     if stage == "plan":
         plan = cfg["plan"]
         reports = cfg["reports"]
+        inputs = f" Run inputs path: {cfg['run_inputs']}." if cfg.get("run_inputs") else ""
         jobs = []
         report = reports["plan"]
         prompt = (
@@ -91,6 +94,7 @@ def jobs_for(cfg):
             f"Critique the plan per your profile. Paths: plan-items {plan['items']}; "
             f"similar-plan {plan['similar']}; dedup-sheet {plan['dedup']}; signals {plan['signals']}; "
             f"cards {json.dumps(plan['cards'], sort_keys=True)}; write the report to {report}."
+            + inputs
             + previous_prompt(cfg.get("previous", {}).get("plan", {}))
         )
         jobs.append(("plan", report, prompt))
@@ -101,6 +105,7 @@ def jobs_for(cfg):
                 f"Critique the plan's accessibility per your profile. Paths: signals {plan['signals']}; "
                 f"plan-items {plan['items']}; notes {plan.get('notes', 'none')}; "
                 f"cards {json.dumps(plan['cards'], sort_keys=True)}; write the report to {report}."
+                + inputs
                 + previous_prompt(cfg.get("previous", {}).get("accessibility", {}))
             )
             jobs.append(("accessibility", report, prompt))

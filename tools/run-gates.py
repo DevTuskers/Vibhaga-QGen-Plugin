@@ -16,7 +16,7 @@ forked or re-implemented and no gate is lowered:
           0a. check-si-terms.py content.yaml — blocking: every Sinhala maths term
              must match the corpus-cited dictionary terms/si-maths-terms.yaml
           0b. unit-notation.py content.yaml — blocking Sinhala unit-notation check
-          0c. stem_quality.py content.yaml --grade N — blocking batch diversity and depth
+          0c. stem_quality.py — blocking batch diversity, advisory description length
           1. vdd_templates.py build specs/figures.json → figures/ (skipped when the file is
              absent or [] — every figure is then hand-drawn)
           2. per figure id — ids from specs/figures.json ∪ the basenames of every file in
@@ -65,6 +65,7 @@ import yaml
 TOOLS = Path(__file__).resolve().parent
 sys.path.insert(0, str(TOOLS))
 from vdd_variation import repeated_figures
+from stem_quality import DESCRIPTION_RANGES
 
 PROG = "run-gates"
 TAIL = 15
@@ -215,10 +216,9 @@ def cmd_build(args, runner=run_cmd, log=print) -> int:
     grade_scope = args.grade in range(6, 12) and exam is None
     exam_scope = args.grade is None and exam in ("ol", "al")
     if not (grade_scope or exam_scope):
-        die("build needs either --grade N (6–11) or --exam ol|al for the stem depth gate")
+        die("build needs either --grade N (6–11) or --exam ol|al")
     if args.card and args.grade is None and not args.cards_dir:
         die("build with --exam and --card needs --cards-dir")
-    depth_grade = args.grade if args.grade is not None else 11
     if not run.is_dir():
         die(f"no run dir {run}")
     specs_path = run / "specs" / "figures.json"
@@ -265,10 +265,10 @@ def cmd_build(args, runner=run_cmd, log=print) -> int:
     if rc:
         return fail(gates, run, "unit-notation", rc, unit_out)
     rc, out = runner([sys.executable, str(TOOLS / "stem_quality.py"), str(content),
-                      "--grade", str(depth_grade)])
+                      "--question-description-length", getattr(args, "question_description_length", "small")])
     gates["stem-quality"] = rc
     if rc:
-        shown = quote(out, r"FAIL|stem-quality:", log=log)
+        shown = quote(out, r"FAIL|WARN|stem-quality:", log=log)
         return fail(gates, run, "stem-quality", rc, out, shown)
     if out.strip():
         log(out.rstrip())
@@ -592,8 +592,10 @@ def main(argv: list[str] | None = None) -> int:
     b.add_argument("--vc-out", help="visual-check output dir (default: <run>/../vc)")
     b.add_argument("--card", action="append", default=[], help="KEY=NN for precritic-lint")
     scope = b.add_mutually_exclusive_group(required=True)
-    scope.add_argument("--grade", type=int, choices=range(6, 12), help="grade for stem depth and scope checks")
-    scope.add_argument("--exam", choices=("ol", "al"), help="exam pool; use G11 stem depth")
+    scope.add_argument("--grade", type=int, choices=range(6, 12), help="grade for scope checks")
+    scope.add_argument("--exam", choices=("ol", "al"), help="exam pool")
+    b.add_argument("--question-description-length", type=str.lower, choices=DESCRIPTION_RANGES, default="small",
+                   help="stem prose profile, independent of maths difficulty (default: small)")
     b.add_argument("--cards-dir", help="passed through to precritic-lint")
     b.add_argument("--rubric", choices=["easy", "medium", "medium-hard", "by-band"], default=None,
                    help="override the rubric inferred from content.yaml difficulty")

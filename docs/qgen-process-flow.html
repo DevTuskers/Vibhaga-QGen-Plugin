@@ -1,0 +1,388 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:">
+<link rel="icon" href="data:,">
+<title>From lesson to live • Vibhaga QGen</title>
+<style>
+:root{color-scheme:light;--ink:#17273f;--muted:#465671;--paper:#edf2f9;--line:#586c86;--stop:#a5293e;font:16px/1.5 system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;color:var(--ink);background:var(--paper)}
+.wrap{max-width:1164px;padding:0 26px;margin:auto}
+header{background:#13233d;color:white;padding:48px 0 29px;border-bottom:5px solid #35bd9f}
+.eyebrow,.phase-tag{font-size:12px;font-weight:800;letter-spacing:.13em;text-transform:uppercase}
+header .eyebrow{color:#83e3cc}h1{font-size:clamp(2.5rem,6vw,4.4rem);line-height:1.01;letter-spacing:-.065em;margin:13px 0 15px}header p{max-width:740px;color:#d2dff1;margin:0;font-size:18px}
+.banner{display:flex;align-items:center;gap:14px;background:#e4f9f0;border:1px solid #8dd4bb;border-radius:12px;padding:13px 17px;margin:22px 0 14px;color:#14533e}
+.banner strong{white-space:nowrap}code{font-size:.91em}
+nav{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0 24px}
+nav a{color:var(--ink);background:white;border:1px solid #c9d4e4;text-decoration:none;border-radius:30px;padding:4px 10px;font-size:13px;font-weight:700}
+a:focus-visible,summary:focus-visible,.node:focus-visible{outline:3px solid #0761cf;outline-offset:3px}
+.legend{background:white;border:1px solid #ccd7e6;border-radius:14px;padding:14px 17px;margin:0 0 25px;display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;font-size:13px}
+.legend span{display:inline-flex;gap:9px;align-items:center;white-space:nowrap}.legend small{font-size:12px;color:var(--muted);flex-basis:100%}
+.key{display:inline-block;width:20px;height:14px;border:1.6px solid #526b8e;background:#eaf1ff;border-radius:3px}
+.key.d{width:13px;height:13px;transform:rotate(45deg);margin:0 3px;border-radius:1px}.key.l{border-style:dashed;border-radius:10px;background:#fff5db}
+.key.s{border:0;background:#a5293e;clip-path:polygon(20% 0,80% 0,100% 25%,100% 75%,80% 100%,20% 100%,0 75%,0 25%)}
+.key.a{background:#fff;clip-path:polygon(0 0,70% 0,100% 40%,100% 100%,0 100%);border-radius:0}
+.key.r{border:0;background:none;height:0;border-top:2px dashed #866011;border-radius:0;position:relative}.key.r::after{content:"›";position:absolute;right:0;top:-10px;color:#866011}
+.phase{background:white;border:1px solid #cbd7e7;border-radius:17px;overflow:hidden;scroll-margin-top:15px}
+.phase-head{padding:13px 18px;background:var(--bg);color:var(--fg);border-left:6px solid var(--fg);display:flex;align-items:baseline;gap:8px 15px;flex-wrap:wrap}
+.phase-head h2{margin:0;font-size:21px;letter-spacing:-.025em}.phase-head p{margin:0;font-size:13px;color:#33435b}
+.graph{overflow-x:auto;position:relative}.graph svg{display:block;width:100%;min-width:990px;height:auto}
+.connector{height:32px;text-align:center;display:grid;place-content:center;color:#435571}
+.connector svg{display:block}
+.node{cursor:pointer}.node .shape{fill:var(--bg);stroke:var(--fg);stroke-width:1.5}
+.node.decision .shape{fill:white;stroke-width:2}.node.stop .shape{fill:#fae4e8;stroke:var(--stop);stroke-width:1.7}
+.node.loop .shape{fill:#fff7e5;stroke:#855c12;stroke-dasharray:5 3;stroke-width:1.6}
+.node.artifact .shape{fill:white;stroke:#657d9c}.node.artifact .fold{fill:none;stroke:#657d9c;stroke-width:1.3}
+.node.terminal .shape{fill:var(--fg);stroke:var(--fg)}.node.terminal text{fill:white}
+.node text{fill:var(--ink);font-size:14px;font-weight:720;pointer-events:none}.node.stop text{fill:#8b2034}
+.node:hover .shape,.node[aria-pressed=true] .shape{stroke-width:3}
+.edge{fill:none;stroke:#566b87;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+.edge.retry{stroke:#866011;stroke-dasharray:6 4}.edge.stop{stroke:#a5293e}
+.edge-label{font-size:11.5px;fill:#3a4c65;font-weight:720;text-anchor:middle;paint-order:stroke;stroke:white;stroke-width:5px;stroke-linejoin:round}
+.edge-label.retry{fill:#775106}.edge-label.stop{fill:#902034}
+.band{fill:var(--bg);fill-opacity:.34;stroke:var(--fg);stroke-opacity:.33;stroke-dasharray:4 4}.band-title{fill:var(--fg);font-size:12px;font-weight:800;letter-spacing:.04em}
+.detail{border-top:1px solid #e6ebf2;margin:0 18px;padding:9px 0 11px;font-size:13px;color:var(--muted)}
+.detail summary{cursor:pointer;color:var(--fg);font-weight:750}.detail p{margin:7px 0}.detail a{color:var(--fg)}
+.phase-note{margin:0;padding:0 18px 12px;color:var(--muted);font-size:12px}
+.closeout{margin:28px 0;display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.closeout article{padding:15px 17px;background:white;border:1px solid #ccd7e6;border-radius:13px}
+.closeout h2{font-size:17px;margin:0 0 5px}.closeout p{margin:0;color:var(--muted);font-size:13px}
+footer{color:#485c78;font-size:12px;padding:0 0 27px}
+@media(max-width:640px){.wrap{padding:0 13px}header{padding-top:30px}.banner{align-items:flex-start;flex-direction:column;gap:2px}.graph{border-bottom:1px solid #e4ebf4}.closeout{grid-template-columns:1fr}}
+@media print{header,.phase,.node,.edge,.banner{print-color-adjust:exact}.graph svg{min-width:0}.phase{break-inside:avoid}nav{display:none}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<div class="eyebrow">Vibhaga QGen / Process map</div>
+<h1>From lesson to live</h1>
+<p>Follow a paperless maths batch from the private lesson corpus to independent review. Publishing puts questions in the Admin playground, not in the student feed.</p>
+</div></header>
+<main class="wrap">
+<div class="banner"><strong>Flagged-only publish</strong><span><code>needs_human_review = true</code> · every answer and sub-answer has <code>verified_by = NULL</code> · only a human can make a question live.</span></div>
+<nav id="nav" aria-label="Jump to a phase"></nav>
+<div class="legend" aria-label="Diagram legend">
+<span><i class="key"></i> Step</span><span><i class="key d"></i> Decision</span><span><i class="key l"></i> Retry action</span><span><i class="key s"></i> Stop / escalate</span><span><i class="key a"></i> Artifact</span><span><i class="key r"></i> Loop / return</span>
+<small>Read the numbered bands top to bottom. Follow the labelled arrows within each band. Hover or focus a node for context; select it to open the source notes. On narrow screens, scroll a band horizontally.</small>
+</div>
+<div id="flow"></div>
+<noscript>This standalone diagram uses inline JavaScript. Enable it to display the process map.</noscript>
+<div class="closeout">
+<article><h2>1. Decide what to write</h2><p>Ask for grade or exam if missing. Resolve lesson, stem length, maths difficulty and external drafting before planning.</p></article>
+<article><h2>2. Draft, test and prove</h2><p>Author bilingual originals, render figures when needed and ship an explicit ID set. Staged read-back and direct SQL prove what landed; critics inspect independent evidence.</p></article>
+<article><h2>3. Hand off, still flagged</h2><p>Record proofs, verdicts and open issues. No agent gate or critic verdict substitutes for a human’s Go live decision in Admin.</p></article>
+</div>
+<footer>Source: DevTuskers/Vibhaga-QGen-Plugin · workflow and static code trace, not a live production run.</footer>
+</main>
+<script>
+"use strict";
+// Nodes: [id, column, y, shape, short label, detail]. Edges may include explicit routing points.
+const phases = [
+["inputs","Run inputs","User + lead","Grade or exam is required. Defaults: lessons with room, Small wording, Easy maths, no external LLMs.", "#1e5974","#e6f5fb", 217,
+[
+["request",0,52,"step","Read run request","Check GRADE / EXAM, LESSON_NO, QUESTION_DESCRIPTION_LENGTH, DIFFICULTY and EXTERNAL_LLMS (also EXTERNA_LLMS). Ask if a supplied value is invalid."],
+["required",1,52,"decision","Grade or exam|supplied?","Exactly one: G6–G11, O/L or A/L. No default. If both are supplied ask which scope to use."],
+["defaults",2,52,"step","Resolve defaults","LESSON_NO: coverage with room. QUESTION_DESCRIPTION_LENGTH: Small. DIFFICULTY: Easy. EXTERNAL_LLMS: No."],
+["length",3,52,"step","Wording ≠ maths","Small: plain and direct, up to 25 English words. Medium: moderate context, 26–45. Large: fuller setup, 46–75. Match detail naturally in Sinhala. Hard maths can have a Small description."],
+["ask",1,151,"stop","Stop and ask","Ask the user which grade or exam to use. Do not start setup, coverage or authorship."],
+["start",4,52,"terminal","Continue to scope","Resolve the named lesson, or select one or more eligible lessons using the existing coverage and room-left rules."]
+],[
+["request","required"],["required","ask","Missing / both",null,"stop"],["required","defaults","Exactly one"],
+["defaults","length"],["length","start"]
+],"AGENTS.md; generate: Run inputs and coverage; creative-signals §8."],
+["scope","Setup & scope","Lead + tools","Verify the environment, resolve published curriculum and find room.", "#1f55a2","#e9f1ff", 278,
+[
+["setup",0,52,"step","Preflight","qgen-setup: 0 ready; 2 missing configuration or failed preflight. Checks corpus, Node, psql, YAML and DB reachability when configured."],
+["card",1,52,"decision","Published|scope card?","Private corpus only: published grade README + manifest, lesson file and scope card. Writer-safe brief and selected sections; no worked examples, exercises or activities."],
+["cover",2,52,"step","Coverage +|live taxonomy","Get live lesson IDs; save coverage-before.json. Published includes flagged. None = 0, Thin = 1–2 by default; when needed adjust threshold to lowest count. Coverage is not proof."],
+["room",3,52,"decision","Room at|target band?","A lesson is full when every scope task and hook at the target band is already used. The sighted plan critic checks room, not the writer."],
+["pick",4,52,"step","Select lessons","Use supplied lesson numbers; otherwise prefer thin lessons with room (default 2–3). Every tagged lesson must be needed by a solution. Record resolved lessons in RUN.md and run-inputs.md."],
+["envstop",0,150,"stop","Fix setup / stop","No authoring until environment passes. For missing corpus, unpublished lesson or missing scope card, refuse rather than guess."],
+["refuse",1,150,"stop","Refuse scope","Scope-card CLI exit 2. O/L needs complete G10 + G11 card sets, but local composition remains unimplemented; exam sessions themselves are supported."],
+["notes",2,150,"artifact","notes.md +|coverage-before.json","Scope statement, source version SHA and dedup evidence; later also plan lines, second-method and visual evidence."],
+["record",4,150,"artifact","RUN.md +|run-inputs.md","Record all resolved inputs and which were supplied or defaulted. Give critics the request-only table by path, never the run report or author hints."],
+["skip",3,150,"loop","Skip full lesson","Take next thin eligible lesson, or report inadequate scope/room. No numeric lesson-search cap."],
+["endroom",3,240,"stop","No eligible lesson","Stop and report the gap; do not invent scope or silently change the requested mix."]
+],[
+["setup","card","0"],["card","cover","Yes"],["cover","room"],["room","pick","Yes"],["pick","record"],["setup","envstop","Exit 2"],["card","refuse","No"],["cover","notes","Record",null,"normal","b","t",[512,116]],["room","skip","Full"],
+["skip","cover","Next eligible lesson · no cap",[[628,150],[628,107],[550,107]],"retry","l","b",[620,103]],
+["skip","endroom","None left",null,"stop"]
+],"AGENTS.md; generate §§0–2; scope-cards skill; qgen-setup.py:71–134; scope-cards.py:668–746; playground-publish.py:1033–1074."],
+["signals","Creative signals","Lead","Find contexts that make the maths interesting without adding background knowledge.","#08785f","#e5f8ef",116,
+[
+["search",0,58,"step","Search sources","Lean budget: about 6 web searches and 4 page reads across six categories."],
+["fit",1,58,"decision","Signal fits?","Keep only sourced, school-appropriate and accessible contexts containing the lesson's maths without excluded concepts."],
+["signal",2,58,"artifact","signals.md","Keep at least 3 categories and at least 3 Sri Lankan signals per batch. Use factual figures accurately; frame invented values as hypothetical."],
+["reject",3,58,"loop","Drop / replace","Drop unsuitable signals and look for better fits before planning; no fixed retry maximum."]
+],[
+["search","fit"],["fit","signal","Yes"],["fit","reject","No",[[330,13],[770,13]],"retry","t","t",[550,15]],["reject","search","Try another source · lean ~6 searches / 4 reads",[[770,104],[112,104]],"retry","b","b",[445,104]]
+],"creative-signals skill §§1–8; generate:200–219; TRAPS T155 and T-QG-26."],
+["plan","Plan & deduplicate","Lead + tools","Compare what students do, not surface wording, numbers or similarity scores.","#5f479f","#f0eafe",268,
+[
+["sketch",0,53,"step","Sketch candidates","N primaries plus max(2, ceil(N/4)) reserves. Every line cites a signal, student/teacher rubric, task chain, band, lesson tags and figure route."],
+["items",1,53,"artifact","plan-items.yaml","Stable keys, one short stem and line per part. The detailed plan lives in notes.md."],
+["similar",2,53,"step","Find neighbours","similar top 5 by default, k 1–10. Published pool includes cross-lesson and untagged rows. Read full task chains and name the closest neighbour; rerun on authored content."],
+["vectors",3,53,"decision","Missing|vectors?","A missing/stale vector warns: refresh the scoped pool then rerun similar. A low score never proves novelty."],
+["sheet",4,53,"artifact","dedup-sheet.md","Critic-only read-only SQL sheet: full tagged question rows, worked examples, exercises, activities and similarity evidence (similar-plan.json)."],
+["rework",0,158,"loop","Change the task","When the same chain appears, change the plan, not the wording. Recheck amended lines; formal critic budget below."],
+["copy",1,158,"decision","Same task|chain?","Check live tagged rows and every neighbour; the sighted plan critic compares against corpus source items too. Scaffold echoes can be MINOR; whole-chain copies must be replaced."],
+["refresh1",3,158,"loop","Refresh vectors","Up to 20 calls per invocation by default, 100 rows per call; 502 is deferred/manual retry, not a rollback. See SQL proofs band."],
+["nodraw",4,158,"stop","Drop / ask owner","A planned figure with no derivable claim must be dropped or referred to the owner; never invent a claim."],
+["deliverPlan",1,237,"terminal","Send to plan critics","Supply paths only and keep the full-text dedup sheet out of the writer context."]
+],[
+["sketch","items"],["items","similar"],["similar","vectors"],["vectors","sheet","No"],["vectors","refresh1","Yes"],
+["refresh1","similar","Rerun similar · no fixed cap",[[678,158],[678,121],[550,121]],"retry","l","b",[604,121]],
+["sheet","copy","Task review",[[988,103],[330,103]],"normal","b","t",[440,104]],
+["copy","rework","Yes",null,"retry","l","r"],
+["rework","sketch","No fixed pre-review cap",null,"retry","t","b", [165,105]],
+["copy","deliverPlan","No"],
+["sheet","nodraw","If no derivable figure",null,"stop","b","t",[989,116]]
+],"generate:206–242,499–517; dedup-sheet.py:31–65,90–113,173–214 (0 OK, 1 SQL failure, 2 input/refusal); playground-publish.py:970–1030."],
+["plan-review","Plan-stage critics","Two fresh critics","Only candidates rated OK by both critics can be authored.", "#93446e","#fbeaf3",275,
+[
+["plancrit",0,53,"step","qgen-critic","Mode: plan. Checks scope, rubric, sourced signal and novelty versus all tagged/live work and source items. Gives an abstract REPLACE reason only."],
+["access",0,150,"step","qgen-accessibility-|critic","Runs alongside plan critic. OK/REPLACE per line: rural familiarity, self-contained facts, and no difficulty from unfamiliar context."],
+["both",1,53,"decision","N OK in|target mix?","Round 1 includes primaries and reserves. Pick any N jointly OK, prefer primaries, but swap for the requested lesson/band mix."],
+["r1",2,53,"decision","Round left?","Normal budget: two plan rounds total. The Devin workflow accepts a third only with explicit owner approval, replacements only; generate SKILL itself says stop at two."],
+["replace",3,53,"loop","Replace only","Rewrite REPLACE lines from abstract reasons and rerun their similarity and dedup sheet. Carry previously OK lines. Never author an unjudged line."],
+["short",2,150,"stop","Report shortfall","Discard outstanding REPLACE lines. Do not change mix, pretend approval, or run an unauthorized third round. Missing critic report is not OK."],
+["twice",4,53,"stop","Retire copied slot","After two copy MAJORs on a plan or batch slot, switch only to an eligible different-lesson alternative preserving mix, or drop and tell owner."],
+["okplan",1,150,"terminal","Approved plan","Only the selected N proceed. No session creation yet."],
+["reports",0,237,"artifact","Plan reports","Store reports in critic/; fresh processes get paths, not hints. Devin config must name reports.accessibility."]
+],[
+["plancrit","both"],["access","both","",[[225,150],[225,88],[330,88]],"normal","r","b"],
+["both","okplan","Yes"],["both","r1","No"],["r1","replace","Yes"],["r1","short","Exhausted",null,"stop"],
+["replace","twice","Twice",null,"stop"],
+["replace","plancrit","1 retry (2 rounds total) · owner-approved exception: round 3 only",[[770,10],[112,10]],"retry","t","t",[447,10]],
+["access","reports","Record"]
+],"generate:243–271,529–535; agents/qgen-critic.md §8; agents/qgen-accessibility-critic.md; devin-runtime:44–48; critique-workflow.py:74–104."],
+["author","Authoring","Lead + optional draft models","Both paths rejoin at a lead-owned bilingual draft. External output is never publishable by itself.", "#6e41aa","#f0e7fe",725,
+[
+["route",0,50,"decision","External|LLMs?","EXTERNAL_LLMS=Yes allows the optional SubQ/Gemini branch only after plan approval and with writer-safe context. No is the default; it bypasses both models."],
+["lead",2,50,"step","Lead writes draft","Bilingual stems/parts/approaches/finals; stable id_seed/n/labels, max part depth 2, leaf R/M/H plus check; second-method results in notes.md."],
+["context",0,159,"artifact","Compile safe|context","Key preflight and writer-safe brief, selected headings, original teaching notes, approved plan, sources and abstract dedup constraints. One card in v1. Missing required plan evidence → stop."],
+["subq",1,159,"step","SubQ drafts|English","SubQ Savant 1.4 uses high reasoning by default. Formation validator checks schema, mix, steps, arithmetic checks and signal metadata."],
+["formed",2,159,"decision","Formation|passes?","Error feedback verbatim to SubQ. 2 total attempts by default per generation, including each upstream regeneration; configurable."],
+["translation",3,159,"step","SubQ translates|to Sinhala","Merge initial Sinhala and repair terms; keep language and maths faithful."],
+["gemini",4,159,"step","Gemini 3.8 Flash|audits both sides","OpenRouter google/gemini-3.8-flash. Linguistic audit generates corrected Sinhala and flags upstream English defects."],
+["badctx",0,253,"stop","Missing context","No external draft without keys and required plan/signals/dedup evidence. Context v1 refuses multiple cards or mismatched count/band mix."],
+["subagain",1,253,"loop","Feed errors back","SubQ formation failures get one retry by default, not extra API transport retries."],
+["genstop",2,253,"stop","Exit 2: formation","Exhausted validation attempts or invalid reused generation → lead inspection."],
+["regen",3,253,"loop","Regenerate EN + SI","Do not accept current corrections. Restart SubQ generation with warnings, translate again and re-audit."],
+["warn",4,253,"decision","English stem|warnings?","english_stem_warnings trigger one upstream regeneration by default; exit 3 if still present."],
+["termfix",0,351,"loop","Gemini term repair","Feed terminology/bilingual content failures back to Gemini, apply corrections and recheck (max 2 repair passes)."],
+["term",1,351,"decision","Term + content|gates pass?","Apply linguistic corrections and deterministic term repairs, run corpus terminology and bilingual/quantity gates. llm-term-gate.log records both."],
+["smoke",2,351,"decision","Staged smoke|passes?","build-staged smoke always runs after the term loop; exit 5 takes precedence over exit 4. A persisted content.yaml is not proof of success."],
+["extstop",3,351,"stop","Exit 4 / 5: inspect","4 = persistent term/content failure after repairs; 5 = failed smoke, even if terms still fail. No broad rewriting to hide a failure."],
+["warnstop",4,351,"stop","Exit 3: inspect","English warnings persisted after the regeneration budget. Lead must inspect; never accept the corrected Sinhala in this state."],
+["handoff",2,446,"decision","Lead verifies|maths intact?","Require unchanged maths, units and part dependencies; otherwise reject and rerun only after diagnosis. LLM diagram suggestions are advisory."],
+["rerun",1,446,"loop","Reject draft / rerun","Manual rerun after lead diagnosis; no documented numeric budget. Use reuse flags only for tooling iteration."],
+["draft",2,540,"artifact","content.yaml","Follow the selected Small/Medium/Large prose profile in both languages. Keep the agreed mathematical difficulty independent of wording. Track optional model usage/provenance."],
+["diagram",3,540,"decision","Figure needed?","Assess spatial imagination against grade CDS benchmark. Simplify/chunk where possible; otherwise externalize complexity with a VDD figure."],
+["vdd",4,540,"artifact","specs/figures.json|or hand-drawn VDD","Choose exact template, otherwise finish() with constructed claims. Stem givens only; English drawn text, medium-appropriate a11y with no answer leaks."],
+["toBuild",3,642,"terminal","Ready for build","Figureless if no figure helps; otherwise VDD + matching claims files. Generated artifacts are never edited by hand."]
+],[
+["route","lead","No · default"],["route","context","Yes · alternate"],["context","subq"],["context","badctx","Missing evidence",null,"stop"],
+["subq","formed"],["formed","translation","Yes"],["translation","gemini"],["gemini","warn"],
+["formed","subagain","No; budget left",[[550,207],[330,207]],"retry","b","t",[443,207]],
+["subagain","subq","2 total attempts",[[205,253],[205,198],[299,198]],"retry","l","b",[247,198]],
+["formed","genstop","Exhausted",[[643,159],[643,253]],"stop","r","r",[651,213]],
+["warn","regen","Yes",null,"retry","l","r"],
+["regen","subq","1 regeneration by default",[[671,253],[671,113],[330,113]],"retry","l","t",[496,113]],
+["warn","warnstop","Still warning",null,"stop"],
+["warn","term","No · apply corrections",[[1067,253],[1067,298],[330,298]],"normal","r","t",[626,298]],
+["term","termfix","Fail",null,"retry","l","r"],
+["termfix","term","≤2 repair passes",[[112,400],[330,400]],"retry","b","b",[219,400]],
+["term","smoke","Pass / cap",null,"normal","r","l",[440,331]],
+["smoke","extstop","Smoke / term fail",null,"stop","r","l",[666,316]],
+["smoke","handoff","Exit 0"],["handoff","rerun","Reject",null,"retry","l","r"],
+["rerun","context","Manual rerun · no cap",[[330,488],[25,488],[25,159]],"retry","b","l",[159,488]],
+["handoff","draft","Accept"],
+["lead","draft","Lead draft",[[649,50],[649,506],[550,506]],"normal","r","t",[654,477]],
+["draft","diagram"],["diagram","vdd","Yes"],["diagram","toBuild","No"],["vdd","toBuild","Audit next",[[988,642]],"normal","b","r"]
+],"external-llm-authoring §§1–end; llm-context.py:111–189; llm-author.py:16–18,403–567; generate:272–315. External run files include context/manifest, generation/validation logs, diagram candidates, translation, Gemini audit, term and smoke logs, final bilingual JSON and usage."],
+["build","Mechanical gates","Tools + lead look","Stop on the first failure. Fix the source, not staged or rendered artifacts.", "#236991","#e3f4fc",282,
+[
+["lang",0,56,"step","Language + stems","Sinhala style and description length are warnings; dictionary terms, units and stem diversity are blocking."],
+["figs",1,56,"step","VDD / claims|checks if needed","Optional template build, constructed claim audit, VDD check and figure diversity for templates and hand-drawn figures. Missing or misnamed claim files block."],
+["staged",2,56,"artifact","staged.json +|ids.json","Build-staged emits deterministic IDs and needs_human_review true. Paperless; rejects missing/copied medium, invalid nesting or identities."],
+["text",3,56,"step","Content + text|and answer gates","Content parity/band/spatial; evaluate leaf checks; check Markdown, phone layout and precritic lint when applicable. Missing/uncovered checks warn; leaf checks are required by skill."],
+["vc",4,56,"step","Render figures|and look","Mode 1 real Admin diagram render: PNGs + measured report. Lead looks once at contact-light-375.png and records each figure in notes.md. Figureless skips figure stages."],
+["fix",1,166,"loop","Fix inputs, rebuild","Fix content/specs or the source VDD. One build + one ship per fix round; judge warns and fix failures. With no safe workaround note friction and escalate."],
+["gate",3,166,"decision","Build + look|clean?","First nonzero exits with stage code and tail, bad inputs 2; green 0. gates.json records stage results. A visual defect is a lead stop even when code is green."],
+["gates",4,166,"artifact","gates.json +|visual evidence","Also fields.json, report.json, PNGs and a notes.md line per figure."],
+["lookagain",4,247,"loop","Retry image read","Only if no image was returned: one retry alone. If still absent, change approach; never reread a confirmed image."],
+["green",3,247,"terminal","Proceed to ship","Confirm authored similarity rerun and resolve or explain warnings before shipping."]
+],[
+["lang","figs"],["figs","staged"],["staged","text"],["text","vc"],["vc","gate","",[[988,108],[770,108]],"normal","b","t"],
+["gate","fix","Failure / defect",null,"retry","l","r"],
+["fix","lang","1 build + 1 ship / fix round",[[330,107],[112,107]],"retry","t","b",[222,106]],
+["gate","green","Yes"],["gate","gates","Record"],
+["gates","lookagain","Image missing",null,"retry","b","t",[978,207]],["lookagain","vc","1 retry",[[1080,247],[1080,56]],"retry","r","r",[1074,115]]
+],"run-gates.py:15–51,246–431; generate:316–342; visual-check modes; AGENTS.md session discipline."],
+["ship","Ship & publish","Playground CLI","Create once; preserve IDs on fixes. A clean publish leaves every row flagged.", "#9b531c","#fff1df",370,
+[
+["session",0,53,"step","Create session|once","Valid grade XOR exam with subject, medium and lesson IDs; standard Colombo name. Record session ID in ledger.json and RUN.md before further writes. Rename via PATCH."],
+["validate",1,53,"decision","API validate|clean?","Validation errors exit 3, API failure 5; fix or explain warnings. Standalone validate retries 000 once (2s). The publish preflight can repeat that retrying call once (up to three HTTP retries)."],
+["put",2,53,"step","PUT → GET|staged doc","Whole-document save with raise-only flag and no exam key; compare server.json by IDs, ignoring server fields/order. Extras warn; mismatch fails."],
+["preview",3,53,"decision","Student preview|clean?","Headed mode 2 on --session-check, each question light/dark; no CLIPPED. On fixes use when stem or figure changes. Logout and Q3."],
+["dry",4,53,"decision","Dry-run risk|accepted?","Type --accept-signatures 0 for normal run, both dry and actual. Missing/mismatched count → exit 4; stop and review risk, not blanket-accept."],
+["arch",0,155,"stop","Archived: no writes","409 batch_archived. Reopen in Admin or create fresh only if appropriate. On partial publish resume same ledger; never recreate just because a write failed."],
+["shipfix",1,155,"loop","Fix / escalate","On real mismatch, clip or refusal, stop the chain and fix source or escalate. Rebuild then ship in same active session; one build + one ship per fix round."],
+["ledger",2,155,"artifact","ledger.json +|RUN.md","Record publish IDs before the first request. Use ledger to recover partial writes; audit counts/Q3 attach there."],
+["pub",3,155,"step","Publish one ID|at a time","Ordered explicit IDs. Re-PUT each flagged outcome. Connection 000 only: up to 3 retries per ID (2/4/6 s); any unhandled failure stops partial publish."],
+["risk",4,155,"stop","Stop on risk","Missing or mismatched signature acknowledgement or dry-run failure: exit 4. Do not clear anyone’s review as a workaround."],
+["partial",2,248,"stop","Partial publish|or writeback failed","Exit 5 for failed publish/transport/writeback. Preserve ledger and diagnose; a failed response does not undo prior writes."],
+["echo",3,248,"decision","Read-back +|T77 agree?","Doc must confirm published+flagged; T77 direct SQL staged/live parity and SQL provenance must match. Exit 1 on mismatch."],
+["mismatch",4,248,"stop","Stop on mismatch","Do not report success. Fix parity/provenance and reverify; API lists are not SQL evidence."],
+["flagged",3,335,"terminal","Published & flagged","Not student-visible. Q2 and Q3 remain required, then independent batch critique."],
+["pr",4,335,"loop","Retry connection","Publish status 000: max 3 retries per item (2/4/6s). Standalone validate and generic session/document requests retry 000 once; publish’s validate preflight wraps its retrying call in one more attempt (3 HTTP retries total)."]
+],[
+["session","validate"],["validate","put","Yes"],["put","preview","Same doc"],["preview","dry","Pass / skip"],["session","arch","409",null,"stop"],
+["validate","shipfix","No",null,"retry"],
+["put","shipfix","Mismatch",[[550,104],[330,104]],"retry","b","t",[463,104]],
+["preview","shipfix","Clip / failure",[[770,117],[364,117]],"retry","b","t",[661,118]],
+["shipfix","validate","1 build + 1 ship / fix round",[[330,194],[220,194],[220,53]],"retry","b","l",[268,191]],
+["dry","risk","No",null,"stop"],["dry","pub","Yes",[[988,103],[808,103]],"normal","b","t",[877,103]],
+["ledger","pub","ID set"],["session","ledger","Record ID",[[112,82],[197,82],[197,208],[453,208],[453,155]],"normal","b","l",[365,208]],
+["pub","echo","Complete"],["pub","partial","Failure",[[731,211],[550,211]],"stop","b","t",[652,209]],
+["echo","mismatch","No",null,"stop"],["echo","flagged","Yes"],
+["pub","pr","000 only",[[899,155],[899,335]],"retry","r","l",[899,196]],
+["pr","pub","≤3 retries / ID",[[1080,335],[1080,194],[809,194]],"retry","r","b",[1001,196]]
+],"generate:343–377; run-gates.py:488–581; playground-publish.py:561–588,647–724,756–867; visual-check.mjs:957–1010. Publish exit 0 only if clean; refusal 2/3, dry-run 4, failure 5, parity/provenance 1."],
+["proof","SQL proofs & embeddings","Tools + lead","Ship runs Q2; Q3 follows writes and preview logout. Save the evidence and refresh similarity vectors.", "#087082","#e1f7fa",360,
+[
+["q2",0,54,"decision","Q2 / Q2b /|Q2c OK?","Direct SQL: exact flagged/published/paperless scoped rows, unsigned answers and no unanswered leaves; bilingual completeness; stored signal matches staged."],
+["q3",1,54,"decision","Q3 revocation|result?","Every write’s logout and headed preview trigger proof. Must be same merged project, actor exists and is admin, zero sessions/active refresh tokens. Never select token values."],
+["evid",2,54,"artifact","q2.json +|q3.json / ledger","Standalone --out records Q2/Q3 JSON. Ship’s Q2 invocation has no --out. Automatic Q3 records in ledger when possible; manual MCP fallback records q3.json."],
+["embed",3,54,"step","Refresh vectors","Derived embeddings only; does not modify question content. Needed for latest published rows and critic Q4e. One 000 transport retry per call (2s); 502 is not automatically retried."],
+["remain",4,54,"decision","Remaining|vectors = 0?","Stop at remaining 0, 0 progress or cap. Exit 0 when complete or dry-run; exit 1 if rows remain; 502 availability is retryable later."],
+["proofStop",0,151,"stop","Proof failed","SQL proof 1 failed / unexpected, 2 usage/config. Do not close. Q3 NOT-ok turns successful write into exit 5; missing helper/permissions need owner setup. Leave published rows flagged."],
+["pending",1,151,"loop","Q3 PENDING →|manual proof","No DB URL: standalone Q3 exit 3, not a wrapper failure. After last write do Q3 via merged-project MCP, assert admin identity and record q3.json. Do not leave PENDING."],
+["q3hold",2,151,"stop","Unproved: do not|mark complete","Resolve the DB/proof issue or escalate. Never treat logout HTTP 204 or API visibility as proof."],
+["erun",3,151,"loop","Continue refresh","Within one invocation: default up to 20 calls, limit 100 per call. Stop at no progress or exhausted cap."],
+["later",4,151,"loop","Retry later","502 embedding_unavailable or unfinished pool: resume later; no fixed manual retry count. No rollback."],
+["proven",4,270,"terminal","Ready for critique","Proofs recorded; refresh done, or document missing vector limits and do not waive a required critic check."]
+],[
+["q2","q3","OK"],["q2","proofStop","NOT OK",null,"stop"],["q3","evid","OK"],["q3","pending","PENDING"],
+["q3","proofStop","NOT OK",[[330,104],[112,104]],"stop","b","t",[211,106]],
+["pending","evid","After last write",[[330,207],[643,207],[643,86],[550,86]],"normal","b","b",[446,207]],
+["pending","q3hold","Unresolved",null,"stop"],["evid","embed"],["embed","remain"],
+["remain","erun","More + progress",[[988,106],[770,106]],"retry","b","t",[888,106]],
+["erun","embed","≤20 calls / run",[[669,151],[669,54]],"retry","l","l",[680,117]],
+["remain","later","No progress / 502"],["later","embed","Manual · no cap",[[1090,151],[1090,15],[770,15]],"retry","r","t",[937,15]],
+["remain","proven","Yes",[[1076,54],[1076,270]],"normal","r","r",[1076,246]],
+["later","proven","Document limits"]
+],"sql-proof.py:27–43,223–258,330–395; playground-publish.py:510–556,1008–1030,1342; run-gates.py:571–581; generate:378–395."],
+["batch","Batch critique & fixes","Fresh critics + lead","A missing report is not SATISFIED. Fix serious findings without changing row identity.", "#6343a7","#f1ebfd",280,
+[
+["lint",0,53,"step","Lead self-check","Fix every precritic FAIL, inspect every WARN. R/M/H gap >1 is MINOR; warnings are not blanket passes."],
+["content",1,53,"step","qgen-critic","Image-blind. Review SQL Q4 rows and neighbours; check both languages against the requested description profile and judge mathematical difficulty independently."],
+["diagc",1,145,"step","qgen-diagram-|critic","If figures exist, inspect actual PNGs and compare rendered claims and description. Independent from content critic."],
+["gloss",1,237,"step","qgen-term-gloss-|critic","Technical English glosses immediately after unfamiliar Sinhala terms, without overglossing standard maths/everyday language. Devin config needs gloss:true."],
+["verdict",2,53,"decision","BLOCKER /|MAJOR / gap?","SATISFIED only with 0 BLOCKER and 0 MAJOR and all required checks answered. Fix one-line MINORs or note; Sinhala fluency MINORs must be fixed. MINOR alone never earns a new round."],
+["roundb",3,53,"decision","Round left?","At most 3 batch rounds total, 2 possible re-critiques. Chunks ≤12; fresh contexts, no actor notes. Carry unchanged chunks by hash (diagram also PNG hashes)."],
+["unresolved",4,53,"stop","Escalate to owner","After round 3 report open issues, not SATISFIED. Also stop a slot after two copy MAJORs; replace only if eligible and mix preserved, else drop and report."],
+["republish",3,145,"loop","Edit → build →|ship → re-prove","Same session, id_seed, n and labels. One build and one ship per round; fresh visual evidence as needed; Q2 each time, Q3 every write / manual after last."],
+["hashes",4,145,"artifact","Reports + hashes|+ fresh PNGs","Ledger CARRIED / FIXED / OPEN / REGRESSED. Re-spawn only fresh critics for changed chunks; compare figure PNG and question hashes before carrying."],
+["satisfied",2,237,"terminal","Close out flagged","All applicable critics SATISFIED; minor notes recorded and required fluency edits applied. No critic clears a flag."]
+],[
+["lint","content"],["lint","diagc","Figures only",[[112,145]],"normal","b","l",[205,147]],
+["lint","gloss","All batches",[[112,237]],"normal","b","l",[205,240]],
+["content","verdict"],["diagc","verdict","",[[433,145],[433,94],[535,94]],"normal","r","b"],
+["gloss","verdict","",[[462,237],[462,111],[565,111]],"normal","r","b"],
+["verdict","satisfied","No",null,"normal","b","t",[569,173]],["verdict","roundb","Yes"],
+["roundb","unresolved","No",null,"stop"],["roundb","republish","Yes"],["republish","hashes","Diff"],
+["hashes","content","≤2 re-critiques · 3 batch rounds total",[[988,196],[671,196],[671,13],[330,13]],"retry","b","t",[507,13]]
+],"generate:399–460,562–565; critic profiles; critique-workflow.py:105–169. Build/ship repeats are within each fix round, not an extra critic budget."],
+["human","Closeout & human go-live","Lead hands off → human decides","Agent work ends with the flag on. Student visibility requires a separate human action.", "#146b47","#e3f7eb",173,
+[
+["beforeafter",0,53,"step","Compare coverage","Same filters before/after; picked lessons and intended pairs grow, student-visible total stays unchanged. Supporting evidence only."],
+["log",1,53,"artifact","RUN.md +|private logbook","Tick checklist and add date, session/counts, Q2/Q3, coverage diff, verdicts, owner notes, effort and optional model provenance. Keep public migration line ID-free."],
+["review",2,53,"decision","Human signs off|in /generate?","A person reviews the flagged question in Admin. They may hold it back. Agent tools never unflag or write verified_by."],
+["hold",2,137,"stop","Remains flagged","No human approval or still on hold: published for review only, hidden from students."],
+["livebtn",3,53,"step","Human clicks|Go live","Human-only Admin action clears the review hold and records human review."],
+["live",4,53,"terminal","Student-visible","This is the first student-visible state. Ordinary Publish, SQL OK and SATISFIED are not Go live."]
+],[
+["beforeafter","log"],["log","review"],["review","livebtn","Yes"],["review","hold","Hold",null,"stop"],["livebtn","live"]
+],"generate:83–86,457–483,547–566; AGENTS rule 1; Admin PlaygroundWorkspace.tsx:563,1109."]
+];
+</script>
+<script>
+const ns="http://www.w3.org/2000/svg", X=[112,330,550,770,988], width=1100;
+const halves={step:[76,25],artifact:[76,25],decision:[83,37],stop:[76,25],loop:[76,25],terminal:[76,25]};
+function html(tag,cls,parent,content){const e=document.createElement(tag);if(cls)e.className=cls;if(content)e.textContent=content;parent.append(e);return e}
+function svg(tag,attrs,parent,content){const e=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,v);if(content)e.textContent=content;parent.append(e);return e}
+const pt=(x,y)=>[x,y];
+function renderPhase(phase,i){
+ const [id,name,actor,summary,fg,bg,high,nodes,edges,source]=phase;
+ const flow=document.querySelector("#flow"), nav=document.querySelector("#nav"), n=String(i+1).padStart(2,"0");
+ const jump=html("a","",nav,n+" "+name);jump.href="#"+id;
+ if(i){const c=html("div","connector",flow);const s=svg("svg",{width:20,height:30,"aria-hidden":"true"},c);svg("path",{d:"M10 2 V24 M5 19 L10 24 L15 19",fill:"none",stroke:"currentColor","stroke-width":1.9},s)}
+ const section=html("section","phase",flow);section.id=id;section.style.setProperty("--fg",fg);section.style.setProperty("--bg",bg);
+ const head=html("div","phase-head",section);
+ html("span","phase-tag",head,n+" · "+actor);html("h2","",head,name);html("p","",head,summary);
+ const graph=html("div","graph",section);
+ const canvas=svg("svg",{viewBox:`0 0 ${width} ${high}`,"aria-label":name+" flowchart",role:"group"},graph);
+ const defs=svg("defs",{},canvas);
+ const colors={normal:"#566b87",retry:"#866011",stop:"#a5293e"};
+ for(const [type,col] of Object.entries(colors)){
+  const mark=svg("marker",{id:`${id}-${type}`,viewBox:"0 0 9 9",refX:8,refY:4.5,markerWidth:6.5,markerHeight:6.5,orient:"auto"},defs);
+  svg("path",{d:"M0 0 L9 4.5 L0 9 Z",fill:col},mark);
+ }
+ if(id==="author"){
+  svg("rect",{class:"band",x:14,y:75,width:1072,height:404,rx:16},canvas);
+  svg("text",{class:"band-title",x:21,y:93},canvas,"ALTERNATE · EXTERNAL LLM DRAFT");
+ }
+ const byId=Object.fromEntries(nodes.map(v=>[v[0],v]));
+ const pos=(v,s)=>{const x=X[v[1]],y=v[2],[w,h]=halves[v[3]];
+  return ({l:pt(x-w,y),r:pt(x+w,y),t:pt(x,y-h),b:pt(x,y+h)})[s]};
+ const labelLayer=[];
+ for(const [from,to,label,bends,kind="normal",sa,sb,at] of edges){
+  const a=byId[from],b=byId[to];
+  const sides=a[2]===b[2]?(a[1]<b[1]?["r","l"]:["l","r"]):(a[2]<b[2]?["b","t"]:["t","b"]);
+  const p1=pos(a,sa||sides[0]),p2=pos(b,sb||sides[1]),points=[p1,...(bends||[]),p2];
+  if(!bends&&p1[0]!==p2[0]&&p1[1]!==p2[1])points.splice(1,0,[p1[0],(p1[1]+p2[1])/2],[p2[0],(p1[1]+p2[1])/2]);
+  const path=svg("polyline",{class:"edge "+kind,points:points.map(p=>p.join(",")).join(" "),"marker-end":`url(#${id}-${kind})`},canvas);
+  svg("title",{},path,a[4].replaceAll("|"," ")+" → "+b[4].replaceAll("|"," ")+(label?" · "+label:""));
+  if(label){const loc=at||[(p1[0]+p2[0])/2+(p1[0]===p2[0]?15:0),(p1[1]+p2[1])/2-(p1[1]===p2[1]?9:0)];labelLayer.push([loc,label,kind]);}
+ }
+ const detail=html("details","detail",section);const ds=html("summary","",detail,"Notes & source");
+ const body=html("p","",detail,source);
+ const chosen=html("p","",detail,"Select any node to see its rule here.");
+ let active;
+ for(const node of nodes){
+  const [key,c,y,type,label,info]=node,x=X[c],[w,h]=halves[type],gx=x-w,gy=y-h;
+  const g=svg("g",{class:"node "+type,id:id+"-"+key,tabindex:0,role:"button","aria-pressed":"false","aria-label":label.replaceAll("|"," ")+": "+info},canvas);
+  svg("title",{},g,info);
+  if(type==="decision")svg("polygon",{class:"shape",points:`${x},${gy} ${x+w},${y} ${x},${y+h} ${gx},${y}`},g);
+  else if(type==="stop")svg("polygon",{class:"shape",points:`${gx+12},${gy} ${x+w-12},${gy} ${x+w},${gy+11} ${x+w},${y+h-11} ${x+w-12},${y+h} ${gx+12},${y+h} ${gx},${y+h-11} ${gx},${gy+11}`},g);
+  else if(type==="artifact"){
+   svg("path",{class:"shape",d:`M${gx} ${gy} H${x+w-13} l13 13 V${y+h} H${gx} Z`},g);
+   svg("path",{class:"fold",d:`M${x+w-13} ${gy} v13 h13`},g);
+  } else svg("rect",{class:"shape",x:gx,y:gy,width:w*2,height:h*2,rx:type==="terminal"?20:type==="loop"?17:8},g);
+  const lines=label.split("|"),t=svg("text",{x,y:y+5-(lines.length-1)*8.5,"text-anchor":"middle"},g);
+  lines.forEach((line,j)=>svg("tspan",{x,dy:j?17:0},t,line));
+  const maxLine=Math.max(...[...t.children].map(line=>line.getComputedTextLength()));
+  if(maxLine>w*2-14)t.style.fontSize=(14*(w*2-14)/maxLine).toFixed(2)+"px";
+  function select(){if(active)active.setAttribute("aria-pressed","false");active=g;g.setAttribute("aria-pressed","true");detail.open=true;chosen.textContent=label.replaceAll("|"," ")+" — "+info;}
+  g.addEventListener("click",select);
+  g.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();select()}});
+ }
+ for(const [[x,y],label,kind] of labelLayer)svg("text",{class:"edge-label "+kind,x,y,"dominant-baseline":"middle"},canvas,label);
+ if(id==="ship")html("p","phase-note",section,"Connection 000 budgets: one retry for standalone validate and generic requests; up to three HTTP retries in publish preflight validate; three per question for the actual publish.");
+ if(id==="batch"){
+  const p=html("p","phase-note",section,"A repair returns to ");
+  for(const [k,txt] of [["build","Build"],["ship","Ship"],["proof","SQL proofs"]]){
+   if(k!=="build")p.append(" → ");const a=html("a","",p,txt);a.href="#"+k;
+  }
+  p.append(" before the next fresh critique.");
+ }
+}
+phases.forEach(renderPhase);
+</script>
+</body>
+</html>

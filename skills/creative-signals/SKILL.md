@@ -104,27 +104,21 @@ Separately, the [`qgen-accessibility-critic`](../../agents/qgen-accessibility-cr
 plan line before authoring: a line whose setting needs outside knowledge, or whose facts are not all
 stated in the stem, is REPLACE.
 
-## 8. Description depth by grade
+## 8. Question description length
 
 Use the story to make the student identify the givens and their relationship, not to pad a bare calculation.
 Use equivalent depth in Sinhala and English; lay out one idea per paragraph.
 
-| Grade | English prose floor | What the student should read and model |
+| Profile | English stem prose target | Wording |
 |---|---:|---|
-| 6 | 21 | Two or three short sentences about a familiar activity, with concrete givens and one clear goal. |
-| 7 | 24 | A slightly fuller everyday situation: who needs the answer and one condition that matters. |
-| 8 | 27 | A recognisable setting with linked givens or a small data display to interpret. |
-| 9 | 30 | A developed situation with a clear purpose and linked conditions; the student selects relevant givens. |
-| 10 | 33 | At least two prose paragraphs; relate multiple facts or representations before deciding what to calculate. |
-| 11 | 36 | At least two prose paragraphs in an O/L Paper II-style setup: establish a purpose, explain how the givens or a constraint arise, then pose a task that requires modelling the situation. |
+| Small (default) | Up to 25 words | Short, plain and direct. State the givens and task without extra background. |
+| Medium | 26–45 words | Add moderate context, such as why the quantities matter or how a condition arises. |
+| Large | 46–75 words | Allow an O/L-style setup with a purpose and linked conditions, in short, clear paragraphs. |
 
-`run-gates.py build --grade N` checks both languages; `--exam ol|al` uses the G11 rules.
-Hard questions add 8 to the [English floor](../../tools/description-depth.yaml).
-These floors are minimums for scenario content, not targets for sentence length. Keep Sinhala natural
-and easy to read: one idea per short sentence, with no padding.
-Sinhala uses whitespace tokens and needs at least 60% of the adjusted floor and 50% of the English
-token count, rounded up. In each language at least 60% of its floor must be distinct words, and
-no single word may account for more than 20% of prose tokens. Maths, numerals, tables, list items,
+Use the same level of detail and clarity in natural Sinhala, not a matching word count. Never omit
+necessary information or add filler to hit a target. The level is independent of grade, exam and
+mathematical difficulty: Small can still require Hard reasoning. Build warns on the English prose
+target; critics judge the wording in both languages. Maths, numerals, tables, list items,
 and inline code do not count. Write Sri Lankan prices as `Rs. 50`, not bare dollar-prefixed amounts;
 dollar signs delimit maths.
 

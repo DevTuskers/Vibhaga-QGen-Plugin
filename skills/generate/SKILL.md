@@ -14,7 +14,7 @@ Open an S4–S8 skill only when a step needs a rule you do not know (a figure or
 No figures unless a question needs one. Never re-read a skill or corpus file already read; allow one
 `build` + one `ship` per fix round.
 
-1. `python3 tools/qgen-setup.py` → `export VIBHAGA_ADMIN_ENV=/dev/shm/qgen-admin.env` (one command; prints names only).
+1. Resolve [run inputs](#run-inputs) before setup; stop and ask if grade/exam is missing. Then `python3 tools/qgen-setup.py` → `export VIBHAGA_ADMIN_ENV=/dev/shm/qgen-admin.env` (one command; prints names only).
 2. Follow [coverage and lesson selection](#coverage-and-lesson-selection). For each chosen lesson,
    the writer reads `python3 tools/scope-cards.py brief <NN> --grade <g> --writer` and only the sections it plans
    to use via `python3 tools/scope-cards.py lesson <NN> --grade <g> --section <N.M>`. The writer never opens a lesson
@@ -32,8 +32,8 @@ No figures unless a question needs one. Never re-read a skill or corpus file alr
    round (rural-student accessibility — AGENTS rule 12). Select N candidates that are OK under
    **both** and meet the requested lesson/band mix before rewriting. At most two rounds, the
    second only for replacements. Never author unreviewed lines.
-4. Write `$A/content.yaml` (bilingual, readable layout, required `difficulty: easy|medium|hard`; questions may override it; `check:` on every leaf). Follow the [grade description depth](../creative-signals/SKILL.md#8-description-depth-by-grade); build blocks thin or repeated stems.
-   **External-LLM drafting option:** when the owner asks for the SubQ/Gemini pipeline, use [`external-llm-authoring`](../external-llm-authoring/SKILL.md) only after steps 1–3b approve the plan. It compiles writer-safe context, drafts and repairs `content.yaml`, and writes provenance/usage artifacts; its output remains an untrusted draft and every later gate/critic/publish proof is unchanged. Never inject a full lesson file or publish raw model output.
+4. Write `$A/content.yaml` (bilingual, readable layout, required `difficulty: easy|medium|hard` from the resolved input; `check:` on every leaf). Follow the [description profile](../creative-signals/SKILL.md#8-question-description-length); build blocks repeated stems and warns on length.
+   **External-LLM drafting option:** only for `EXTERNAL_LLMS=Yes`, use [`external-llm-authoring`](../external-llm-authoring/SKILL.md) after steps 1–3b approve the plan. For No, the lead authors without SubQ or Gemini. External output remains an untrusted draft; all later gates, critics and publish proofs are unchanged.
    Write the English stem first, then write `stem_si` in the lesson's natural textbook Sinhala, not word for word.
    Follow [Writing natural Sinhala](../author-question-text/SKILL.md#writing-natural-sinhala) in every `*_si` field:
    look up each maths term for the grade in [the dictionary](../../terms/si-maths-terms.yaml) and put the English
@@ -48,7 +48,7 @@ No figures unless a question needs one. Never re-read a skill or corpus file alr
    spatial transformations exceeding the grade benchmark (e.g. CDS > 4 for Grades 7–8), **you must provide a visual
    VDD diagram** (`figure-templates`, `draw-and-verify-question-vdd`) or simplify/chunk the text into single-relation steps.
    Never force students to mentally decode spatial coordinate layouts purely from prose.
-5. `python3 tools/run-gates.py build $A --medium <medium> --grade <g> --card <key>=<NN>`
+5. `python3 tools/run-gates.py build $A --medium <medium> --grade <g> --card <key>=<NN> --question-description-length <small|medium|large>`
    → exit 0. Rubric defaults from content difficulty (easy→easy, medium→medium, hard→medium-hard); a mixed batch (`difficulty: medium` + per-question `difficulty: hard`) defaults to `--rubric by-band`, which checks each question against its own band (Hard: R only as (a), last leaf H); `--rubric` overrides. Build also runs warning-only `si-style.py` followed by blocking `unit-notation.py`; a figureless run skips figure stages.
 6. `session create --lesson-numbers <NN[,NN…]> --qcount <N> --scope "grade=<g>,subject=Mathematics,medium=<medium>" --lessons <ids> --difficulty <content band>
    --ledger $A/ledger.json` → the tool composes `G<g> · L<NN>+… · <Band> · <N>Q · <DD/MM/YY HH:mm>`.
@@ -60,6 +60,23 @@ No figures unless a question needs one. Never re-read a skill or corpus file alr
 7. Run the [batch self-check and critics](#batch-critique-and-fixes). Start the two critics together when
    figures exist; at most three batch rounds, with unchanged chunks carried forward.
 8. Coverage after, logbook line, report in plain English.
+
+### Run inputs
+
+Resolve these from the user's request before choosing scope or drafting. Match enum
+values case-insensitively; ask for clarification instead of silently defaulting an invalid value.
+
+| Input | Resolution |
+|---|---|
+| `GRADE / EXAM` | Required, no default. Accept exactly one grade (6–11) or exam (O/L or A/L). If neither is supplied, stop and ask for the grade or exam; if both are supplied, ask which scope to use. Existing corpus/card refusals still apply. |
+| `LESSON_NO` | Use the supplied lesson number(s). Otherwise use [coverage](#coverage-and-lesson-selection) and choose in-scope lessons with room left and a suitable card. |
+| `QUESTION_DESCRIPTION_LENGTH` | Small (default), Medium or Large. Controls stem length and wording only, in both languages. |
+| `DIFFICULTY` | Easy (default), Medium or Hard. Drives planning, mathematical R/M/H checks, `content.yaml` and the session's difficulty tag independently of the stem profile. |
+| `EXTERNAL_LLMS` | Yes or No (default); also recognize `EXTERNA_LLMS`. No bypasses external authoring; Yes permits it only after normal plan approval. |
+
+After lesson selection, record all five resolved values in a **Resolved inputs** table in
+`$A/RUN.md` (columns: input, resolved value, source — supplied/defaulted). Copy only that table
+to `$A/run-inputs.md` for critics. Do not add author notes, rationale, results or hints to this file.
 
 Authoring lessons from earlier runs (see [T143–T154](../../docs/TRAPS.md)):
 - Sinhala key terms come from the lesson (T143); a stem must not give away what a part asks (T144).
@@ -186,7 +203,8 @@ same two checkout paths in the critic's spawn prompt.
    cells the lesson sits in). Add `--status all` and `--needs-human-review false` runs when the student-visible picture
    matters — the default `published` view counts flagged rows too. If the default view says `None 0 · Thin 0` but the
    ask wants None/Thin lessons, re-run with `--thin <lowest count present>` (e.g. `--thin 3`) and say in the logbook
-   line which threshold picked the lessons. **When the ask names a grade but no lesson, the
+   line which threshold picked the lessons. For exam coverage use `--exam ol|al` in place of `--grade`.
+   **When the ask names a grade or exam but no lesson, the
    coverage picks:** the lessons the request needs (default 2–3), preferring `None`/`Thin` with room left and a
    strong scope card; skip a lesson whose card cannot carry the batch and say why in `notes.md`. Apply
    [Room left and stop rule](#room-left-and-stop-rule). A deliberate two-lesson
@@ -246,7 +264,7 @@ same two checkout paths in the critic's spawn prompt.
    Use this paths-only prompt:
    ```
    Mode: plan
-   Critique the plan per your profile. Paths: plan-items <plan-items.yaml>; similar-plan <similar-plan.json>; dedup-sheet <dedup-sheet.md>; signals <signals.md>; cards <JSON list of card paths>; write the report to <wt/<topic>/critic/plan-rN.md>. [Previous report: <path>.]
+   Critique the plan per your profile. Paths: plan-items <plan-items.yaml>; similar-plan <similar-plan.json>; dedup-sheet <dedup-sheet.md>; signals <signals.md>; run inputs <run-inputs.md>; cards <JSON list of card paths>; write the report to <wt/<topic>/critic/plan-rN.md>. [Previous report: <path>.]
    ```
    It checks each line's signal. The sighted critic compares each plan line's task chain
    (sequence of operations, not numbers or story) with every card worked example, exercise and activity and every
@@ -263,7 +281,7 @@ same two checkout paths in the critic's spawn prompt.
    per round, run alongside the plan critic).** Use this paths-only prompt:
    ```
    Mode: plan
-   Critique the plan's accessibility per your profile. Paths: signals <signals.md>; plan-items <plan-items.yaml>; notes <notes.md>; cards <JSON list of card paths>; write the report to <wt/<topic>/critic/plan-access-rN.md>. [Previous report: <path>.]
+   Critique the plan's accessibility per your profile. Paths: signals <signals.md>; plan-items <plan-items.yaml>; notes <notes.md>; run inputs <run-inputs.md>; cards <JSON list of card paths>; write the report to <wt/<topic>/critic/plan-access-rN.md>. [Previous report: <path>.]
    ```
    It answers per line `OK` or `REPLACE` against AGENTS rule 12: the setting must be picturable by a
    rural Sri Lankan student without outside knowledge, every needed fact must be stated in the stem,
@@ -314,7 +332,7 @@ same two checkout paths in the critic's spawn prompt.
    - **Every question is authored individually** in `content.yaml` — there is no template/parameterised
      re-roll path; write each stem, part and answer for this batch only.
 5. **Build figures, then the doc** (mechanical) — one command runs the whole segment:
-   `python3 tools/run-gates.py build $A --medium <medium> --card <lesson-key>=<NN> --grade <g>` — stops at the
+   `python3 tools/run-gates.py build $A --medium <medium> --card <lesson-key>=<NN> --grade <g> --question-description-length <small|medium|large>` — stops at the
    first failing stage with its last ~15 lines, prints one `Q<n> audit ok · vdd-check ok · vc PASS WxH` line per
    figure, and writes `$A/gates.json`. (Drop `--card` and the pre-critic lint is skipped — say so.) What it runs:
    ```
@@ -411,7 +429,7 @@ same two checkout paths in the critic's spawn prompt.
     (bracketed clauses are optional):
     ```
     Critique playground batch <sid> per your profile. Paths: plugin <plugin checkout>; corpus <corpus checkout>;
-    content-DB env <Vibhaga-DB/.env>; visual-check output <wt/<topic>/vc>; write the report to
+    content-DB env <Vibhaga-DB/.env>; visual-check output <wt/<topic>/vc>; run inputs <run-inputs.md>; write the report to
     <wt/<topic>/critic/rN/content/rN.md>. [VIBHAGA_ADMIN=<Admin checkout> VIBHAGA_WEB=<Web checkout>.]
     [Chunk: questions <n..m>.] [Previous report: <path>.] [Previous rows: <path>.]
     ```
@@ -463,6 +481,7 @@ same two checkout paths in the critic's spawn prompt.
 
 ```
 - [ ] env: VIBHAGA_ADMIN / VIBHAGA_WEB / VIBHAGA_CORPUS / VIBHAGA_ADMIN_ENV set (worktree) or siblings confirmed
+- [ ] resolved inputs: all five values and supplied/defaulted sources recorded here and in run-inputs.md
 - [ ] 1 scope statement in notes.md (card file + lesson file + sha256)
 - [ ] 2 coverage-before.json saved · lessons picked (None/Thin + card) __ ; dedup: existing.json rows = __ ; stems compared: __
 - [ ] 2b signals.md: __ kept of __ · __ searches · __ categories · __ Sri Lankan

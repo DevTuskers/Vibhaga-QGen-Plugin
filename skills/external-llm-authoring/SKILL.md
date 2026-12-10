@@ -9,6 +9,8 @@ Use this only **after** generate steps 1–3b are complete ([T-QG-27](../../docs
 
 ## Trust boundary
 
+- Run only if the resolved `EXTERNAL_LLMS=Yes` and both plan critics approved the selected questions. The default is No: skip SubQ and Gemini and author locally. If the writer-safe grade/card context cannot be built for the requested scope, stop the external path; never substitute a grade for an exam.
+
 - Never publish raw SubQ or Gemini output. `tools/llm-author.py` writes an untrusted `content.yaml` draft; the normal `run-gates.py build`, batch critics, visual checks, `ship`, SQL proofs and embeddings refresh still decide whether anything is publishable.
 - Never inject a full lesson file. The writer receives only `scope-cards.py brief ... --writer`, selected writer-safe `scope-cards.py lesson ... --section ...` output, approved plan/signals, dedup constraints, notes and qgen rule excerpts.
 - Never put real question/corpus/UUID content in this public repository. Live context artifacts stay in `wt/`; committed tests use synthetic fixtures.
@@ -25,6 +27,7 @@ python3 tools/llm-context.py \
   --run /absolute/path/to/wt/<topic>/actor \
   --grade <g> --card L01=<NN> --lesson-id <live-lesson-uuid> \
   --count <N> --difficulty-mix easy=<a>,medium=<b>,hard=<c> \
+  --question-description-length <small|medium|large> \
   --sections <N.M,N.M> \
   --plan /absolute/path/to/wt/<topic>/actor/plan-approved.md \
   --signals /absolute/path/to/wt/<topic>/actor/signals.md \
@@ -35,6 +38,7 @@ python3 tools/llm-author.py \
   --run /absolute/path/to/wt/<topic>/actor \
   --grade <g> --lesson-id <live-lesson-uuid> \
   --count <N> --difficulty-mix easy=<a>,medium=<b>,hard=<c> \
+  --external-llms yes --question-description-length <small|medium|large> \
   --batch-difficulty <easy|medium|hard>
 ```
 

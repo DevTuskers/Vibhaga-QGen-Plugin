@@ -36,6 +36,10 @@ between rounds, then writes a new config and starts a **new** workflow run, not 
 Common keys: `stage` (`plan` or `batch`), `round` (integer starting at 1), `plugin`
 (checkout path). Stage-specific keys:
 
+For new generation runs resolve inputs before setup per [Run inputs](SKILL.md#run-inputs),
+then set `run_inputs` to the absolute path to the input-only `run-inputs.md` in both
+plan and batch configs. It is passed by path only to the content and plan critics, not as author notes.
+
 | Stage | Required | Optional |
 | --- | --- | --- |
 | `plan` | `plan` object with `items`, `similar`, `dedup`, `signals` (paths) and `cards` (list of scope-card paths); `reports`: `{"plan": "<path>", "accessibility": "<path>"}` | `plan.notes` path; `previous`: `{"plan": {"report": "<path>"}}` and/or `{"accessibility": {"report": "<path>"}}` |
