@@ -172,7 +172,7 @@ numbers; a table with a one-line introduction is still a thin setup. Give each q
 full bilingual context anchored to its own kept signal, and check `signals.md` for topic reuse.
 The gates check prose depth by grade and compare scenarios after stripping data and maths; critics
 also reject paraphrased repeats and filler. See
-[description depth](../../skills/creative-signals/SKILL.md#8-description-depth-by-grade).
+[description guidance](../../skills/creative-signals/SKILL.md#8-question-description-length).
 
 <a name="t-qg-17"></a>
 

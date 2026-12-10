@@ -81,67 +81,20 @@ class StemQualityTests(unittest.TestCase):
         ]})
         self.assertEqual(sq.repeated_name_findings(rows), ["WARN Q1 / Q2: possible repeated name 'Nila'"])
 
-    def test_depth_floor_increases_every_grade_and_applies_at_boundary(self):
-        floors = sq.minimums(Path(__file__).resolve().parents[1] / "tools" / "description-depth.yaml")
-        self.assertEqual(set(floors), set(range(6, 12)))
-        self.assertEqual(list(floors.values()), [21, 24, 27, 30, 33, 36])
-        for grade, floor in floors.items():
-            with self.subTest(grade=grade):
-                if grade > 6:
-                    self.assertGreaterEqual(floor - floors[grade - 1], 3)
-                en = tuple(map(str, range(floor)))
-                si = tuple(map(str, range((3 * floor + 4) // 5)))
-                self.assertEqual(sq.depth_findings([sq.Stem(1, en, 2, si, 2)], grade), [])
-                self.assertEqual(len(sq.depth_findings([sq.Stem(2, (), 0)], grade)), 1)
-                self.assertEqual(len(sq.depth_findings([sq.Stem(1, en[:-1], 2, si, 2)], grade)), 1)
-
-    def test_grades_ten_and_eleven_need_two_prose_paragraphs_not_just_words_and_data(self):
-        first = ("The stage manager needs to know how far apart to hang the lamps. "
-                 "She will place them at equal intervals along the front of the stage. "
-                 "After rehearsal, workers can move any lantern whose beam falls behind a curtain; "
-                 "the supervisor wants a practical spacing plan that avoids moving the fixtures again after opening night.")
-        display = "\n\n| Total | Lamps |\n| --- | --- |\n| 40 | 11 |"
-        [row] = sq.stems({"questions": [{"stem": first + display}]})
-        self.assertGreaterEqual(len(row.words), sq.minimums()[11])
-        self.assertEqual(row.paragraphs, 1)
-        si = tuple(map(str, range(40)))
-        row = row._replace(si_words=si, si_paragraphs=2)
-        self.assertEqual(sq.depth_findings([row], 9), [])
-        self.assertIn("needs at least two", sq.depth_findings([row], 10)[0])
-        self.assertIn("needs at least two", sq.depth_findings([row], 11)[0])
-        [row] = sq.stems({"questions": [{"stem": first + display + "\n\nFind the distance between lamps."}]})
-        row = row._replace(si_words=si, si_paragraphs=2)
-        self.assertEqual(sq.depth_findings([row], 11), [])
-        self.assertIn("Sinhala stem", sq.depth_findings([row._replace(si_paragraphs=1)], 11)[0])
+    def test_description_profile_bounds_ignore_difficulty(self):
+        for band in ("easy", "medium", "hard"):
+            with self.subTest(band=band):
+                [row] = sq.stems({"difficulty": band, "questions": [{"stem": "Find the length."}]})
+                self.assertEqual(sq.description_findings([row], "small"), [])
+                self.assertIn("Medium targets 26–45", sq.description_findings([row], "medium")[0])
+                for profile, (low, high) in sq.DESCRIPTION_RANGES.items():
+                    self.assertEqual(sq.description_findings([row._replace(words=("word",) * high)], profile), [])
+                    self.assertIn("WARN Q1", sq.description_findings([row._replace(words=("word",) * (high + 1))], profile)[0])
 
     def test_sinhala_tokens_preserve_marks_while_masking_data(self):
         text = "ශ්‍රී ලංකාවේ ශිෂ්‍යයෝ $5+3$ ක්‍රියා කරති.\n\n- දත්ත පමණි."
         self.assertEqual(sq.prose_paragraphs(text, sinhala=True),
                          [("ශ්‍රී", "ලංකාවේ", "ශිෂ්‍යයෝ", "ක්‍රියා", "කරති")])
-
-    def test_sinhala_depth_needs_both_absolute_and_relative_floors(self):
-        si = tuple(map(str, range(13)))
-        en = tuple(map(str, range(21)))
-        self.assertIn("Sinhala stem: 12 prose tokens; needs 13",
-                      sq.depth_findings([sq.Stem(1, en, 1, si[:-1], 1)], 6)[0])
-        self.assertIn("Sinhala stem: 13 prose tokens; needs 14",
-                      sq.depth_findings([sq.Stem(1, en + ("x", "y", "z", "aa", "bb", "cc"), 1, si, 1)], 6)[0])
-
-    def test_hard_band_uplift_and_filler_refusals(self):
-        en = tuple(map(str, range(29)))
-        si = tuple(map(str, range(18)))
-        [hard] = sq.stems({"difficulty": "hard", "questions": [{}]})
-        hard = hard._replace(words=en, si_words=si)
-        self.assertEqual(sq.depth_findings([hard], 6), [])
-        self.assertIn("needs 29", sq.depth_findings([hard._replace(words=en[:-1])], 6)[0])
-        repeated = ("word",) * 17 + en[:12]
-        finding = sq.depth_findings([hard._replace(words=repeated)], 6)[0]
-        self.assertIn("13 distinct prose tokens; needs 18", finding)
-        self.assertIn("exceeds 20%", finding)
-        self.assertIn("list items do not count", finding)
-        self.assertEqual(sq.depth_findings([hard._replace(words=("word",) * 6 + en[:24])], 6), [])
-        [easy] = sq.stems({"difficulty": "hard", "questions": [{"difficulty": "easy"}]})
-        self.assertEqual(easy.band, "easy")
 
     def test_common_run_catches_the_0844_reviewer_case(self):
         base = ("Suppose Nila keeps a table of recurring decimals for revision before the O/L exam at her school in Hillside. "
@@ -172,13 +125,6 @@ class StemQualityTests(unittest.TestCase):
         finding = sq.scenario_findings(sq.stems({"questions": [first | nested, second | nested]}))[0]
         self.assertIn("English scenario similarity", finding)
         self.assertIn("Sinhala scenario similarity", finding)
-
-    def test_nonmonotone_depth_config_refuses(self):
-        with tempfile.TemporaryDirectory() as work:
-            path = Path(work) / "depth.yaml"
-            path.write_text("6: 15\n7: 16\n8: 20\n9: 20\n10: 23\n11: 29\n")
-            with self.assertRaisesRegex(ValueError, "strictly increasing"):
-                sq.minimums(path)
 
     def test_part_variety_flags_identical_and_near_identical_same_mechanic_parts(self):
         q1 = {
@@ -234,5 +180,13 @@ class StemQualityTests(unittest.TestCase):
                 {"n": i, "stem": f"Read the table with the value ${i}$."} for i in (3, 4)
             ]}))
             with contextlib.redirect_stdout(io.StringIO()) as out:
-                self.assertEqual(sq.main([str(path), "--grade", "11"]), 1)
-        self.assertIn("stem-quality: 2 stems · 1 similar pairs · 2 depth failures", out.getvalue())
+                self.assertEqual(sq.main([str(path), "--question-description-length", "Medium"]), 1)
+        self.assertIn("stem-quality: 2 stems · 1 similar pairs · 2 description warnings", out.getvalue())
+
+    def test_description_warning_alone_does_not_block(self):
+        with tempfile.TemporaryDirectory() as work:
+            path = Path(work) / "content.json"
+            path.write_text(json.dumps({"difficulty": "hard", "questions": [{"stem": "Find the length."}]}))
+            with contextlib.redirect_stdout(io.StringIO()) as out:
+                self.assertEqual(sq.main([str(path), "--question-description-length", "large"]), 0)
+            self.assertIn("Large targets 46–75", out.getvalue())

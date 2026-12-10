@@ -61,13 +61,17 @@ stem you author. These rules hold in every session that loads the plugin.
     signal needs background knowledge to understand, either drop it or rewrite the stem so all
     needed facts are stated plainly inside the stem. Validate at plan stage with
     [`qgen-accessibility-critic`](agents/qgen-accessibility-critic.md) (TRAPS T-QG-26).
-13. **External LLMs are draft writers only.** SubQ/Gemini output may be used only through
+13. **External LLMs are opt-in draft writers only.** Default `EXTERNAL_LLMS=No`; use SubQ/Gemini
+    only for `Yes` and only through
     [`external-llm-authoring`](skills/external-llm-authoring/SKILL.md), after the normal scope,
     dedup, signal and approved-plan steps. Never inject a full lesson file; use writer-safe scope-card
     commands. Raw model output is never publishable: all normal gates, independent critics, visual checks,
     flagged-only publishing and SQL proofs still apply.
 
 ## Session discipline
+- **Resolve [run inputs](skills/generate/SKILL.md#run-inputs) first.** Stop and ask if grade/exam
+  is missing. If no lesson is supplied, use coverage. Default to Small descriptions and Easy maths;
+  a short, plain description can still pose a Hard maths problem.
 - **Session names follow the standard** (owner direction 2026-12-06, superseding the 2026-10-15 ruling):
   `<G<grade>|O/L|A/L> · L<NN>+L<NN>+… · <Easy|Medium|Hard> · <N>Q · <DD/MM/YY HH:mm>` — the first
   segment is `G<grade>` for a grade scope or the exam display name for an exam scope (`ol` → `O/L`,

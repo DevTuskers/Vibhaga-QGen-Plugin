@@ -15,7 +15,7 @@ SECTIONS = [
     ('skills/generate/SKILL.md', '## 0. Non-negotiables', '## 1. Stable facts'),
     ('skills/generate/SKILL.md', '### Copy check', '### Difficulty bands'),
     ('skills/generate/SKILL.md', '### Difficulty bands', '### Room left'),
-    ('skills/creative-signals/SKILL.md', '## 3. Keep a signal', '## 8. Description depth'),
+    ('skills/creative-signals/SKILL.md', '## 3. Keep a signal', '## 8. Question description length'),
     ('skills/author-question-text/SKILL.md', '## 0. Non-negotiables', '## 1a.'),
     ('skills/author-question-text/SKILL.md', '### 3.4', '## 5. Writing'),
     ('skills/author-question-text/SKILL.md', '## 5. Writing', '## Writing natural Sinhala'),
@@ -141,6 +141,7 @@ def build(args):
     task={
         'grade': args.grade, 'card': card, 'lesson_id': args.lesson_id,
         'count': count, 'difficulty_mix': mix, 'medium': args.medium,
+        'question_description_length': getattr(args,'question_description_length','small'),
         'sections': sections, 'task': args.task or 'Generate original practice questions anchored to the approved plan.',
     }
     prompt=[]
@@ -191,12 +192,13 @@ def build(args):
 def main():
     ap=argparse.ArgumentParser()
     ap.add_argument('--run',required=True)
-    ap.add_argument('--grade',type=int,required=True)
+    ap.add_argument('--grade',type=int,choices=range(6,12),required=True)
     ap.add_argument('--card',dest='cards',required=True,help='card mapping such as L01=01')
     ap.add_argument('--lesson-id',required=True)
     ap.add_argument('--medium',default='sinhala',choices=['sinhala','english'])
     ap.add_argument('--count',type=int,required=True)
     ap.add_argument('--difficulty-mix',required=True)
+    ap.add_argument('--question-description-length',type=str.lower,choices=['small','medium','large'],default='small')
     ap.add_argument('--sections',help='comma-separated writer-safe section numbers; default all headings in scope brief')
     ap.add_argument('--plan')
     ap.add_argument('--signals')

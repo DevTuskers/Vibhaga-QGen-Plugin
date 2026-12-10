@@ -75,6 +75,7 @@ class CritiqueWorkflowTests(unittest.TestCase):
     def test_plan_uses_one_shared_agent_with_plan_inputs(self):
         self.run_round({
             "stage": "plan", "round": 1, "reports": {"plan": str(self.critic / "plan-r1.md")},
+            "run_inputs": "/test/run-inputs.md",
             "plan": {"items": "/test/plan.yaml", "similar": "/test/similar.json",
                      "dedup": "/test/dedup.md", "signals": "/test/signals.md", "cards": ["/test/card.yaml"]},
         })
@@ -82,6 +83,7 @@ class CritiqueWorkflowTests(unittest.TestCase):
         self.assertEqual(registered, "register")
         self.assertIn('Mode: plan\n', prompt)
         self.assertIn('cards ["/test/card.yaml"]', prompt)
+        self.assertIn("Run inputs path: /test/run-inputs.md.", prompt)
         self.assertIn("replace", kwargs["schema"]["required"])
         self.assertEqual(kwargs["vm_mode"], "shared")
         self.assertNotIn("mode", kwargs)

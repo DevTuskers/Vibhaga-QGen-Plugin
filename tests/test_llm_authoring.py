@@ -57,6 +57,21 @@ class LlmAuthorTests(unittest.TestCase):
         errors = la.validate_generation(data, self.args(), la.check_tool())
         self.assertEqual(errors, [])
 
+    def test_short_hard_draft_has_no_blocking_description_floor(self):
+        q = easy_question()
+        q.update(difficulty='hard', stem='Find the value of each expression.',
+                 approach='', final='', check='', level='NA',
+                 parts=[{'label': label, 'level': level, 'check': '2*2*3 == 12'}
+                        for label, level in zip('abc', ('R', 'M', 'H'))])
+        args = SimpleNamespace(count=1, difficulty_mix='easy=0,medium=0,hard=1')
+        for profile, target in (('small', 'up to 25'), ('medium', '26–45'), ('large', '46–75')):
+            with self.subTest(profile=profile):
+                args.question_description_length = profile
+                self.assertEqual(la.validate_generation({'questions': [q]}, args, la.check_tool()), [])
+                user_prompt = la.generation_messages('', args)[1]['content']
+                self.assertIn(f'{profile.title()}, targeting {target} English prose words', user_prompt)
+                self.assertIn('1 hard', user_prompt)
+
     def test_validate_generation_rejects_dangling_narrative_and_bad_mix(self):
         q = easy_question(); q['difficulty'] = 'medium'
         q['stem'] += '\n\nHe also asks whether the result is rational.\n\nSimplify the surd.'
@@ -132,6 +147,18 @@ class LlmAuthorTests(unittest.TestCase):
         self.assertNotIn('final', row)
         self.assertEqual(row['parts'][0]['label'], 'a')
 
+    def test_external_authoring_refuses_default_and_explicit_no_before_calls(self):
+        args = ['--run', '/unused', '--grade', '11', '--lesson-id', 'synthetic',
+                '--count', '1', '--difficulty-mix', 'hard=1']
+        parsed = la.parse_args(args)
+        self.assertEqual((parsed.external_llms, parsed.question_description_length, parsed.batch_difficulty),
+                         ('no', 'small', 'easy'))
+        with mock.patch.object(la, 'call_subq') as subq, mock.patch.object(la, 'call_gemini') as gemini:
+            self.assertEqual(la.main(args), 2)
+            self.assertEqual(la.main(args + ['--external-llms', 'No']), 2)
+        subq.assert_not_called()
+        gemini.assert_not_called()
+
     def test_main_end_to_end_with_mocked_external_apis(self):
         gen = {'questions': [easy_question()]}
         tr_rows = [{'n': 1, 'stem_si': 'සිංහල', 'parts': [], 'approach_si': 'පියවර', 'final_si': 'පිළිතුර වේ'}]
@@ -148,8 +175,9 @@ class LlmAuthorTests(unittest.TestCase):
              mock.patch.object(la, 'term_gate', return_value=(0, 'OK')), \
              mock.patch.object(la, 'content_gate', return_value=(0, 'OK')):
             (Path(d) / 'llm-context.md').write_text('synthetic context', encoding='utf-8')
-            rc = la.main(['--run', d, '--grade', '11', '--lesson-id', '00000000-0000-4000-8000-000000000001',
-                          '--count', '1', '--difficulty-mix', 'easy=1,medium=0,hard=0', '--batch-difficulty', 'easy'])
+            rc = la.main(['--run', d, '--grade', '11', '--external-llms', 'Yes', '--lesson-id', '00000000-0000-4000-8000-000000000001',
+                          '--count', '1', '--difficulty-mix', 'easy=1,medium=0,hard=0', '--batch-difficulty', 'easy',
+                          '--question-description-length', 'Large'])
             content = (Path(d) / 'content.yaml').read_text(encoding='utf-8')
             usage = json.loads((Path(d) / 'llm-usage.json').read_text())
         self.assertEqual(rc, 0)
@@ -178,7 +206,7 @@ class LlmAuthorTests(unittest.TestCase):
              mock.patch.object(la, 'term_gate', return_value=(0, 'OK')), \
              mock.patch.object(la, 'content_gate', return_value=(0, 'OK')):
             (Path(d) / 'llm-context.md').write_text('synthetic context', encoding='utf-8')
-            rc = la.main(['--run', d, '--grade', '11', '--lesson-id', '00000000-0000-4000-8000-000000000001',
+            rc = la.main(['--run', d, '--grade', '11', '--external-llms', 'yes', '--lesson-id', '00000000-0000-4000-8000-000000000001',
                           '--count', '1', '--difficulty-mix', 'easy=1,medium=0,hard=0', '--batch-difficulty', 'easy'])
         self.assertEqual(rc, 0)
         self.assertEqual(calls['subq'], 4)
