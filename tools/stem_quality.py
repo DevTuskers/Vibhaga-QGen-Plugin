@@ -281,9 +281,14 @@ def part_variety_findings(
     return issues
 
 
+def description_target(profile: str) -> str:
+    low, high = DESCRIPTION_RANGES[profile]
+    return f"up to {high}" if low == 0 else f"{low}–{high}"
+
+
 def description_findings(rows: list[Stem], profile: str) -> list[str]:
     low, high = DESCRIPTION_RANGES[profile]
-    target = f"up to {high}" if low == 0 else f"{low}–{high}"
+    target = description_target(profile)
     return [
         f"WARN Q{row.n}: {len(row.words)} English prose tokens; {profile.title()} targets {target} ({DATA_NOTE})"
         for row in rows if not low <= len(row.words) <= high

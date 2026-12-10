@@ -12,6 +12,9 @@ from pathlib import Path
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'tools'))
+from stem_quality import DESCRIPTION_RANGES, description_target
+
 SUBQ_API = 'https://api.subq.ai/v1/chat/completions'
 SUBQ_MODEL = 'subq-savant-1.4'
 OPENROUTER_API = 'https://openrouter.ai/api/v1/chat/completions'
@@ -138,14 +141,6 @@ def check_tool():
     mod=importlib.util.module_from_spec(spec); spec.loader.exec_module(mod)
     return mod
 
-def prose_tokens(text):
-    text=re.sub(r'\$[^\n]*?\$|`[^`]*`',' ',text)
-    words=[]
-    for para in text.split('\n\n'):
-        if para.strip().startswith(('|','- ','* ')): continue
-        words.extend(re.findall(r"[A-Za-z]+(?:'[A-Za-z]+)?",para))
-    return words
-
 def leaves(q):
     return q.get('parts') or [q]
 
@@ -191,9 +186,6 @@ def validate_generation(data,args,checker,signal_map=None):
         sm=(signal_map or {}).get(q.get('signal_id'))
         if sm and (q.get('signal_source_url')!=sm.get('signal_source_url') or q.get('signal_key')!=sm.get('signal_key')):
             errors.append(f'Q{n}: signal fields do not exactly match SIGNAL KEY MAP for {q.get("signal_id")}')
-        words=prose_tokens(q.get('stem') or '')
-        floor=44 if diff=='hard' else 36
-        if len(words)<floor: errors.append(f'Q{n}: English stem has {len(words)} prose tokens; needs at least {floor}')
         stem=(q.get('stem') or '')
         lower=stem.lower()
         tasktext=(stem.split('\n\n')[-1]+' '+' '.join((p.get('text') or '') for p in parts)).lower()
@@ -250,13 +242,14 @@ Additional pipeline rules:
 - Copy signal_id, signal_source_url and signal_key exactly from the supplied SIGNAL KEY MAP for the chosen creative signal.
 - Every check must be executable Python-style arithmetic/boolean logic accepted by tools/check-answers.py — never LaTeX, prose, or a truth assertion written as mathematics. Use `none — reason` only for pure classification/naming.
 - For school rounding use `round_half_up(value, ndigits)`: ties round away from zero, and negative ndigits round to tens, hundreds, etc. The existing `round()` uses ties-to-even.
-- Follow the selected description profile: Small = up to 25 English prose words, plain and direct; Medium = 26–45 words, moderate context; Large = 46–75 words, a fuller O/L-style setup in clear paragraphs. These are targets, not reasons to omit givens or add filler. Mathematical difficulty follows the approved split, never the wording profile.
+- Follow the selected prose target: Small is plain and direct, Medium adds moderate context, and Large allows a fuller O/L-style setup in clear paragraphs. Do not omit givens or add filler to hit a target. Mathematical difficulty follows the approved split, never the wording profile.
 - self_audit is internal provenance, not student text.
 '''
     if feedback:
         system+='\n\nPREVIOUS VALIDATION FEEDBACK — FIX EVERY ITEM IN A FRESH BATCH:\n- '+'\n- '.join(feedback)
     mix=parse_mix(args.difficulty_mix)
-    user=(f'Description profile: {args.question_description_length.title()}. '
+    profile=args.question_description_length
+    user=(f'Description profile: {profile.title()}, targeting {description_target(profile)} English prose words. '
           f'Generate exactly {args.count} schema-valid English questions now: '
           f"exactly {mix['easy']} easy, {mix['medium']} medium and {mix['hard']} hard. "
           'Do not stop after one question. Do not use dummy, placeholder, TODO or filler text anywhere. '
@@ -449,7 +442,7 @@ def parse_args(argv=None):
     ap.add_argument('--context')
     ap.add_argument('--grade',type=int,choices=range(6,12),required=True)
     ap.add_argument('--external-llms',type=str.lower,choices=['yes','no'],default='no')
-    ap.add_argument('--question-description-length',type=str.lower,choices=['small','medium','large'],default='small')
+    ap.add_argument('--question-description-length',type=str.lower,choices=DESCRIPTION_RANGES,default='small')
     ap.add_argument('--lesson-id',required=True)
     ap.add_argument('--count',type=int,required=True)
     ap.add_argument('--difficulty-mix',required=True)

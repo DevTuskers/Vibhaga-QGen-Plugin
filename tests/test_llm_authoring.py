@@ -57,6 +57,21 @@ class LlmAuthorTests(unittest.TestCase):
         errors = la.validate_generation(data, self.args(), la.check_tool())
         self.assertEqual(errors, [])
 
+    def test_short_hard_draft_has_no_blocking_description_floor(self):
+        q = easy_question()
+        q.update(difficulty='hard', stem='Find the value of each expression.',
+                 approach='', final='', check='', level='NA',
+                 parts=[{'label': label, 'level': level, 'check': '2*2*3 == 12'}
+                        for label, level in zip('abc', ('R', 'M', 'H'))])
+        args = SimpleNamespace(count=1, difficulty_mix='easy=0,medium=0,hard=1')
+        for profile, target in (('small', 'up to 25'), ('medium', '26–45'), ('large', '46–75')):
+            with self.subTest(profile=profile):
+                args.question_description_length = profile
+                self.assertEqual(la.validate_generation({'questions': [q]}, args, la.check_tool()), [])
+                user_prompt = la.generation_messages('', args)[1]['content']
+                self.assertIn(f'{profile.title()}, targeting {target} English prose words', user_prompt)
+                self.assertIn('1 hard', user_prompt)
+
     def test_validate_generation_rejects_dangling_narrative_and_bad_mix(self):
         q = easy_question(); q['difficulty'] = 'medium'
         q['stem'] += '\n\nHe also asks whether the result is rational.\n\nSimplify the surd.'
