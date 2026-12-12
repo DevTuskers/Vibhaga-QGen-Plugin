@@ -137,8 +137,11 @@ def findings(doc, grade, draft=False):
                         yield f"FAIL {location}.{field} ({side}): answer refers to dots but the question uses another object"
             if grade is not None and not has_figure:
                 if "visual_note" in q or node.get("requires_figure"):
-                    en, si = ("\n\n".join(fields) for fields in zip(*trail))
-                    reason = spatial.required_figure_reason(en, grade) or spatial.required_figure_reason(si, grade)
+                    setup = trail if node.get("parts") else trail[:-1]
+                    task = ("", "") if node.get("parts") else trail[-1]
+                    reason = next((reason for i, text in enumerate(task)
+                                   if (reason := spatial.required_figure_reason(
+                                       text, grade, setup="\n\n".join(pair[i] for pair in setup)))), "")
                     if reason:
                         yield f"FAIL {location}: attach a question/part VDD because {reason}"
                         continue

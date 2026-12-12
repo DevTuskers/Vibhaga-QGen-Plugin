@@ -253,6 +253,8 @@ DRAW_REFERENCE = re.compile(
     rf"\b(?:(?:{DRAW_VERB}|of|to|between|on|through|along|from)\s+(?:the|these|those)\s+|"
     r"(?:given|existing)\s+)(?:(?:given|existing|intersecting|parallel|perpendicular|straight)\s+)*"
     r"(?:lines?|rays?|segments?|angles?(?!\s+bisectors?\b)|circles?|triangles?|polygons?)\b", re.I)
+CONFIGURATION_USE = re.compile(
+    r"\b(?:angles?|lines?|rays?|intersections?|vertices|vertex|solids?|faces?)\b", re.I)
 
 
 def supplied_configuration(text):
@@ -261,10 +263,12 @@ def supplied_configuration(text):
                else CONFIGURATION.search(clause) for clause in clauses)
 
 
-def required_figure_reason(text, grade):
-    if SUPPLIED_VISUAL.search(text) or supplied_configuration(text):
+def required_figure_reason(text, grade, *, setup=""):
+    prompt = "\n".join((setup, text)) if setup else text
+    uses_setup = CONFIGURATION_USE.search(text) and not DRAW_TASK.match(text) and supplied_configuration(setup)
+    if SUPPLIED_VISUAL.search(prompt) or supplied_configuration(text) or uses_setup:
         return "the task depends on a geometric configuration or visual given"
-    result = assess_question_text(text, grade)
+    result = assess_question_text(prompt, grade)
     if result["status"] == "FAIL" and (
         result["components"]["E_entities"] or result["components"]["T_transformations"] >= 2
     ):

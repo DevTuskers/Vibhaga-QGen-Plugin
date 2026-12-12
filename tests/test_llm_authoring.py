@@ -334,6 +334,30 @@ class LlmAuthorTests(unittest.TestCase):
             code, output = la.staged_smoke(run)
             self.assertEqual(code, 0, output)
 
+    def test_background_geometry_does_not_require_a_shared_figure(self):
+        audit = load('check_content', HERE.parent / 'tools' / 'check-content.py')
+        q = easy_question()
+        q.update(stem='The school sign has two intersecting lines.', stem_si='පාසල් පුවරුවේ ඡේදනය වන රේඛා ඇත.',
+                 diagram_candidate=True, diagram_targets=['b'], approach='', final='')
+        answer = dict(approach='Read the given information.', approach_si='දී ඇති තොරතුරු කියවන්න.',
+                      final='Equal.', final_si='සමානයි.', check='none — comparison only', level='M')
+        q['parts'] = [
+            dict(answer, label='a', text='Compare 18 and 18.', text_si='18 සහ 18 සසඳන්න.'),
+            dict(answer, label='b', text='Find the angle shown in the figure.', text_si='කෝණය සොයන්න.'),
+        ]
+        args = SimpleNamespace(id_seed='synthetic', batch_difficulty='easy', lesson_id=LESSON_ID, lesson_key='L03',
+                               **vars(self.args()))
+        self.assertEqual(la.validate_generation({'questions': [q]}, args, la.check_tool()), [])
+        doc = la.content_doc({'questions': [q]}, args)
+        self.assertEqual(list(audit.findings(doc, args.grade, draft=True)), [])
+        doc['questions'][0]['parts'][1]['figure'] = 'F1'
+        self.assertEqual(list(audit.findings(doc, args.grade)), [])
+        q['parts'][0]['text'] = 'Find the unknown angle.'
+        errors = la.validate_generation({'questions': [q]}, args, la.check_tool())
+        self.assertTrue(any(error.startswith('Q1.a: needs a question/part figure') for error in errors))
+        errors = list(audit.findings(la.content_doc({'questions': [q]}, args), args.grade, draft=True))
+        self.assertTrue(any(error.startswith('FAIL Q1.a: attach a question/part VDD') for error in errors))
+
     def test_external_authoring_refuses_default_and_explicit_no_before_calls(self):
         args = ['--run', '/unused', '--grade', '11', '--lesson-id', 'synthetic',
                 '--count', '1', '--difficulty-mix', 'hard=1']

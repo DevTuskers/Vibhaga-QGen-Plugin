@@ -150,13 +150,14 @@ def validate_generation(data,args,checker,signal_map=None):
             targets=[]
         if 'stem' not in targets:
             stem=q.get('stem') or ''
-            reason=spatial.required_figure_reason(stem,args.grade)
+            task,setup=('',stem) if parts else (stem,'')
+            reason=spatial.required_figure_reason(task,args.grade,setup=setup)
             if reason:
                 errors.append(f'Q{n}: needs a question/part figure at the stem because {reason}')
             for part in parts:
                 label=part.get('label')
                 if label not in targets:
-                    reason=spatial.required_figure_reason(stem+'\n'+(part.get('text') or ''),args.grade)
+                    reason=spatial.required_figure_reason(part.get('text') or '',args.grade,setup=stem)
                     if reason:
                         errors.append(f'Q{n}.{label}: needs a question/part figure because {reason}')
         joined=json.dumps(q,ensure_ascii=False).lower()
