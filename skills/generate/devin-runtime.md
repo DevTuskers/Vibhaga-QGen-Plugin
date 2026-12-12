@@ -4,7 +4,7 @@ Start one Devin parent in **Normal** mode (or Lite when comfortable) for several
 Keep a separate run directory, ledger and playground session per grade. The parent handles
 signals, tools, gates and proofs; it does not need a Fusion child per grade.
 Pilot one grade in Normal and record Devin usage separately from provider tokens/cost before
-scaling. The ordinary path is one fresh Gemini [plan](SKILL.md#plan-stage-critics) call and one
+scaling. The ordinary path is one fresh Gemini [plan](SKILL.md#plan-stage-critics) round (one call per chunk) and one
 [batch](SKILL.md#batch-critique-and-fixes) review round (one call per 12-question chunk),
 regardless of opt-in API drafting.
 Bind `OPENROUTER_API_KEY` in the calling shell, not in the admin env file.

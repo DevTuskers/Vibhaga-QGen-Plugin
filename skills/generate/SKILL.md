@@ -296,8 +296,10 @@ same two checkout paths in the critic's spawn prompt.
      --card "<scope-card path>" --report "wt/<topic>/critic/plan-r1.md"
    ```
    Repeat `--card` for every bound lesson. The script reads only these purpose-built artifacts and
-   calls both profiles in a new context, never actor notes or hints (T25). The plan output budget scales
-   with candidate count (16,000–50,000 tokens); use `--max-tokens` for an explicit override.
+   calls both profiles in a new context, never actor notes or hints (T25). It reviews up to 10 plans
+   per call (fewer for large dedup sheets), retains the full copy-check evidence and combines the
+   decisions in one report. A truncated response is retried in smaller chunks. Use `--max-tokens`
+   to override the 16,000-token per-call output budget.
    Read both per-line sections
    and **Could not check**. REPLACE on either axis disqualifies that line; unresolved required checks
    disqualify the round. NOT SATISFIED on rejected reserves alone does not prevent selecting N lines OK

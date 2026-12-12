@@ -25,7 +25,7 @@ dedup = load('dedup-sheet')
 
 
 class LlmCriticTests(unittest.TestCase):
-    def test_plan_budget_scales_for_25_candidates_and_accepts_override(self):
+    def test_plan_chunks_large_dedup_and_rechunks_truncated_reply(self):
         keys = [f'Q{n}' for n in range(1, 26)]
         result = dict(items=[dict(key=k, plan='OK', accessibility='OK', copy_band_signal='Different chain',
                                   accessibility_check='All facts stated') for k in keys],
@@ -37,12 +37,29 @@ class LlmCriticTests(unittest.TestCase):
             args = ['plan', '--run-inputs', str(request)]
             for flag in ('plan', 'similar', 'dedup', 'signals', 'card'):
                 args += [f'--{flag}', str(request)]
-            with patch.object(critic, 'plan_inputs', return_value=({}, keys)), \
-                 patch.object(critic, 'call_gemini', return_value=(result, {})) as api:
+            inputs = {'dedup-sheet.md': 'x' * critic.LARGE_DEDUP_BYTES}
+            chunks = []
+
+            def review(run, prompt, name, schema, **kwargs):
+                user = json.loads(prompt[1]['content'])
+                self.assertEqual(user['artifacts']['dedup-sheet.md'], inputs['dedup-sheet.md'])
+                chunk = user['expected_keys']
+                chunks.append(len(chunk))
+                self.assertEqual(kwargs['reasoning_effort'], 'low')
+                if len(chunks) == 1:
+                    raise critic.GeminiTruncated('length')
+                return dict(result, items=[row for row in result['items'] if row['key'] in chunk]), {}
+
+            with patch.object(critic, 'plan_inputs', return_value=(inputs.copy(), keys)), \
+                 patch.object(critic, 'call_gemini', side_effect=review) as api:
                 self.assertEqual(critic.main(args + ['--report', str(root / 'scaled.md')]), 0)
                 self.assertEqual(critic.main(args + ['--report', str(root / 'override.md'),
                                                       '--max-tokens', '36000']), 0)
-            self.assertEqual([call.kwargs['max_tokens'] for call in api.call_args_list], [30000, 36000])
+            self.assertEqual(chunks, [5, 2, 3, 5, 5, 5, 5] + [5] * 5)
+            self.assertEqual([call.kwargs['max_tokens'] for call in api.call_args_list],
+                             [16000] * 7 + [36000] * 5)
+            self.assertIn('Q25', (root / 'scaled.md').read_text())
+            self.assertEqual(json.loads((root / 'scaled.json').read_text())['verdict'], 'SATISFIED')
 
     def test_one_plan_call_checks_both_profiles_and_counts_each_replaced_line_once(self):
         with tempfile.TemporaryDirectory() as d:
