@@ -16,10 +16,14 @@ STRING = {'type': 'string'}
 FIELDS = dict(stem=STRING, parts={'type': 'array', 'items': STRING}, signal=STRING,
               lessons={'type': 'array', 'items': STRING}, band=STRING, section=STRING, levels=STRING,
               task_chain=STRING, students=STRING, teachers=STRING, figure=STRING)
-SCHEMA = {'type': 'object', 'required': ['items'], 'additionalProperties': False,
-          'properties': {'items': {'type': 'array', 'items': {
-              'type': 'object', 'properties': FIELDS, 'required': list(FIELDS), 'additionalProperties': False,
-          }}}}
+
+
+def candidate_schema(cards):
+    fields = {**FIELDS, 'lessons': {'type': 'array', 'items': {**STRING, 'enum': list(cards)}}}
+    return {'type': 'object', 'required': ['items'], 'additionalProperties': False,
+            'properties': {'items': {'type': 'array', 'items': {
+                'type': 'object', 'properties': fields, 'required': list(fields), 'additionalProperties': False,
+            }}}}
 
 
 def scope_tools():
@@ -45,6 +49,7 @@ def checked_candidates(data, mix, cards, signal_ids):
     items = data['items']
     if Counter(item['band'] for item in items) != Counter(mix):
         raise ValueError('Gemini returned the wrong candidate band/count mix')
+    checked = []
     for n, item in enumerate(items, 1):
         if item.keys() != FIELDS.keys() or any(
             not isinstance(item[k], str) or not item[k].strip()
@@ -53,13 +58,17 @@ def checked_candidates(data, mix, cards, signal_ids):
             raise ValueError(f'candidate Q{n} is incomplete')
         if item['signal'] not in signal_ids:
             raise ValueError(f'candidate Q{n} has an unknown signal')
-        if (not isinstance(item['lessons'], list) or not item['lessons']
-                or not set(item['lessons']) <= cards):
+        lessons = item['lessons']
+        if len(cards) == 1:
+            lessons = list(cards)
+        if (not isinstance(lessons, list) or not lessons
+                or not all(isinstance(tag, str) and tag in cards for tag in lessons)):
             raise ValueError(f'candidate Q{n} has an unknown or missing lesson')
         if (not isinstance(item['parts'], list) or
                 any(not isinstance(p, str) or not p.strip() for p in item['parts'])):
             raise ValueError(f'candidate Q{n} parts must be a list of short text sketches')
-    return [{'key': f'Q{n}', **item} for n, item in enumerate(items, 1)]
+        checked.append({'key': f'Q{n}', **item, 'lessons': lessons})
+    return checked
 
 
 def main(argv=None):
@@ -93,7 +102,7 @@ def main(argv=None):
             'Return the exact candidate mix in priority order. Use only the writer-safe scope and kept '
             'signals supplied, and cite an included S<n> per candidate. Reserve candidates may reuse signals; '
             'vary the signals so the final set can meet the requested mix without reusing one. '
-            'Stay within the lesson and grade; '
+            'Use only scope card keys in lessons; put section headings in section. Stay within the lesson and grade; '
             'use every tagged lesson in the solution. Make the maths come from the signal data, not a familiar '
             'exercise retold in a new story. Real facts stay true; clearly mark invented quantities. '
             'Use familiar rural Sri Lankan contexts or state every needed fact in the stem. '
@@ -105,7 +114,7 @@ def main(argv=None):
         )
         data, usage = call_gemini(run, [{'role': 'system', 'content': system},
                                      {'role': 'user', 'content': json.dumps(inputs, ensure_ascii=False)}],
-                                  'qgen_plan_candidates', SCHEMA, max_tokens=16000, temperature=0.5)
+                                  'qgen_plan_candidates', candidate_schema(cards), max_tokens=16000, temperature=0.5)
         save_json(run / 'plan-candidates.usage.json', usage)
         items = checked_candidates(data, mix, set(cards), signal_ids)
         target.write_text(yaml.safe_dump(items, allow_unicode=True, sort_keys=False), encoding='utf-8')

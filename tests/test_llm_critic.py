@@ -151,7 +151,7 @@ class PlanPoolTests(unittest.TestCase):
             (run / 'signals.md').write_text(
                 '| S1 | synthetic | A school garden | https://example.test/read | fit | yes | yes |\n')
             item = dict(stem='A garden has rows.', parts=['Find the total.'], signal='S1',
-                        lessons=['L02'], band='medium', section='2.1', levels='M',
+                        lessons=['2.2 Synthetic section'], band='medium', section='2.2', levels='M',
                         task_chain='multiply then compare', students='familiar place',
                         teachers='dependent steps', figure='none')
             scope = draft.scope_tools()
@@ -162,10 +162,15 @@ class PlanPoolTests(unittest.TestCase):
                  patch.object(draft, 'call_gemini', return_value=({'items': [item] * 25}, {})) as api:
                 self.assertEqual(draft.main(args), 0)
             api.assert_called_once()
+            schema = api.call_args.args[3]['properties']['items']['items']['properties']
+            self.assertEqual(schema['lessons']['items']['enum'], ['L02'])
             self.assertIn('Reserve candidates may reuse signals', api.call_args.args[1][0]['content'])
             brief.assert_called_once_with('02', 6)
             first, last = (yaml.safe_load((run / f'plan-candidates-{n}.yaml').read_text()) for n in (1, 2))
             self.assertEqual((len(first), len(last), last[-1]['key']), (20, 5, 'Q25'))
+            self.assertTrue(all(row['lessons'] == ['L02'] for row in first + last))
+            with self.assertRaisesRegex(ValueError, 'unknown or missing lesson'):
+                draft.checked_candidates({'items': [item]}, {'medium': 1}, {'L02', 'L03'}, {'S1'})
 
     def test_rejects_mechanical_copies_but_does_not_use_neighbour_score_as_verdict(self):
         def item(n, stem):
