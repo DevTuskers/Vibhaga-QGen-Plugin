@@ -13,6 +13,18 @@ spec.loader.exec_module(asl)
 
 
 class TestAssessSpatialLoad(unittest.TestCase):
+    def test_independent_givens_match_equivalent_latex_symbols(self):
+        for task, given in (("x_{1}", "x_1"), ("x_1", "{x} _ { 1 }"),
+                            ("x _ { 1 }", "x_{1}"), (r"\theta_{1}", r"\theta_1")):
+            with self.subTest(task=task, given=given):
+                setup = f"Two intersecting lines meet at O. Separately, ${given} + 2 = 5$."
+                self.assertEqual(asl.required_figure_reason(f"Find ${task}$.", 8, setup=setup), "")
+
+        setup = "Two intersecting lines meet at O. Separately, $x _ { 1 } + 2 = 5$."
+        for symbol in ("x", "x_2"):
+            with self.subTest(symbol=symbol):
+                self.assertTrue(asl.required_figure_reason(f"Find ${symbol}$.", 8, setup=setup))
+
     def test_low_load_passes(self):
         text = "රේඛාවක දිග $10$ cm වේ. එහි මැද ලක්ෂ්‍යය $M$ නම්, එක් කෙළවරක සිට $M$ ට දුර සොයන්න."
         res = asl.assess_question_text(text, grade=7)

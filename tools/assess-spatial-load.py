@@ -255,9 +255,12 @@ DRAW_REFERENCE = re.compile(
     r"(?:lines?|rays?|segments?|angles?(?!\s+bisectors?\b)|circles?|triangles?|polygons?)\b", re.I)
 GEOMETRY_REFERENCE = re.compile(
     r"\b(?:angles?|lines?|rays?|intersections?|vertices|vertex|solids?|faces?)\b|∠|\\angle\b", re.I)
+SYMBOL_BASE = r"(?:[A-Z]{2,3}|[A-Za-zΑ-Ωα-ω]|\\[a-zA-Z]+)"
+SYMBOL = rf"(?:{SYMBOL_BASE}|\{{\s*{SYMBOL_BASE}\s*\}})(?:\s*_\s*(?:\w|\{{\s*\w+\s*\}}))?"
+GIVEN_SYMBOL = re.compile(rf"(?<![\w\\]){SYMBOL}(?!\w|\s*_)")
 UNKNOWN_REQUEST = re.compile(
     r"\s*(?i:(?:find|determine|calculate|evaluate|give|state|what is)\s+(?:the value of\s+)?|solve for\s+)"
-    r"\$?\s*(?P<symbol>[A-Z]{2,3}|[A-Za-zΑ-Ωα-ω](?:_(?:\w|\{\w+\}))?|\\[a-zA-Z]+)"
+    rf"\$?\s*(?P<symbol>{SYMBOL})"
     r"\s*\$?\s*(?i:and\s+(?:explain|justify)\b.*)?")
 GIVEN_RELATION = re.compile(r"=|\b(?:let|represents?|denotes?|satisfies|defined as)\b", re.I)
 PROMPT_BOUNDARY = re.compile(r"[!?;\n]+|(?<!\d)\.|\.(?!\d)|,\s*(?=(?:then|and)\b)|\s+then\s+", re.I)
@@ -266,6 +269,10 @@ PROMPT_BOUNDARY = re.compile(r"[!?;\n]+|(?<!\d)\.|\.(?!\d)|,\s*(?=(?:then|and)\b
 def supplied_configuration(text):
     return any(DRAW_REFERENCE.search(clause) if DRAW_TASK.match(clause)
                else CONFIGURATION.search(clause) for clause in PROMPT_BOUNDARY.split(text))
+
+
+def normalize_symbol(symbol):
+    return re.sub(r"[\s{}]", "", symbol)
 
 
 def uses_setup_configuration(text, setup):
@@ -281,8 +288,9 @@ def uses_setup_configuration(text, setup):
     ]
     for task in tasks:
         if request := UNKNOWN_REQUEST.fullmatch(task):
-            symbol = re.compile(rf"(?<![\w\\]){re.escape(request['symbol'])}(?!\w)")
-            if not any(symbol.search(given) for given in independent_givens):
+            symbol = normalize_symbol(request["symbol"])
+            if not any(normalize_symbol(given) == symbol
+                       for clause in independent_givens for given in GIVEN_SYMBOL.findall(clause)):
                 return True
     return False
 
