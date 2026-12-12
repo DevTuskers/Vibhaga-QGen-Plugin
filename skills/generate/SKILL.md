@@ -32,7 +32,8 @@ combined API calls below. This applies whether the lessons were supplied or sele
    For a single-lesson grade run with `EXTERNAL_LLMS=Yes`, Gemini drafts about 2.5×N signal-anchored candidates.
    Otherwise sketch locally.
 3b. Run [one combined plan and accessibility round](#plan-stage-critics). Select N lines OK under both
-   that meet the requested lesson/band mix. If short, report it before authoring or creating a session.
+   that meet the requested lesson/band mix. For external drafting, the N selected lines must have
+   distinct signal IDs; reserves may reuse them. If short, report it before authoring or creating a session.
 4. Write `$A/content.yaml` (bilingual, readable layout, required `difficulty: easy|medium|hard` from the resolved input; `check:` on every leaf). Follow the [description profile](../creative-signals/SKILL.md#8-question-description-length); build blocks repeated stems and warns on length.
    **External drafting:** use [Gemini drafting](../external-llm-authoring/SKILL.md) after plan approval
    only for a single-lesson grade run with `EXTERNAL_LLMS=Yes`. Otherwise author locally. External
@@ -287,8 +288,11 @@ same two checkout paths in the critic's spawn prompt.
    calls both profiles in a new context, never actor notes or hints (T25). Read both per-line sections
    and **Could not check**. REPLACE on either axis disqualifies that line; unresolved required checks
    disqualify the round. NOT SATISFIED on rejected reserves alone does not prevent selecting N lines OK
-   under both checks. Keep the requested coverage and band mix and record the selected lines and closest
-   task-chain evidence in `notes.md`; give the writer only abstract copy reasons. If fewer than N qualify,
+   under both checks. Keep the requested coverage and band mix. When selecting for external drafting,
+   take at most one line per signal ID across all bands: reserves may reuse a signal, but the approved
+   set cannot. Count distinct selected signal IDs before writing `plan-approved.md` or calling the writer.
+   Record the selected lines and closest task-chain evidence in `notes.md`; give the writer only abstract
+   copy reasons. If fewer than N qualify,
    report the shortfall. Do not author unjudged lines, create a session, or silently buy another round.
    For an explicitly chosen workflow fallback see [Devin runtime](devin-runtime.md).
 4. **Author `content.yaml`** (`id_seed`, `lessons:` key map, `figures:` key map, `questions:`

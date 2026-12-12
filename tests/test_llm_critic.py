@@ -157,6 +157,7 @@ class PlanPoolTests(unittest.TestCase):
                  patch.object(draft, 'call_gemini', return_value=({'items': [item] * 25}, {})) as api:
                 self.assertEqual(draft.main(args), 0)
             api.assert_called_once()
+            self.assertIn('Reserve candidates may reuse signals', api.call_args.args[1][0]['content'])
             brief.assert_called_once_with('02', 6)
             first, last = (yaml.safe_load((run / f'plan-candidates-{n}.yaml').read_text()) for n in (1, 2))
             self.assertEqual((len(first), len(last), last[-1]['key']), (20, 5, 'Q25'))

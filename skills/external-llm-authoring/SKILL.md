@@ -22,7 +22,7 @@ independent critics, gates, or human review.
 
 ## Command sequence
 
-From the plugin root, with `VIBHAGA_CORPUS` pointing at the corpus checkout, resolve the live lesson id with `python3 tools/playground-publish.py lessons --grade <g> --subject Mathematics` (never guess it), extract the critic-approved plan lines into `plan-approved.md`, and compress dedup evidence into task-chain constraints — do not hand the external writer a sheet of existing stems. Then:
+From the plugin root, with `VIBHAGA_CORPUS` pointing at the corpus checkout, resolve the live lesson id with `python3 tools/playground-publish.py lessons --grade <g> --subject Mathematics` (never guess it), extract the critic-approved plan lines into `plan-approved.md`, and compress dedup evidence into task-chain constraints — do not hand the external writer a sheet of existing stems. The N approved lines must have N distinct signal IDs across all bands; only reserves may reuse a signal. Stop before drafting if the approved set cannot meet both this rule and the band mix. Then:
 
 ```sh
 python3 tools/qgen-setup.py --external-llm

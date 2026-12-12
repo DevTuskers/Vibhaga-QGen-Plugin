@@ -91,7 +91,9 @@ def main(argv=None):
         system = (
             'Draft a diverse reserve pool of original maths plan lines, not worked solutions. '
             'Return the exact candidate mix in priority order. Use only the writer-safe scope and kept '
-            'signals supplied, and cite an included S<n> per candidate. Stay within the lesson and grade; '
+            'signals supplied, and cite an included S<n> per candidate. Reserve candidates may reuse signals; '
+            'vary the signals so the final set can meet the requested mix without reusing one. '
+            'Stay within the lesson and grade; '
             'use every tagged lesson in the solution. Make the maths come from the signal data, not a familiar '
             'exercise retold in a new story. Real facts stay true; clearly mark invented quantities. '
             'Use familiar rural Sri Lankan contexts or state every needed fact in the stem. '
