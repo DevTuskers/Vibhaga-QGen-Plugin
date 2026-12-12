@@ -28,7 +28,8 @@ forked or re-implemented and no gate is lowered:
           4. check-answers.py <run> — every leaf's `check:` expression must evaluate True
           5. markdown-gate.mjs --fields <run>/fields.json — the fields list is the same set
              run-gate.sh's fields_py produces; any BLOCKED field fails the stage
-          6. check-layout.py --fields <run>/fields.json — FAIL stops the build; WARN is logged
+          6. check-layout.py --fields <run>/fields.json — layout and approach openings;
+             FAIL stops the build; WARN is logged
           7. visual-check.mjs staged.json --claims-dir figures --out DIR (default ../vc)
           8. precritic-lint.py (runs for figures or when --card, --rubric or an existing*.json file is
              present — every <run>/existing*.json is auto-passed as --existing)
@@ -225,7 +226,7 @@ def cmd_build(args, runner=run_cmd, log=print) -> int:
     figs_dir = run / "figures"
     content = next((run / n for n in ("content.yaml", "content.yml", "content.json")
                     if (run / n).is_file()), None)
-    staged, ids, ledger = run / "staged.json", run / "ids.json", run / "ledger.json"
+    staged, ids = run / "staged.json", run / "ids.json"
     if content is None:
         die(f"no content.yaml in {run}")
     content_doc = _load_content(content)

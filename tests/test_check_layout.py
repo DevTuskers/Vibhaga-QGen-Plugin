@@ -226,6 +226,50 @@ class CheckLayoutTest(unittest.TestCase):
         self.assertEqual(check_layout.field_kind("sa2:answer:approach"), "APPROACH")
         self.assertEqual(check_layout.field_kind("question_text_sinhala"), "STEM")
 
+    def test_rule_first_prose_accepts_formula_or_prose_only_method(self):
+        result = self.run_fields([
+            self.field("a:one:approach", "For a square, the perimeter is four times a side length.\n\n"
+                       "All four sides are equal, so one side length is enough."),
+            self.field("sa:two:approach_sinhala", "සමචතුරස්‍රයක පරිමිතිය පාදයක දිග මෙන් $4$ ගුණයකි."),
+            self.field("a:one:final", "$28$ cm"),
+        ])
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_list_item_can_state_the_opening_rule(self):
+        result = self.run_fields([
+            self.field("a:one:approach", "- Use equal groups because every bag holds the same number.\n"
+                       "- $4$ bags"),
+            self.field("sa:two:approach_sinhala", "1. මලු සියල්ලට ම එක ම ගණන බැගින් දමමු."),
+        ])
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_bare_working_cannot_open_an_approach(self):
+        result = self.run_fields([
+            self.field("a:one:approach", "$4 \\times 7 = 28$\n\nThe rule comes too late."),
+            self.field("sa:two:approach_sinhala", "$$\n4 \\times 7 = 28\n$$\n\nපාද හතර සමාන වේ.", "Q1/a"),
+            self.field("sa2:three:approach", "$A = lw$\nEven a formula needs a reason.", "Q1/b/i"),
+        ])
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertEqual(result.stdout.count("open with the rule and why it applies"), 3)
+        self.assertIn("FAIL Q1/b/i sa2:three:approach", result.stdout)
+
+    def test_calculation_with_only_a_unit_is_not_opening_prose(self):
+        for unit in ("cm", "m².", "සෙ. මී.", "සෙන්ටිමීටර", "වර්ග මීටර්"):
+            with self.subTest(unit=unit):
+                result = self.run_fields([
+                    self.field("a:one:approach_sinhala", rf"$5 \times 3 = 15$ {unit}"),
+                    self.field("a:two:approach", rf"- $5 \times 3 = 15$ {unit}"),
+                ])
+                self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+                self.assertEqual(result.stdout.count("open with the rule and why it applies"), 2)
+
+    def test_short_prose_with_a_unit_still_counts(self):
+        result = self.run_fields([
+            self.field("a:one:approach", "Use $5$ cm."),
+            self.field("a:two:approach_sinhala", "$5$ cm යොදමු."),
+        ])
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
     def test_staged_json_positional_input(self):
         with tempfile.TemporaryDirectory() as td:
             path = Path(td) / "staged.json"

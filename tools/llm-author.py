@@ -144,6 +144,30 @@ def check_tool():
 def leaves(q):
     return q.get('parts') or [q]
 
+BRIDGE_MATH = re.compile(r'(?<!\\)(\$\$|\$)(?!\$)(.+?)(?<!\\)\1(?!\$)', re.S)
+BRIDGE_POWER = re.compile(r'\^\s*(?:\{[^{}]+\}|\w)|[²³]')
+BRIDGE_UNIT_POWER = rf'(?:{BRIDGE_POWER.pattern})?'
+BRIDGE_METRE = rf'(?:\\(?:text|mathrm)\{{\s*m{BRIDGE_UNIT_POWER}\s*\}}|m){BRIDGE_UNIT_POWER}(?!\w)'
+BRIDGE_INLINE_UNIT = re.compile(r'(?<=[\d}\])²³])(?:\s|\\[,;! ]|~)*' + BRIDGE_METRE)
+
+def has_square_bridge(leaf, area=None):
+    opening = re.split(r'\n\s*\n', (leaf.get('approach') or '').strip(), maxsplit=3)[:3]
+    for paragraph in opening:
+        for span in BRIDGE_MATH.finditer(paragraph):
+            equation, units = BRIDGE_INLINE_UNIT.subn('', span[2])
+            if not units and not re.match(rf'\s*{BRIDGE_METRE}', paragraph[span.end():]):
+                continue
+            operands = BRIDGE_POWER.sub('', equation)
+            has_root_or_power = operands != equation or re.search(r'\\sqrt(?![a-zA-Z])|√', equation)
+            if '=' not in equation or not has_root_or_power:
+                continue
+            if not re.search(r'\d', operands):
+                continue
+            if area is not None and not re.search(rf'(?<![\w.]){area}(?![\w.])', operands):
+                continue
+            return True
+    return False
+
 def signal_map_from_context(context):
     m=re.search(r'## SIGNAL KEY MAP[^\n]*\n\n```json\n(.*?)\n```',context,re.S)
     if not m: return {}
@@ -208,14 +232,12 @@ def validate_generation(data,args,checker,signal_map=None):
             if re.fullmatch(r'[0-9.\s()+\-*/%<>=!&|]+',expr) and not re.search(r'[+\-*/]',expr):
                 errors.append(f'{where}: check appears constant-only/non-computational')
         if 'square' in lower and 'area' in lower and 'side length' in lower:
-            first='\n'.join((leaves(q)[0].get('approach') or '').splitlines()[:4]).lower()
-            if not (('side' in first or 'length' in first) and ('\\sqrt' in first or 'square root' in first) and ('\\text{m}' in first or re.search(r'\bm\b',first))):
+            if not has_square_bridge(leaves(q)[0]):
                 errors.append(f'Q{n}: missing explicit square-area bridge equation with units')
             if parts:
                 areas=re.findall(r'area \$([0-9]+)\\ \\text\{m\}\^2\$',lower)
                 for idx,leaf in enumerate(parts):
-                    pfirst='\n'.join((leaf.get('approach') or '').splitlines()[:4]).lower()
-                    if idx < len(areas) and not (('side' in pfirst or 'length' in pfirst) and '\\sqrt{'+areas[idx]+'}' in pfirst and ('\\text{m}' in pfirst or re.search(r'\bm\b',pfirst))):
+                    if idx < len(areas) and not has_square_bridge(leaf, areas[idx]):
                         errors.append(f'Q{n}.{leaf.get("label","")}: missing per-part square-area side bridge with units')
         if parts and 'rectangular' in lower and 'width' in lower and 'length' in lower:
             first='\n'.join((parts[0].get('approach') or '').splitlines()[:4]).lower()
@@ -235,6 +257,7 @@ You are drafting only; Devin will mechanically validate and independently critic
 
 Additional pipeline rules:
 - Every narrative task intent must be explicitly restated as an imperative/question and mapped 1-to-1 in imperative_alignment.
+- Start every approach, including each part, with the relevant rule in prose and one short sentence linking it to the givens before calculation. Define new symbols and restate a shared rule briefly when reused. Include units and justify discrete bounds by checking a neighbour or giving an equivalent argument.
 - Formula/geometry bridge equations are explicit first steps with units; never jump from a geometric given to prime factorisation.
 - For exact-value/exact-decimal chains, each relevant approach starts by restating the exact inherited relationship before division, simplification, classification, or evaluation.
 - Use exact mathematical qualifiers; never pair exact with “not a rounded answer”.
@@ -266,7 +289,8 @@ Rules:
 - Preserve mathematical modifiers exactly: “single surd in simplest form” is සරලම තනි කරණියක් ලෙස.
 - Exact mathematical value/type is normally නිවැරදි or තථ්‍ය, never ස්ථිර.
 - Use standard textbook phrasing such as ලවයත් හරයත් and එම අගය. Avoid translationese, leading “...සඳහා,” calques, and spoken/colloquial forms.
-- Sinhala finals must grammatically answer the Sinhala question with appropriate nominal predicates, not truncated adjectives.
+- Preserve each approach's opening rule and its reason before calculation. Keep object and quantity names consistent and avoid redundant pronouns and repeated count nouns.
+- Sinhala finals must answer the question directly. Prefer concise values or noun phrases with units where required, without trailing particles or redundant copulas.
 - Keep one idea per paragraph, blank lines preserved, every computation on its own line, and Sinhala prose paragraphs short. Never put Sinhala inside \\text{}.
 - For multipart questions top-level approach_si/final_si are empty. For single-part questions parts is empty.
 Return strict schema JSON only.'''
@@ -295,9 +319,9 @@ Required style examples:
 - stiff colon splices become natural connectors such as “සූත්‍රය භාවිතයෙන් පහත පරිදි සුළු කළ හැකිය:”
 - mathematical centre is මැද/මද්‍ය/කේන්ද්‍රය, never මධ්‍යස්ථානය
 
-Before correcting, cross-check the English source. If the English stem is ambiguous, logically inconsistent, missing an explicit imperative restatement, or pedagogically incomplete (missing exact-chain or formula/geometry bridge), report it in english_stem_warnings instead of masking it. Empty array if none.
+Before correcting, cross-check the English source. If the English stem is ambiguous, logically inconsistent, or missing an explicit imperative restatement, or the English approach lacks the opening rule or its reason, report it in english_stem_warnings instead of masking it. Also report missing exact-chain or formula/geometry bridges. Empty array if none.
 
-Corrected output rules: preserve every mathematical value, variable, KaTeX fragment, unit and part label exactly; units stay English symbols; never put Sinhala in \text{}; keep every paragraph short; return corrected_questions for every row even if unchanged. Every final_si must contain natural Sinhala prose, not only math/English units.'''+('\n\n# QGEN TRANSLATION CONTEXT\n\n'+translation_context)
+Corrected output rules: preserve every mathematical value, variable, KaTeX fragment, unit and part label exactly; units stay English symbols; never put Sinhala in \text{}; keep every paragraph short; return corrected_questions for every row even if unchanged. Use natural concise Sinhala in final_si when words are needed; preserve a maths-only final when it already answers the question.'''+('\n\n# QGEN TRANSLATION CONTEXT\n\n'+translation_context)
     if feedback:
         system+='\n\nMECHANICAL CORPUS-TERM GATE FEEDBACK — FIX EVERY VIOLATION EXACTLY:\n```text\n'+feedback[:12000]+'\n```'
     return [{'role':'system','content':system},{'role':'user','content':'Audit and correct this bilingual batch:\n```json\n'+json.dumps(translation_payload(content),ensure_ascii=False)+'\n```'}]

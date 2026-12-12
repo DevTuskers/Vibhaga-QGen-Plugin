@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# run-gate.sh — the ONE offline gate over a generated staged doc (vibhaga-qgen).
+# run-gate.sh — standalone checks for an already-staged doc (vibhaga-qgen).
+# For generated runs, use run-gates.py build for the full authoring gate chain.
 # Moved from Vibhaga-Docs `.devin/skills/_maths-onboarding/run-gate.sh`; the paper-side checks
 # (S7 manifest ↔ staged, quarantine ↔ verdicts join, split-PDF sha, paper_metadata scope) are gone —
 # there is no source paper. What remains is everything that applies to a generated staged doc

@@ -75,8 +75,10 @@ PYTHONDONTWRITEBYTECODE=1 VIBHAGA_ADMIN_ENV=/nonexistent/offline-test-only \
 
 Individual tools also carry `--self-test` (`tools/audit-claim-set.py`,
 `tools/playground-publish.py`, `tools/vdd-check.mjs`, `tools/markdown-gate.mjs`).
-`tools/check-layout.py` is the unconditional readable-layout gate in `run-gates build`; run it
-directly with `--fields <fields.json>` or a positional `staged.json`.
+`tools/check-layout.py` is the unconditional readable-layout and approach-opening gate in
+`run-gates build`; run it directly with `--fields <fields.json>` or a positional `staged.json`.
+It rejects bare calculations at the start; the content critic checks that the opening rule
+and its explanation are correct and specific to the question.
 
 ## Public-repo rule
 

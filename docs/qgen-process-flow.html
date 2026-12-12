@@ -209,7 +209,7 @@ const phases = [
 ["lang",0,56,"step","Language + stems","Sinhala style and description length are warnings; dictionary terms, units and stem diversity are blocking."],
 ["figs",1,56,"step","VDD / claims|checks if needed","Optional template build, constructed claim audit, VDD check and figure diversity for templates and hand-drawn figures. Missing or misnamed claim files block."],
 ["staged",2,56,"artifact","staged.json +|ids.json","Build-staged emits deterministic IDs and needs_human_review true. Paperless; rejects missing/copied medium, invalid nesting or identities."],
-["text",3,56,"step","Content + text|and answer gates","Content parity/band/spatial; evaluate leaf checks; check Markdown, phone layout and precritic lint when applicable. Missing/uncovered checks warn; leaf checks are required by skill."],
+["text",3,56,"step","Content + text|and answer gates","Content parity/band/spatial; evaluate leaf checks; check Markdown, phone layout and approach openings; precritic lint when applicable. The critic verifies each opening's rule and reason."],
 ["vc",4,56,"step","Render figures|and look","Mode 1 real Admin diagram render: PNGs + measured report. Lead looks once at contact-light-375.png and records each figure in notes.md. Figureless skips figure stages."],
 ["fix",1,166,"loop","Fix inputs, rebuild","Fix content/specs or the source VDD. One build + one ship per fix round; judge warns and fix failures. With no safe workaround note friction and escalate."],
 ["gate",3,166,"decision","Build + look|clean?","First nonzero exits with stage code and tail, bad inputs 2; green 0. gates.json records stage results. A visual defect is a lead stop even when code is green."],

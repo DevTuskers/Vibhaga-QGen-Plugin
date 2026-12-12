@@ -89,7 +89,7 @@ Markdown for it and say what you searched.
 
 ## 3. The checks — the generate §3 fit table, row by row
 
-Run all eight on every question and every part. Q4b gives you everything you need for each.
+Run every check on every question and every part. Q4b gives you everything you need for each.
 
 | Fit row | What you do | Finding when |
 |---|---|---|
@@ -104,6 +104,16 @@ Run all eight on every question and every part. Q4b gives you everything you nee
 | **Readable** | read every stem, part, approach and final as a 13-year-old on a 375 px phone | a paragraph carries more than one step/idea; a computation is buried mid-sentence; a stem's task is buried in its setup; or a final hides its answer behind a reason |
 | **Cognitive load & spatial imagery** | run `python3 <plugin>/tools/assess-spatial-load.py` on the stem for the session's grade; evaluate against [`assess-spatial-imagination`](../skills/assess-spatial-imagination/SKILL.md) | description forces students to mentally construct multi-point coordinates ($x, y$ offsets), complex 2D layouts, polygon vertex reflections, or compass direction grids without a supporting diagram when raw CDS > grade benchmark (e.g. CDS > 4 for Grades 7–8) → **MAJOR** |
 
+Before signing off, verify these checks on every whole-question and leaf approach in **both** languages:
+
+- **Rule and reason first (MAJOR if either is missing or buried).** Read the opening before the calculations. It must state the relevant rule and give a short, specific reason it applies. Check symbols are defined and the reason matches the givens or figure. A later part may use an earlier result, but must tell the student what it means and restate the rule it is about to use; assess that part as if the earlier solution were collapsed. Opening prose alone does not pass this check.
+- **Decision and boundary.** For a discrete answer, check that the explanation says why only whole values are allowed. For a first or last allowed value, check the candidate and its neighbour or an equivalent boundary argument; distinguish equality from strict inequality. A correct number with unexplained rounding or skipped intervals is not a complete method.
+- **Quantity and wording pass.** Track each quantity across stem, parts, working and final in both languages. Check units are clear on intermediate results and finals, and sibling finals have a consistent, concise format. In Sinhala, check omitted or redundant pronouns, repeated count nouns or postpositions, literal comparison verbs and dangling particles or unnecessary copulas in value-only finals. Judge them in context rather than banning grammatical words.
+- **Model assumptions.** Where a rule models a real situation, check its stated domain and boundary values, not only whether the arithmetic evaluates. Do not flag a valid simplified model solely for being simplified.
+
+App-owned labels such as “Steps” or “Final answer” are not authored content. Report incorrect
+localization separately; do not add labels to an approach or final to mask the UI issue.
+
 Also note, as MINOR at most: your own **R/M/H rating of every part** (plan appendix rubric:
 R = one fact or reading; M = ≥2 dependent steps, an unfamiliar context, or a figure read first;
 H = ≥3 steps, or reverse reasoning, justification, a decision after the arithmetic, two lessons in
@@ -115,7 +125,7 @@ a gap of more than one level becomes a MINOR. Use the card's `difficulty_hooks` 
 | Severity | Use it for |
 |---|---|
 | **BLOCKER** | a child would be taught something false: a wrong final answer, a false statement in `approach`, a figure whose numbers contradict the stem so the answer changes; or a part that cannot be answered from what is stored |
-| **MAJOR** | out of scope (S1–S4); a whole question copied from a textbook exercise / worked example / existing row; `approach` that does not explain `final`; a figure that is dishonest without changing the answer; an `a11y.description` that states the answer; wrong medium; a markdown/KaTeX gate block; a layout finding that `check-layout.py` marks FAIL (≥3 sentences or over the field's length cap); a broken part tree (sub-answer on the wrong part, unanswered leaf, gap in labels); the Sinhala meaning is unclear, ambiguous or differs from the English |
+| **MAJOR** | out of scope (S1–S4); a whole question copied from a textbook exercise / worked example / existing row; `approach` that does not explain `final` or does not open with the rule and reason; a figure that is dishonest without changing the answer; an `a11y.description` that states the answer; wrong medium; a markdown/KaTeX gate block; a finding that `check-layout.py` marks FAIL; a broken part tree (sub-answer on the wrong part, unanswered leaf, gap in labels); the Sinhala meaning is unclear, ambiguous or differs from the English |
 | **MINOR** | a scaffold part that mirrors one worked-example step; the lesson's vocabulary not used; clumsy but correct wording; text that passes the layout gate but still reads cluttered; weak `a11y`; a `report.json` metric FAIL that you cannot connect to a content error (the lead judges legibility); unnecessary English prose words or sentences embedded inside a VDD diagram where symbolic letters mapped in the bilingual stem would give cleaner bilingual parity (advisory); your difficulty rating (for the lead to compare) |
 | **MINOR (must fix — the lead applies the rewrite)** | awkward, calqued or stiff Sinhala whose meaning is right |
 

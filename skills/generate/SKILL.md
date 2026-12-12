@@ -308,7 +308,8 @@ same two checkout paths in the critic's spawn prompt.
    - **Structure** — [`structure-question-parts`](../structure-question-parts/SKILL.md) §0 + §2: bare unique labels,
      depth ≤ 2. Choose `id_seed`, `n` and labels once — they are the row identity.
    - **Answers** — [`author-question-answers`](../author-question-answers/SKILL.md) §3 (independent derivation + a
-     genuine second method), §4.1c (one step per paragraph for the approach; T-QG-14), §4.2 (answer first in the final),
+     genuine second method), §4.1 (every bilingual leaf opens with the rule and why it applies),
+     §4.1c (one step per paragraph for the approach; T-QG-14), §4.2 (answer first in the final),
      §4 (`approach` + `final` only; provenance goes to `notes.md`, never to `approach`), §5a.
      Two actor-only keys now ride on every leaf: `check:` — a small arithmetic expression that must be True
      (`check: "40 * 23 == 920"`, or `divmod(925, 40) == (23, 5)`; numbers, `+ - * / // % **`, comparisons
