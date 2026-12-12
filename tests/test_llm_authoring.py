@@ -58,6 +58,24 @@ class LlmAuthorTests(unittest.TestCase):
         errors = la.validate_generation(data, self.args(), la.check_tool())
         self.assertEqual(errors, [])
 
+    def test_generation_defaults_only_figureless_diagram_reason(self):
+        q = easy_question()
+        q['diagram_reason'] = ' '
+        data = la.normalize_generation({'questions': [q]})
+        self.assertEqual(data['questions'][0]['diagram_reason'], 'No student-facing diagram needed.')
+        self.assertEqual(la.validate_generation(data, self.args(), la.check_tool()), [])
+        q['diagram_candidate'] = True
+        data = la.normalize_generation({'questions': [q]})
+        self.assertIn('Q1: missing diagram reason or imperative alignment',
+                      la.validate_generation(data, self.args(), la.check_tool()))
+
+    def test_generation_prompt_requires_batch_unique_signals_and_computational_checks(self):
+        args = self.args()
+        args.question_description_length = 'small'
+        prompt = la.generation_messages('', args)[0]['content']
+        self.assertIn('only once across the entire batch', prompt)
+        self.assertIn('`7 * 4 == 28`, not `28 == 28`', prompt)
+
     def test_short_hard_draft_has_no_blocking_description_floor(self):
         q = easy_question()
         q.update(difficulty='hard', stem='Find the value of each expression.',

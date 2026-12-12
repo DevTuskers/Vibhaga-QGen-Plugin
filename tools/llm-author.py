@@ -66,6 +66,13 @@ def normalize(x):
     if isinstance(x,str): return x.replace('\\u2014','—')
     return x
 
+def normalize_generation(data):
+    data=normalize(data)
+    for q in data.get('questions',[]):
+        if q.get('diagram_candidate') is False and not (q.get('diagram_reason') or '').strip():
+            q['diagram_reason']='No student-facing diagram needed.'
+    return data
+
 def check_tool():
     spec=importlib.util.spec_from_file_location('vibhaga_check_answers',ROOT/'tools/check-answers.py')
     mod=importlib.util.module_from_spec(spec); spec.loader.exec_module(mod)
@@ -132,7 +139,7 @@ def validate_generation(data,args,checker,signal_map=None):
                 if p.get('level')=='R' and i!=0: errors.append(f'Q{n}: R leaf after part (a) in hard question')
         if parts and (q.get('approach') or q.get('final')): errors.append(f'Q{n}: multipart top-level approach/final must be empty')
         if not parts and not all(q.get(k) for k in ('approach','final','check')): errors.append(f'Q{n}: single-part needs approach/final/check')
-        if not q.get('diagram_reason') or not q.get('imperative_alignment'): errors.append(f'Q{n}: missing diagram reason or imperative alignment')
+        if not (q.get('diagram_reason') or '').strip() or not q.get('imperative_alignment'): errors.append(f'Q{n}: missing diagram reason or imperative alignment')
         joined=json.dumps(q,ensure_ascii=False).lower()
         if re.search(r'\b(dummy|placeholder|todo|lorem ipsum)\b',joined): errors.append(f'Q{n}: contains dummy/placeholder output')
         if not re.match(r'^https?://',q.get('signal_source_url','')): errors.append(f'Q{n}: signal_source_url is not http(s)')
@@ -191,9 +198,9 @@ Additional pipeline rules:
 - Formula/geometry bridge equations are explicit first steps with units; never jump from a geometric given to prime factorisation.
 - For exact-value/exact-decimal chains, each relevant approach starts by restating the exact inherited relationship before division, simplification, classification, or evaluation.
 - Use exact mathematical qualifiers; never pair exact with “not a rounded answer”.
-- Set diagram_candidate true only when a student-facing diagram materially helps; diagram output is advisory and does not itself create a figure.
-- Copy signal_id, signal_source_url and signal_key exactly from the supplied SIGNAL KEY MAP for the chosen creative signal.
-- Every check must be executable Python-style arithmetic/boolean logic accepted by tools/check-answers.py — never LaTeX, prose, or a truth assertion written as mathematics. Use `none — reason` only for pure classification/naming.
+- Set diagram_candidate true only when a student-facing diagram materially helps; explain why in diagram_reason. Diagram output is advisory and does not create a figure.
+- Follow the approved plan's signal assignments. A signal_id can appear only once across the entire batch, even across difficulty bands. Before returning, count distinct signal IDs: the count must equal the number of questions. Copy each signal_id, signal_source_url and signal_key exactly from the SIGNAL KEY MAP.
+- For each computational leaf, write a check that independently computes the final from the givens, e.g. `7 * 4 == 28`, not `28 == 28`, `True`, prose or LaTeX. Check all numeric results in the final, not just an intermediate step. Use `none — reason` only when the leaf is pure classification or naming and computes nothing; give a reason of at least 10 characters after the dash.
 - For school rounding use `round_half_up(value, ndigits)`: ties round away from zero, and negative ndigits round to tens, hundreds, etc. The existing `round()` uses ties-to-even.
 - Follow the selected prose target: Small is plain and direct, Medium adds moderate context, and Large allows a fuller O/L-style setup in clear paragraphs. Do not omit givens or add filler to hit a target. Mathematical difficulty follows the approved split, never the wording profile.
 - self_audit is internal provenance, not student text.
@@ -343,7 +350,7 @@ def generate_validated(run,context,args,checker,usage):
         cand,u=call_gemini(run,generation_messages(context,args,feedback),f'llm_generation_{attempt}',GEN_SCHEMA)
         usage['gemini'].append({'stage':'generation','attempt':attempt,**u})
         save_json(run/'llm-usage.json',usage)
-        cand=normalize(cand)
+        cand=normalize_generation(cand)
         save_json(gen_path,cand)
         errors=validate_generation(cand,args,checker,signal_map_from_context(context))
         (run/f'llm-generation-attempt-{attempt}-validation.log').write_text(('PASS: 0 generation validation errors\n' if not errors else '\n'.join(errors)+'\n'),encoding='utf-8')
@@ -384,7 +391,7 @@ def main(argv=None):
     usage={'gemini':[]}
     gen_path=run/'llm-generation.json'
     if args.reuse_generation and gen_path.exists():
-        english=normalize(json.loads(gen_path.read_text(encoding='utf-8')))
+        english=normalize_generation(json.loads(gen_path.read_text(encoding='utf-8')))
     else:
         english,errors=generate_validated(run,context,args,checker,usage)
         if english is None:
