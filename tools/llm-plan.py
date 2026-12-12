@@ -47,10 +47,17 @@ def reserve_mix(spec):
 
 def checked_candidates(data, mix, cards, signal_ids):
     items = data['items']
-    if Counter(item['band'] for item in items) != Counter(mix):
-        raise ValueError('Gemini returned the wrong candidate band/count mix')
+    available = Counter(item['band'] for item in items)
+    if Counter(mix) - available:
+        raise ValueError('Gemini returned too few candidates in a requested difficulty band')
     checked = []
-    for n, item in enumerate(items, 1):
+    remaining = Counter(mix)
+    for item in items:
+        band = item['band']
+        if not remaining[band]:
+            continue
+        remaining[band] -= 1
+        n = len(checked) + 1
         if item.keys() != FIELDS.keys() or any(
             not isinstance(item[k], str) or not item[k].strip()
             for k, schema in FIELDS.items() if schema == STRING

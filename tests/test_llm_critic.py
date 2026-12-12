@@ -178,7 +178,7 @@ class PlanPoolTests(unittest.TestCase):
                     'medium=10', '--external-llms', 'yes']
             with patch.object(draft, 'scope_tools', return_value=scope), \
                  patch.object(scope, 'brief', return_value='writer safe scope') as brief, \
-                 patch.object(draft, 'call_gemini', return_value=({'items': [item] * 25}, {})) as api:
+                 patch.object(draft, 'call_gemini', return_value=({'items': [item] * 29}, {})) as api:
                 self.assertEqual(draft.main(args), 0)
             api.assert_called_once()
             schema = api.call_args.args[3]['properties']['items']['items']['properties']
@@ -188,6 +188,8 @@ class PlanPoolTests(unittest.TestCase):
             first, last = (yaml.safe_load((run / f'plan-candidates-{n}.yaml').read_text()) for n in (1, 2))
             self.assertEqual((len(first), len(last), last[-1]['key']), (20, 5, 'Q25'))
             self.assertTrue(all(row['lessons'] == ['L02'] for row in first + last))
+            with self.assertRaisesRegex(ValueError, 'too few candidates'):
+                draft.checked_candidates({'items': [item] * 29}, {'easy': 1, 'medium': 25}, {'L02'}, {'S1'})
             with self.assertRaisesRegex(ValueError, 'unknown or missing lesson'):
                 draft.checked_candidates({'items': [item]}, {'medium': 1}, {'L02', 'L03'}, {'S1'})
 
