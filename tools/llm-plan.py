@@ -97,7 +97,7 @@ def pool_issues(items, facts, grade=None):
     for item in items:
         key = item['key']
         stem = item['stem']
-        problem = ' '.join([stem, *item['parts']])
+        problem = '\n'.join([stem, *item['parts']])
         if grade and item['figure'].strip().casefold() == 'none':
             reason = spatial.required_figure_reason(problem, grade)
             if reason:

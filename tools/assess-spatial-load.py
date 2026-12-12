@@ -245,11 +245,18 @@ VISUAL_SHAPE = re.compile(r"\b(?:circles?|circular|shapes?|rims?|ovals?|paper|di
 CONFIGURATION = re.compile(
     r"\b(?:vertically opposite angles?|adjacent angles?|angles? (?:about|around|at) a point|"
     r"angles? on (?:a|the) straight line|intersecting (?:lines|rays)|circle theorems?|"
-    r"composite solids?|(?:in|on|from|using) the (?:graph|diagram|figure|drawing|coordinate grid))\b", re.I)
+    r"composite solids?)\b", re.I)
+SUPPLIED_VISUAL = re.compile(r"\b(?:in|on|from|using) the (?:graph|diagram|figure|drawing|coordinate grid)\b", re.I)
+DRAW_TASK = re.compile(r"^\s*(?:draw|sketch|construct|plot)\b", re.I)
+
+
+def supplied_configuration(text):
+    clauses = re.split(r"[!?;\n]+|(?<!\d)\.|\.(?!\d)|,\s*(?=(?:then|and)\b)|\s+then\s+", text, flags=re.I)
+    return any(CONFIGURATION.search(clause) and not DRAW_TASK.match(clause) for clause in clauses)
 
 
 def required_figure_reason(text, grade):
-    if CONFIGURATION.search(text):
+    if SUPPLIED_VISUAL.search(text) or supplied_configuration(text):
         return "the task depends on a geometric configuration or visual given"
     result = assess_question_text(text, grade)
     if result["status"] == "FAIL" and (

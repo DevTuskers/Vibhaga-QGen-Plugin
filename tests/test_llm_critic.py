@@ -229,6 +229,18 @@ class PlanPoolTests(unittest.TestCase):
         item['stem'] = 'Suppose each of the 18 beds has 3 shoots.'
         self.assertEqual(draft.pool_issues([item], {'S1': fact}), [])
 
+    def test_standalone_drawing_plan_needs_no_supplied_figure(self):
+        fact = 'A school is making signs.'
+        item = dict(key='Q1', signal='S1', signal_fact=fact, framing='factual',
+                    task_chain='construct', figure='none', stem=fact, parts=['Draw two intersecting lines.'])
+        self.assertEqual(draft.pool_issues([item], {'S1': fact}, 8), [])
+        item['parts'] = ['Draw two intersecting lines using the diagram.']
+        self.assertTrue(any('provide a question/part figure' in issue
+                            for issue in draft.pool_issues([item], {'S1': fact}, 8)))
+        item['parts'] = ['Draw a ray.', 'Find the unknown angle between the intersecting lines.']
+        self.assertTrue(any('provide a question/part figure' in issue
+                            for issue in draft.pool_issues([item], {'S1': fact}, 8)))
+
     def test_rejects_mechanical_copies_but_does_not_use_neighbour_score_as_verdict(self):
         def item(n, stem):
             return dict(key=f'Q{n}', stem=stem, lessons=['L02'], parts=[])

@@ -144,7 +144,7 @@ def validate_generation(data,args,checker,signal_map=None):
             errors.append(f'Q{n}: missing imperative alignment')
         if q.get('diagram_candidate') is False:
             for part in parts or [{}]:
-                reason=spatial.required_figure_reason((q.get('stem') or '')+' '+(part.get('text') or ''),args.grade)
+                reason=spatial.required_figure_reason((q.get('stem') or '')+'\n'+(part.get('text') or ''),args.grade)
                 if reason:
                     errors.append(f'Q{n}: needs a question/part figure because {reason}')
                     break
