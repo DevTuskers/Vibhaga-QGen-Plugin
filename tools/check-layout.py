@@ -55,6 +55,12 @@ SPACED_TIME_ABBREVIATION = re.compile(r"(?:^|\s)(?:ප|පෙ)\.\s+ව\.$")
 SPACED_TIME_PREFIX = re.compile(r"(?:^|\s)(?:ප|පෙ)\.$")
 # The following token completes the spaced Sinhala time abbreviation.
 SPACED_TIME_SUFFIX = re.compile(r"\s+ව\.")
+INLINE_MATH = re.compile(r"(?<!\\)\$(?:\\.|[^$\\])*\$")
+ENGLISH_UNIT = r"(?:mm|cm|m|km|mg|g|kg|ml|l|mmol|mol|ms|s|min|h|ha|rs\.?)(?:[²³]|\^?[23])?"
+_units_spec = importlib.util.spec_from_file_location("unit_notation", TOOLS / "unit-notation.py")
+_units = importlib.util.module_from_spec(_units_spec)
+_units_spec.loader.exec_module(_units)
+UNIT_ONLY = re.compile(rf"\s*(?:{ENGLISH_UNIT}|{_units.UNIT_WITH_PREFIX}|{_units.UNIT_ABBREVIATION})[.!]?\s*", re.I)
 
 
 def field_kind(field: str) -> str:
@@ -133,7 +139,10 @@ def thresholds(kind: str) -> tuple[int, int, bool]:
 def has_opening_prose(paragraph: str) -> bool:
     first_line = LIST_ITEM.sub("", paragraph.split("\n", 1)[0], count=1)
     prose, _ = prose_for_paragraph(first_line)
-    prose = re.sub(r"(?<!\\)\$(?:\\.|[^$\\])*\$|`+.*?`+", "", prose)
+    prose, math_runs = INLINE_MATH.subn("", prose)
+    prose = re.sub(r"`+.*?`+", "", prose)
+    if math_runs and UNIT_ONLY.fullmatch(prose):
+        return False
     return any(char.isalpha() for char in prose)
 
 

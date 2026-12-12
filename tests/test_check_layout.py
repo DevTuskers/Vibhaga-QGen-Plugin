@@ -253,6 +253,23 @@ class CheckLayoutTest(unittest.TestCase):
         self.assertEqual(result.stdout.count("open with the rule and why it applies"), 3)
         self.assertIn("FAIL Q1/b/i sa2:three:approach", result.stdout)
 
+    def test_calculation_with_only_a_unit_is_not_opening_prose(self):
+        for unit in ("cm", "m².", "සෙ. මී.", "සෙන්ටිමීටර", "වර්ග මීටර්"):
+            with self.subTest(unit=unit):
+                result = self.run_fields([
+                    self.field("a:one:approach_sinhala", rf"$5 \times 3 = 15$ {unit}"),
+                    self.field("a:two:approach", rf"- $5 \times 3 = 15$ {unit}"),
+                ])
+                self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+                self.assertEqual(result.stdout.count("open with the rule and why it applies"), 2)
+
+    def test_short_prose_with_a_unit_still_counts(self):
+        result = self.run_fields([
+            self.field("a:one:approach", "Use $5$ cm."),
+            self.field("a:two:approach_sinhala", "$5$ cm යොදමු."),
+        ])
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
     def test_staged_json_positional_input(self):
         with tempfile.TemporaryDirectory() as td:
             path = Path(td) / "staged.json"
