@@ -193,6 +193,7 @@ def generation_messages(context,args,feedback=None):
 You are drafting only; Devin will mechanically validate and independently criticise the result. Your output must be correct on the first pass. Use only writer-safe lesson sections supplied in the context. Do not use or mimic worked examples, exercises, activities, existing/live question chains, or facts not stated in the stem.
 
 Additional pipeline rules:
+- Compare stems across the whole batch, ignoring names and numbers. Vary the openings, sentence structures, and presentation of the task; changing only names, quantities or settings does not make a new stem template.
 - Every narrative task intent must be explicitly restated as an imperative/question and mapped 1-to-1 in imperative_alignment.
 - Start every approach, including each part, with the relevant rule in prose and one short sentence linking it to the givens before calculation. Define new symbols and restate a shared rule briefly when reused. Include units and justify discrete bounds by checking a neighbour or giving an equivalent argument.
 - Formula/geometry bridge equations are explicit first steps with units; never jump from a geometric given to prime factorisation.
@@ -244,6 +245,7 @@ Rules:
 - Use a supplied grade-level dictionary rendering each time its English term appears in the source field; the alternatives are allowed inflections/renderings, and format entries describe the required notation.
 - Use curriculum-standard mathematics terminology. Mathematical centre is මැද/මද්‍ය/කේන්ද්‍රය, never මධ්‍යස්ථානය.
 - Translate contexts idiomatically, never word-for-word. Sports warm-up area is ව්‍යායාම ප්‍රදේශයක් or පෙරහුරු ප්‍රදේශයක්, never උණුසුම් වීමේ ප්‍රදේශයක්.
+- Keep each question's distinctive stem structure in Sinhala. Compare the Sinhala stems across the batch and rephrase repeated openings and sentence templates without changing the givens or task.
 - Preserve mathematical modifiers exactly: “single surd in simplest form” is සරලම තනි කරණියක් ලෙස.
 - Exact mathematical value/type is normally නිවැරදි or තථ්‍ය, never ස්ථිර.
 - Use standard textbook phrasing such as ලවයත් හරයත් and එම අගය. Avoid translationese, leading “...සඳහා,” calques, and spoken/colloquial forms.

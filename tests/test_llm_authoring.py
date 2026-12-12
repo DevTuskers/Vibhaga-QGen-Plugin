@@ -86,6 +86,14 @@ class LlmAuthorTests(unittest.TestCase):
         self.assertIn('only once across the entire batch', prompt)
         self.assertIn('`7 * 4 == 28`, not `28 == 28`', prompt)
 
+    def test_draft_prompts_ask_for_distinct_stem_templates_in_both_languages(self):
+        args = self.args()
+        args.question_description_length = 'small'
+        english = la.generation_messages('', args)[0]['content']
+        sinhala = la.translation_messages({'questions': []}, '', 6)[0]['content']
+        self.assertIn('Compare stems across the whole batch, ignoring names and numbers', english)
+        self.assertIn('Compare the Sinhala stems across the batch', sinhala)
+
     def test_short_hard_draft_has_no_blocking_description_floor(self):
         q = easy_question()
         q.update(difficulty='hard', stem='Find the value of each expression.',
