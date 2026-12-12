@@ -326,7 +326,7 @@ def repair_terms(content):
 def content_doc(content,args):
     qs=[]
     for q in content['questions']:
-        row={'n':q['n'],'difficulty':q['difficulty'],'lessons':['L01'],'signal_source_url':q['signal_source_url'],'signal_key':q['signal_key'],'stem':q['stem'],'stem_si':q['stem_si']}
+        row={'n':q['n'],'difficulty':q['difficulty'],'lessons':[args.lesson_key],'signal_source_url':q['signal_source_url'],'signal_key':q['signal_key'],'stem':q['stem'],'stem_si':q['stem_si']}
         if q.get('parts'):
             row['parts']=[]
             for p in q['parts']:
@@ -334,7 +334,7 @@ def content_doc(content,args):
         else:
             for k in ['approach','approach_si','final','final_si','check','level']: row[k]=q[k]
         qs.append(row)
-    return {'id_seed':args.id_seed,'difficulty':args.batch_difficulty,'lessons':{'L01':args.lesson_id},'questions':qs}
+    return {'id_seed':args.id_seed,'difficulty':args.batch_difficulty,'lessons':{args.lesson_key:args.lesson_id},'questions':qs}
 
 def write_content(run,doc):
     text=yaml.safe_dump(doc,allow_unicode=True,sort_keys=False,width=1000)
@@ -409,6 +409,12 @@ def main(argv=None):
     if not args.id_seed: args.id_seed='llm-'+time.strftime('%Y%m%d')+'-'+uuid.uuid4().hex[:8]
     context_path=Path(args.context) if args.context else run/'llm-context.md'
     context=context_path.read_text(encoding='utf-8')
+    task_block=re.search(r'^## GENERATION TASK\n\n```json\n(.*?)\n```$',context,re.M|re.S)
+    task=json.loads(task_block[1]) if task_block else {}
+    args.lesson_key=task.get('lesson_key')
+    if not args.lesson_key or task.get('lesson_id') != args.lesson_id:
+        print('llm-author: rebuild the context with the approved --card KEY=NN and matching --lesson-id',file=sys.stderr)
+        return 2
     translation_context_path=run/'llm-translation-context.md'
     translation_context=(translation_context_path.read_text(encoding='utf-8') if translation_context_path.exists() else '')
     translation_context+=f'\nPreserve the selected {args.question_description_length.title()} description profile in natural Sinhala, with equivalent detail, plain wording and no filler. Do not change mathematical difficulty.'

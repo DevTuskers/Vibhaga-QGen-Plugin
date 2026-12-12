@@ -6,6 +6,9 @@ from types import SimpleNamespace
 from unittest import mock
 
 HERE = Path(__file__).resolve().parent
+LESSON_ID = '00000000-0000-4000-8000-000000000001'
+TASK_CONTEXT = '## GENERATION TASK\n\n```json\n' + json.dumps(
+    {'lesson_key': 'L03', 'lesson_id': LESSON_ID}) + '\n```\n'
 
 def load(name, path):
     spec = importlib.util.spec_from_file_location(name, path)
@@ -240,7 +243,7 @@ class LlmAuthorTests(unittest.TestCase):
 
     def test_content_doc_strips_internal_metadata(self):
         q = easy_question()
-        args = SimpleNamespace(id_seed='synthetic', batch_difficulty='easy', lesson_id='00000000-0000-4000-8000-000000000001')
+        args = SimpleNamespace(id_seed='synthetic', batch_difficulty='easy', lesson_id=LESSON_ID, lesson_key='L03')
         q['stem_si'] = 'සිංහල'; q['approach_si'] = 'පියවර'; q['final_si'] = 'පිළිතුර වේ'
         doc = la.content_doc({'questions': [q]}, args)
         row = doc['questions'][0]
@@ -248,7 +251,8 @@ class LlmAuthorTests(unittest.TestCase):
         self.assertNotIn('imperative_alignment', row)
         self.assertNotIn('diagram_reason', row)
         self.assertEqual(row['check'], '2*2*3 == 12')
-        self.assertEqual(doc['lessons']['L01'], '00000000-0000-4000-8000-000000000001')
+        self.assertEqual(doc['lessons'], {'L03': LESSON_ID})
+        self.assertEqual(row['lessons'], ['L03'])
 
     def test_multipart_content_doc_omits_top_level_answers(self):
         q = easy_question()
@@ -256,7 +260,7 @@ class LlmAuthorTests(unittest.TestCase):
         part.update({'label': 'a', 'text': 'Simplify.', 'text_si': 'සරල කරන්න.', 'approach_si': 'පියවර', 'final_si': 'පිළිතුර වේ'})
         q['parts'] = [part]
         q['stem_si'] = 'සිංහල'
-        args = SimpleNamespace(id_seed='synthetic', batch_difficulty='medium', lesson_id='00000000-0000-4000-8000-000000000001')
+        args = SimpleNamespace(id_seed='synthetic', batch_difficulty='medium', lesson_id=LESSON_ID, lesson_key='L01')
         row = la.content_doc({'questions': [q]}, args)['questions'][0]
         self.assertNotIn('approach', row)
         self.assertNotIn('final', row)
@@ -283,7 +287,7 @@ class LlmAuthorTests(unittest.TestCase):
              mock.patch.object(la, 'call_gemini', side_effect=fake_gemini), \
              mock.patch.object(la, 'term_gate', return_value=(0, 'OK')), \
              mock.patch.object(la, 'content_gate', return_value=(0, 'OK')):
-            (Path(d) / 'llm-context.md').write_text('synthetic context', encoding='utf-8')
+            (Path(d) / 'llm-context.md').write_text(TASK_CONTEXT, encoding='utf-8')
             args = ['--run', d, '--grade', '11', '--external-llms', 'Yes', '--lesson-id', '00000000-0000-4000-8000-000000000001',
                           '--count', '1', '--difficulty-mix', 'easy=1,medium=0,hard=0', '--batch-difficulty', 'easy',
                           '--question-description-length', 'Large']
@@ -295,6 +299,7 @@ class LlmAuthorTests(unittest.TestCase):
             self.assertEqual(after, usage['gemini'] + [usage['gemini'][-1]])
         self.assertEqual(rc, 0)
         self.assertIn('signal_key: s1-test-signal', content)
+        self.assertIn('L03: ' + LESSON_ID, content)
         self.assertNotIn('imperative_alignment', content)
         self.assertEqual([row['stage'] for row in usage['gemini']], ['generation', 'initial_translation'])
 
@@ -325,7 +330,7 @@ class LlmAuthorTests(unittest.TestCase):
              mock.patch.object(la, 'call_gemini', side_effect=[(gen, {}), (tr, {})]) as api, \
              mock.patch.object(la, 'term_gate', return_value=(1, 'synthetic gate failure')), \
              mock.patch.object(la, 'content_gate', return_value=(0, 'OK')):
-            (Path(d) / 'llm-context.md').write_text('synthetic context', encoding='utf-8')
+            (Path(d) / 'llm-context.md').write_text(TASK_CONTEXT, encoding='utf-8')
             rc = la.main(['--run', d, '--grade', '11', '--external-llms', 'yes', '--lesson-id', '00000000-0000-4000-8000-000000000001',
                           '--count', '1', '--difficulty-mix', 'easy=1,medium=0,hard=0', '--batch-difficulty', 'easy'])
             self.assertIn('synthetic gate failure', (Path(d) / 'llm-term-gate.log').read_text())
@@ -339,7 +344,7 @@ class LlmContextTests(unittest.TestCase):
             sig = Path(d) / 'signals.md'
             sig.write_text('| S# | category | fact | source URL · date read | fit | grade | safe |\n|---|---|---|---|---|---|---|\n| S1 | synthetic | Twelve school rainfall readings | https://example.test/source · today | fit | yes | yes |\n', encoding='utf-8')
             args = SimpleNamespace(
-                run=d, grade=11, cards='L01=01', lesson_id='00000000-0000-4000-8000-000000000001',
+                run=d, grade=11, cards='L03=03', lesson_id=LESSON_ID,
                 medium='sinhala', count=2, difficulty_mix='easy=1,medium=1,hard=0', sections='1.1',
                 plan=None, signals=str(sig), dedup=None, notes=None, out=None, task=None,
             )
@@ -354,6 +359,8 @@ class LlmContextTests(unittest.TestCase):
         self.assertIn('writer-safe lesson prose', text)
         self.assertLess(text.index('SCOPE-CARD BRIEF'), text.index('Writer-safe lesson section'))
         self.assertEqual(manifest['sections'], ['1.1'])
+        self.assertEqual((manifest['lesson_key'], manifest['card']), ('L03', '03'))
+        self.assertIn('"lesson_key": "L03"', text)
         self.assertEqual(manifest['signal_key_map'][0]['signal_key'], 's1-twelve-school-rainfall-readings')
         self.assertIn('SIGNAL KEY MAP', text)
         self.assertIn('writing natural Sinhala', translation_context)

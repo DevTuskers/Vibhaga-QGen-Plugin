@@ -28,7 +28,7 @@ From the plugin root, with `VIBHAGA_CORPUS` pointing at the corpus checkout, res
 python3 tools/qgen-setup.py --external-llm
 python3 tools/llm-context.py \
   --run /absolute/path/to/wt/<topic>/actor \
-  --grade <g> --card L01=<NN> --lesson-id <live-lesson-uuid> \
+  --grade <g> --card <key>=<NN> --lesson-id <live-lesson-uuid> \
   --count <N> --difficulty-mix easy=<a>,medium=<b>,hard=<c> \
   --question-description-length <small|medium|large> \
   --sections <N.M,N.M> \
