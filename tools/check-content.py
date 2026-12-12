@@ -33,7 +33,7 @@ EN_REFERENCES = {
 }
 SI_REFERENCES = {
     "tool": r"(?:මෙවලම|මෙවලම්|වස්තුව|වස්තු|උපකරණය|උපකරණ)",
-    "size": r"(?:වෘත්ත\s+ප්‍රමාණය|ප්‍රමාණය|ප්‍රමාණයේ|ප්‍රමාණ)",
+    "size": r"(?:වෘත්ත\s+)?(?:ප්‍රමාණය|ප්‍රමාණයේ|ප්‍රමාණ)",
     "circle": r"(?:වෘත්තය|වෘත්තයේ|වෘත්ත)",
 }
 LEGACY_DOTS = {"en": r"\bdots?\b", "si": r"(?<!\S)ති(?:ත|ත්)"}
@@ -69,6 +69,9 @@ def references(text, language):
     for kind, nouns in (EN_REFERENCES if language == "en" else SI_REFERENCES).items():
         if language == "en":
             pattern = rf"\b{nouns}\s+(?:no\.?\s*)?({NUMBER})\b"
+        elif kind == "size":
+            pattern = (rf"(?<!\S)(?:({NUMBER})\s*(?:වැනි|වන)\s*{nouns}(?![\w\u0d80-\u0dff])"
+                       rf"|(?:වෘත්ත\s+ප්‍රමාණය\s*|{nouns}\s+අංක\s*)({NUMBER})\b)")
         else:
             pattern = rf"(?<!\S)(?:({NUMBER})\s*(?:වැනි|වන)\s*{nouns}|{nouns}\s*(?:අංක\s*)?({NUMBER}))"
         refs[kind] = {int(next(value for value in match.groups() if value is not None))

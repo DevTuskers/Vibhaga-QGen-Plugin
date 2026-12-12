@@ -53,10 +53,13 @@ class CheckContentTests(unittest.TestCase):
 
     def test_same_numbers_with_swapped_referents_do_not_pass(self):
         q = {"n": 1, "stem": "Use Tool $1$ for size $2$.",
-             "stem_si": "$2$ වැනි වස්තුව ප්‍රමාණය $1$ සඳහා භාවිත කරන්න."}
+             "stem_si": "$2$ වැනි වස්තුව ප්‍රමාණය අංක $1$ සඳහා භාවිත කරන්න."}
         doc = {"questions": [q]}
         self.assertIn("numbered tool/size/circle references", " ".join(audit.findings(doc, 6)))
-        q["stem_si"] = "$1$ වැනි වස්තුව ප්‍රමාණය $2$ සඳහා භාවිත කරන්න."
+        q["stem_si"] = "$1$ වැනි වස්තුව ප්‍රමාණය අංක $2$ සඳහා භාවිත කරන්න."
+        self.assertEqual(audit.references("මුළු ප්‍රමාණය $12$ කි.", "si"), {})
+        self.assertEqual(audit.references("$2$ වැනි ප්‍රමාණය", "si"), {"size": {2}})
+        self.assertEqual(audit.references("වෘත්ත ප්‍රමාණය $2$", "si"), {"size": {2}})
         self.assertEqual(list(audit.findings(doc, 6)), [])
 
     def test_spatial_preview_excludes_answer_only_diagram(self):
