@@ -217,10 +217,31 @@ Additional pipeline rules:
           'the real answers belong only inside its leaf parts. For a single-part question parts is an empty array.')
     return [{'role':'system','content':system+'\n\n# CONTEXT BUNDLE\n\n'+context},{'role':'user','content':user}]
 
-def translation_messages(english,translation_context):
+def translation_terms(english,grade):
+    spec=importlib.util.spec_from_file_location('qgen_author_terms',ROOT/'tools/check-si-terms.py')
+    gate=importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(gate)
+    terms=gate.load_dictionary(str(gate.DICT_PATH))['terms']
+    matched=set()
+    for q in english['questions']:
+        for node in [q,*q['parts']]:
+            for field in ('stem','text','approach','final'):
+                if text:=node.get(field):
+                    matched.update(gate.matched_english_terms(text,terms))
+    selected={}
+    for term in sorted(matched):
+        for g,entry in terms[term]['grades'].items():
+            if int(g)==grade:
+                selected[term]={key:entry[key] for key in ('si','alt','format') if key in entry}
+    return selected
+
+
+def translation_messages(english,translation_context,grade):
     system='''Translate this complete English mathematics batch into natural formal Sri Lankan O/L textbook Sinhala. Preserve every number, variable, symbol, KaTeX fragment, part label, unit and mathematical dependency exactly. Units stay as English symbols after the number in Sinhala.
 
 Rules:
+- Copy every numeric string and its math delimiters exactly from the corresponding English field, including digit grouping, decimal zeros, signs and units. Copy `$2\\,524\\text{ m}$` verbatim; never rewrite it as `2,524 m` or localize its separators. Check each Sinhala field against its English partner before returning.
+- Use a supplied grade-level dictionary rendering each time its English term appears in the source field; the alternatives are allowed inflections/renderings, and format entries describe the required notation.
 - Use curriculum-standard mathematics terminology. Mathematical centre is මැද/මද්‍ය/කේන්ද්‍රය, never මධ්‍යස්ථානය.
 - Translate contexts idiomatically, never word-for-word. Sports warm-up area is ව්‍යායාම ප්‍රදේශයක් or පෙරහුරු ප්‍රදේශයක්, never උණුසුම් වීමේ ප්‍රදේශයක්.
 - Preserve mathematical modifiers exactly: “single surd in simplest form” is සරලම තනි කරණියක් ලෙස.
@@ -229,9 +250,11 @@ Rules:
 - Preserve each approach's opening rule and its reason before calculation. Keep object and quantity names consistent and avoid redundant pronouns and repeated count nouns.
 - Sinhala finals must answer the question directly. Prefer concise values or noun phrases with units where required, without trailing particles or redundant copulas.
 - Keep one idea per paragraph, blank lines preserved, every computation on its own line, and Sinhala prose paragraphs short. Never put Sinhala inside \\text{}.
+- Use plain paragraphs, not Markdown bullets or numbered lists. Keep minus signs and other arithmetic operators inside math delimiters.
 - For multipart questions top-level approach_si/final_si are empty. For single-part questions parts is empty.
 Return strict schema JSON only.'''
     system += '\n\n# QGEN TRANSLATION CONTEXT\n\n' + translation_context
+    system += '\n\n# MATCHED GRADE DICTIONARY TERMS\n\n' + json.dumps(translation_terms(english,grade),ensure_ascii=False)
     return [{'role':'system','content':system},{'role':'user','content':'Translate this batch:\n```json\n'+json.dumps(english,ensure_ascii=False)+'\n```'}]
 
 
@@ -411,7 +434,7 @@ def main(argv=None):
     if args.reuse_translation and tr_path.exists():
         tr=json.loads(tr_path.read_text(encoding='utf-8'))
     else:
-        tr,u=call_gemini(run,translation_messages(english,translation_context),'llm_initial_sinhala',TRANSLATION_SCHEMA)
+        tr,u=call_gemini(run,translation_messages(english,translation_context,args.grade),'llm_initial_sinhala',TRANSLATION_SCHEMA)
         usage['gemini'].append({'stage':'initial_translation',**u})
         save_json(usage_path,usage)
         save_json(tr_path,tr)

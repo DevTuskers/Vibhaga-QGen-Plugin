@@ -179,6 +179,19 @@ class LlmAuthorTests(unittest.TestCase):
         errors = la.validate_generation({'questions': [q]}, self.args(), la.check_tool())
         self.assertTrue(any('evaluates false' in x for x in errors))
 
+    def test_translation_prompt_uses_matched_grade_terms_and_exact_number_notation(self):
+        q = {'stem': r'Use the place value of the digits in the length $2\,524\text{ m}$.',
+             'parts': [{'text': 'Name the plane figure.'}],
+             'self_audit': 'Ignore the square root in this author note.'}
+        system = la.translation_messages({'questions': [q]}, '', 6)[0]['content']
+        terms = json.loads(system.split('# MATCHED GRADE DICTIONARY TERMS\n\n')[1])
+        self.assertEqual(terms['place value'], {'si': 'ස්ථානීය අගය'})
+        self.assertIn('තල රූප', terms['plane figure']['alt'])
+        self.assertNotIn('square root', terms)
+        self.assertNotIn('place value', la.translation_terms({'questions': [q]}, 7))
+        self.assertIn(r'Copy `$2\,524\text{ m}$` verbatim', system)
+        self.assertIn('not Markdown bullets or numbered lists', system)
+
     def test_merge_translation_requires_matching_shape(self):
         en = {'questions': [easy_question()]}
         tr = {'questions': [{'n': 1, 'stem_si': 'සිංහල', 'parts': [], 'approach_si': 'පියවර', 'final_si': 'පිළිතුර වේ'}]}
