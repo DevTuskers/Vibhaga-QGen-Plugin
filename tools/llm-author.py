@@ -235,6 +235,7 @@ You are drafting only; Devin will mechanically validate and independently critic
 
 Additional pipeline rules:
 - Every narrative task intent must be explicitly restated as an imperative/question and mapped 1-to-1 in imperative_alignment.
+- Start every approach, including each part, with the relevant rule in prose and one short sentence linking it to the givens before calculation. Define new symbols and restate a shared rule briefly when reused. Include units and justify discrete bounds by checking a neighbour or giving an equivalent argument.
 - Formula/geometry bridge equations are explicit first steps with units; never jump from a geometric given to prime factorisation.
 - For exact-value/exact-decimal chains, each relevant approach starts by restating the exact inherited relationship before division, simplification, classification, or evaluation.
 - Use exact mathematical qualifiers; never pair exact with “not a rounded answer”.
@@ -266,7 +267,8 @@ Rules:
 - Preserve mathematical modifiers exactly: “single surd in simplest form” is සරලම තනි කරණියක් ලෙස.
 - Exact mathematical value/type is normally නිවැරදි or තථ්‍ය, never ස්ථිර.
 - Use standard textbook phrasing such as ලවයත් හරයත් and එම අගය. Avoid translationese, leading “...සඳහා,” calques, and spoken/colloquial forms.
-- Sinhala finals must grammatically answer the Sinhala question with appropriate nominal predicates, not truncated adjectives.
+- Preserve each approach's opening rule and its reason before calculation. Keep object and quantity names consistent and avoid redundant pronouns and repeated count nouns.
+- Sinhala finals must answer the question directly. Prefer concise values or noun phrases with units where required, without trailing particles or redundant copulas.
 - Keep one idea per paragraph, blank lines preserved, every computation on its own line, and Sinhala prose paragraphs short. Never put Sinhala inside \\text{}.
 - For multipart questions top-level approach_si/final_si are empty. For single-part questions parts is empty.
 Return strict schema JSON only.'''
@@ -295,9 +297,9 @@ Required style examples:
 - stiff colon splices become natural connectors such as “සූත්‍රය භාවිතයෙන් පහත පරිදි සුළු කළ හැකිය:”
 - mathematical centre is මැද/මද්‍ය/කේන්ද්‍රය, never මධ්‍යස්ථානය
 
-Before correcting, cross-check the English source. If the English stem is ambiguous, logically inconsistent, missing an explicit imperative restatement, or pedagogically incomplete (missing exact-chain or formula/geometry bridge), report it in english_stem_warnings instead of masking it. Empty array if none.
+Before correcting, cross-check the English source. If the English stem is ambiguous, logically inconsistent, or missing an explicit imperative restatement, or the English approach lacks the opening rule or its reason, report it in english_stem_warnings instead of masking it. Also report missing exact-chain or formula/geometry bridges. Empty array if none.
 
-Corrected output rules: preserve every mathematical value, variable, KaTeX fragment, unit and part label exactly; units stay English symbols; never put Sinhala in \text{}; keep every paragraph short; return corrected_questions for every row even if unchanged. Every final_si must contain natural Sinhala prose, not only math/English units.'''+('\n\n# QGEN TRANSLATION CONTEXT\n\n'+translation_context)
+Corrected output rules: preserve every mathematical value, variable, KaTeX fragment, unit and part label exactly; units stay English symbols; never put Sinhala in \text{}; keep every paragraph short; return corrected_questions for every row even if unchanged. Use natural concise Sinhala in final_si when words are needed; preserve a maths-only final when it already answers the question.'''+('\n\n# QGEN TRANSLATION CONTEXT\n\n'+translation_context)
     if feedback:
         system+='\n\nMECHANICAL CORPUS-TERM GATE FEEDBACK — FIX EVERY VIOLATION EXACTLY:\n```text\n'+feedback[:12000]+'\n```'
     return [{'role':'system','content':system},{'role':'user','content':'Audit and correct this bilingual batch:\n```json\n'+json.dumps(translation_payload(content),ensure_ascii=False)+'\n```'}]

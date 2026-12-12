@@ -54,7 +54,7 @@ true`, which the builder sets on every question.
 8. **Two markup gates, not one** — `hasSwallowedMarkup` **plus** an even-`$`-parity check, because
    `hasSwallowedMarkup` returns `false` on an odd number of `$` (`Take $\pi as 22/7. Find $x$.`
    passes it and the instruction line then renders as maths). `approach` and `final` are two of the
-   fields `run-gate.sh` covers. Never Sinhala inside `\text{}`.
+   fields the markup checks cover. Never Sinhala inside `\text{}`.
 9. ⚠️ **Decide, per answer, whether the ANSWER needs its own figure — and the default is NO.** §4.5
    is the rule; it is a decision you make and record rather than one you may skip. ⚠️ **The
    over-eager failure is the more expensive one:** a figure that adds nothing is worse than none — it
@@ -133,7 +133,7 @@ about the two columns applies to what you type.
 For Sinhala `approach` and `final`, follow [Writing natural Sinhala](../author-question-text/SKILL.md#writing-natural-sinhala).
 
 - **Short paragraphs, one step each — never one run-on paragraph (§4.1c).**
-- **Teach, don't announce.** The north star is learning, not answer-checking. Never open with an announcement banner ('Answer:', 'Solution:', 'පිළිතුර:', 'විසඳුම:'). The approach teaches the method step-by-step; the final answer belongs in `final`/`final_si`. `precritic-lint.py` blocks any approach opening with an announcement prefix.
+- **Teach, don't announce.** Never open with an announcement banner ('Answer:', 'Solution:', 'පිළිතුර:', 'විසඳුම:'). The approach teaches the method; the final answer belongs in `final`/`final_si`.
 - **Formal register and natural grammar.** Use formal written Sinhala (e.g. 'නැත', never spoken 'නැහැ'). Follow standard terminology in `terms/si-maths-terms.yaml` (e.g. 'ජ්‍යාය', 'ආපාතනය කරන', 'දිගංශය', 'ඒකාන්තර වෘත්ත ඛණ්ඩ ප්‍රමේයය').
 - **Write both languages (0024).** `approach` in plain school English AND `approach_si` in natural
   everyday Sinhala — same steps, same numbers. Same for `final`/`final_si`; an identical maths-only `final`
@@ -141,7 +141,30 @@ For Sinhala `approach` and `final`, follow [Writing natural Sinhala](../author-q
 - **Never** put in it: provenance, "the scheme says", your confidence, a reference to another
   question, or an apology.
 
-Good shape: `Angles of a triangle sum to $180^\circ$: $x = 180^\circ - 125^\circ - 35^\circ$.`
+**Required first: the rule and why it applies.** In both `approach` and `approach_si`, open in
+student-facing prose with the formula, theory, rule or method that unlocks the task. Give one
+short, plain-language sentence linking it to a specific given, figure feature or condition.
+Use the opening paragraph or the next short paragraph, before substituting or calculating.
+Define what new symbols stand for where first used. If the rule is not a formula (e.g. a
+classification or construction), state the relevant criterion or construction property instead.
+Do not add a generic "we use this formula" sentence with no mathematical reason.
+
+Every leaf must make sense when opened alone. If an earlier part already introduced the
+same rule, briefly restate the part of the rule used here and explain how it applies to
+this step. Refer to an earlier result by naming its value and meaning, not just “see (a)”.
+
+- **Good (EN):** “A rectangle's area is its length times its width.” Then: “The garden is rectangular, so its two side lengths are all we need to find its area.”
+- **Good (SI):** “ඍජුකෝණාස්‍රයක වර්ගඵලය සෙවීමට දිග පළලෙන් ගුණ කරමු.” Then: “වත්ත ඍජුකෝණාස්‍රයක් බැවින් එහි වර්ගඵලය සෙවීමට දිග සහ පළල ප්‍රමාණවත් වේ.”
+- **Bad (EN):** “Multiply the numbers: $7 \times 4 = 28$.” (No rule or reason for multiplying.)
+- **Bad (SI):** “සංඛ්‍යා දෙක ගුණ කරමු: $7 \times 4 = 28$.” (Neither the area rule nor the link to the shape is given.)
+
+`run-gates build` checks for opening prose in each approach. This catches calculation-only
+starts, not whether the prose states a correct rule and a meaningful reason; the critic
+must verify both. While working, give calculated quantities their units, or define a
+variable's unit once and keep the working in that unit. For a whole-number decision, say
+what makes the variable discrete, and for a first/last value check the adjacent allowable
+value or give an equivalent boundary argument. Distinguish strict from inclusive bounds;
+do not round an inequality as if it were a decimal answer.
 
 ### ⚠️ 4.1a Markdown — `approach` is the field most likely to lose content
 
@@ -243,6 +266,9 @@ literal characters to a student, caught only by `SELECT`ing the live column *aft
 - **Do not add your own `$` wrapper around an already-wrapped value**, and do not wrap plain Sinhala
   in `$…$`.
 - **Include the unit** when the question asks for one. `25` and `25 cm` are different answers.
+- **Match sibling finals.** Use concise values or noun phrases where sufficient; do not tack on a
+  redundant copula, punctuation or an incomplete locative phrase. Use the same unit notation
+  as the stem and working. If a conclusion needs a full sentence, write a complete one.
 
 ### 4.3 Where the answer attaches
 

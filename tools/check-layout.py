@@ -17,6 +17,9 @@ Thresholds use Python character count (including inline math): APPROACH/FINAL fa
 180 characters or at 3 sentences, and warn at 2 sentences. STEM/PART fail above 240
 characters or at 3 sentences, and warn above 180 characters or at 2 sentences.
 
+Approaches must open with an explanation before calculation, not a bare math block.
+This checks the presence of opening prose; the critic verifies the rule and rationale.
+
 Output: one FAIL/WARN per affected paragraph, then `check-layout: F fail(s) · W warn(s) · N fields`.
 Exit 1 on any FAIL, 0 otherwise, 2 on usage or unreadable input.
 """
@@ -127,14 +130,27 @@ def thresholds(kind: str) -> tuple[int, int, bool]:
     return 240, 180, True
 
 
+def has_opening_prose(paragraph: str) -> bool:
+    prose, _ = prose_for_paragraph(paragraph.split("\n", 1)[0])
+    prose = re.sub(r"(?<!\\)\$(?:\\.|[^$\\])*\$|`+.*?`+", "", prose)
+    return any(char.isalpha() for char in prose)
+
+
 def findings(fields: list[dict]) -> tuple[list[str], int, int]:
     lines = []
     fail_count = 0
     warn_count = 0
     for item in fields:
         kind = field_kind(item["field"])
+        paragraphs = PARAGRAPHS.split(item["text"].strip())
+        if kind == "APPROACH" and not has_opening_prose(paragraphs[0]):
+            fail_count += 1
+            lines.append(
+                f'FAIL {item["id"]} {item["field"]} ¶1: open with the rule and why it applies '
+                "in student-facing prose before the calculation"
+            )
         in_display_math = False
-        for paragraph_number, paragraph in enumerate(PARAGRAPHS.split(item["text"]), 1):
+        for paragraph_number, paragraph in enumerate(paragraphs, 1):
             prose, in_display_math = prose_for_paragraph(paragraph, in_display_math)
             if not prose:
                 continue

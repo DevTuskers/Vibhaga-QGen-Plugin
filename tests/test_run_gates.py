@@ -589,6 +589,30 @@ class BuildTest(unittest.TestCase):
             gates = json.loads((run / "gates.json").read_text())
             self.assertEqual(gates["layout"], 1)
 
+    def test_step_opening_blocks_cardless_figureless_build(self):
+        with tempfile.TemporaryDirectory() as td:
+            run = make_run(Path(td))
+            (run / "specs" / "figures.json").unlink()
+            (run / "staged.json").write_text(json.dumps({"questions": [{
+                "question_number": 1, "sub_questions": [{"label": "a", "sub_answer": {
+                    "sub_answer_id": ID2, "approach": "Divide by the group size to find the number of groups.",
+                    "approach_sinhala": "$24 \\div 6 = 4$",
+                }}],
+            }]}), encoding="utf-8")
+            stub = StubRunner()
+
+            def runner(argv):
+                if str(TOOLS / "check-layout.py") in argv:
+                    return rg.run_cmd(argv)
+                return stub(argv)
+
+            output = io.StringIO()
+            with redirect_stdout(output):
+                self.assertEqual(rg.cmd_build(build_args(run), runner=runner), 1)
+            self.assertIn(f"FAIL Q1/a sa:{ID2}:approach_sinhala", output.getvalue())
+            self.assertEqual(json.loads((run / "gates.json").read_text())["layout"], 1)
+            self.assertFalse(any("precritic-lint.py" in " ".join(c) for c in stub.calls))
+
     def test_staged_fields_matches_fields_py_field_set(self):
         # the same set run-gate.sh's fields_py produces: stems (+_sinhala), answers[] AND the
         # singular sub_answer, part texts, sq/sa at depth 1, sq2/sa2 below

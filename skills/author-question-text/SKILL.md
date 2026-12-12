@@ -211,32 +211,12 @@ Verified vectors (run against the compiled function, §3.3 — not copied from m
 
 ### 3.3 The gate, and the in-code decision it reverses
 
-**Run it, don't eyeball it.** Compile the real predicate with the Admin checkout's own `esbuild` into a
-throwaway directory and feed it your authored strings (run from the umbrella root — `Vibhaga-Admin`
-resolves as `--admin`/env/sibling, same as the tools):
-
-```bash
-mkdir -p /tmp/vibhaga-gate
-git -C Vibhaga-Admin log --oneline -1        # confirm the checkout is at or after markdown Phase 1
-Vibhaga-Admin/node_modules/.bin/esbuild Vibhaga-Admin/src/lib/mathSegments.ts \
-  --bundle --format=esm --platform=node --outfile=/tmp/vibhaga-gate/mathSegments.mjs
-node -e 'import("/tmp/vibhaga-gate/mathSegments.mjs").then(m=>{
-  const fields = JSON.parse(process.argv[1]);
-  const bad = fields.filter(f => m.hasSwallowedMarkup(f));
-  console.log(JSON.stringify({checked: fields.length, swallowed: bad.length, bad}));
-})' "$(cat /tmp/vibhaga-gate/authored.json)"
-```
-
-A hand-written regex is still **not** a substitute: it gets `$$ x $ y $` and `` `a $x b` `` wrong in
-opposite directions. ⚠️ **And `hasSwallowedMarkup` is no longer the whole markup gate** — it never sees
-a bullet list eating a minus sign. Run `node tools/markdown-gate.mjs`, which runs this predicate's
-successor as one of three layers (`run-gate.sh` runs it over a staged doc).
-
-**If it returns `true`: do not stage.** Fix the string, re-run, then continue. Record the
-refusal in the ledger (`refused: swallowed markup`, plus the offending substring).
-
-Enforce the predicate before staging. Do not change the Admin warning into a publish block;
-that would be a separate Admin proposal and ADR. See the [gate rationale](reference.md#gate-rationale).
+**Run the real renderer checks.** `run-gates build` runs `node tools/markdown-gate.mjs --fields <run>/fields.json`
+over all staged text in both languages. Use that command to recheck edited fields locally.
+The Admin editor's `hasSwallowedMarkup` warning illustrates the delimiter problem above, but is
+not a substitute: it does not catch Markdown constructs such as a bullet list eating a minus
+sign. Fix any BLOCKED field in the source and rebuild before shipping. See the
+[gate rationale](reference.md#gate-rationale).
 
 ### 3.4 ⚠️ Markdown — the eight rules that decide whether a stem survives
 
@@ -350,7 +330,7 @@ The Sinhala side is not a translation of the English. Write it as a Sinhala math
 4. **Sinhala word order.** Write the count after the noun with ක්: `පවුල් $3$ක්`, not `$3$ පවුල්`. Units stay in English after their number exactly as in the English stem: `$100$ m ක දිව් පථයක`, never `m $100$ ක පථයක` — a unit symbol before its number is a machine-translation word-order bug. Put the verb last. Ask questions with ද: `… කීය ද?`, `… කුමක් ද?`.
 5. **No calques.** Avoid "හි" chains copied from English "of" (`AC හි දිග හි අගය`). Write `AC පාදයේ දිග`. Do not open with කරුණාකර.
 6. **Read it alone.** Cover the English and read the Sinhala aloud. If a student would read a sentence twice, rewrite it.
-7. Read the Sinhala on its own, then check it against the English: distinguish completed counts from ongoing actions, and state rates directly in their units. `si-style.py` and `precritic-lint.py` flag some mechanical symptoms; they do not verify fluency.
+7. Read the Sinhala on its own, then check it against the English: distinguish completed counts from ongoing actions, and state rates directly in their units. Drop pronouns whose referent is already clear, repeated count nouns or postpositions that add nothing, and literal verb phrases for comparisons. Name each real-world quantity consistently from stem to final; do not alternate full terms and shortened forms if a student might read them as different quantities. Prefer a direct consequence connector such as `එබැවින්` where it reads naturally. `si-style.py` and `precritic-lint.py` flag some mechanical symptoms; they do not verify fluency.
 
 ## 6. Traps — stories with the catch
 
