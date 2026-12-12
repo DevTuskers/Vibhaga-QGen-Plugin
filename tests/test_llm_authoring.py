@@ -72,6 +72,27 @@ class LlmAuthorTests(unittest.TestCase):
                 self.assertIn(f'{profile.title()}, targeting {target} English prose words', user_prompt)
                 self.assertIn('1 hard', user_prompt)
 
+    def test_square_area_bridge_can_follow_rule_and_reason_paragraphs(self):
+        q = easy_question()
+        lead = "A square's area is its side length squared.\n\nAll its sides are equal, so one length determines its area."
+        bridge = r"The side length is $\sqrt{49} = 7$ m."
+        q.update(stem=r"A square has area $49\ \text{m}^2$. Find its side length.",
+                 approach=f"{lead}\n\n{bridge}", final="$7$ m", check="7*7 == 49")
+        cases = [
+            (q, self.args()),
+            (dict(q, difficulty="medium", approach="", final="", parts=[
+                dict(label="a", approach=q["approach"], check=q["check"], level="R"),
+                dict(label="b", approach="Multiply the side length by four.", check="4*7 == 28", level="M"),
+            ]), SimpleNamespace(count=1, difficulty_mix="easy=0,medium=1,hard=0")),
+        ]
+        for question, args in cases:
+            with self.subTest(difficulty=question["difficulty"]):
+                self.assertEqual(la.validate_generation({"questions": [question]}, args, la.check_tool()), [])
+
+        q["approach"] = f"{lead}\n\nCalculate the perimeter.\n\n{bridge}"
+        self.assertIn("Q1: missing explicit square-area bridge equation with units",
+                      la.validate_generation({"questions": [q]}, self.args(), la.check_tool()))
+
     def test_validate_generation_rejects_dangling_narrative_and_bad_mix(self):
         q = easy_question(); q['difficulty'] = 'medium'
         q['stem'] += '\n\nHe also asks whether the result is rational.\n\nSimplify the surd.'

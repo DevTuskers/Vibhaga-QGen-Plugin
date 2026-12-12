@@ -144,6 +144,9 @@ def check_tool():
 def leaves(q):
     return q.get('parts') or [q]
 
+def square_bridge_opening(leaf):
+    return '\n\n'.join(re.split(r'\n\s*\n', (leaf.get('approach') or '').strip(), maxsplit=3)[:3]).lower()
+
 def signal_map_from_context(context):
     m=re.search(r'## SIGNAL KEY MAP[^\n]*\n\n```json\n(.*?)\n```',context,re.S)
     if not m: return {}
@@ -208,13 +211,13 @@ def validate_generation(data,args,checker,signal_map=None):
             if re.fullmatch(r'[0-9.\s()+\-*/%<>=!&|]+',expr) and not re.search(r'[+\-*/]',expr):
                 errors.append(f'{where}: check appears constant-only/non-computational')
         if 'square' in lower and 'area' in lower and 'side length' in lower:
-            first='\n'.join((leaves(q)[0].get('approach') or '').splitlines()[:4]).lower()
+            first=square_bridge_opening(leaves(q)[0])
             if not (('side' in first or 'length' in first) and ('\\sqrt' in first or 'square root' in first) and ('\\text{m}' in first or re.search(r'\bm\b',first))):
                 errors.append(f'Q{n}: missing explicit square-area bridge equation with units')
             if parts:
                 areas=re.findall(r'area \$([0-9]+)\\ \\text\{m\}\^2\$',lower)
                 for idx,leaf in enumerate(parts):
-                    pfirst='\n'.join((leaf.get('approach') or '').splitlines()[:4]).lower()
+                    pfirst=square_bridge_opening(leaf)
                     if idx < len(areas) and not (('side' in pfirst or 'length' in pfirst) and '\\sqrt{'+areas[idx]+'}' in pfirst and ('\\text{m}' in pfirst or re.search(r'\bm\b',pfirst))):
                         errors.append(f'Q{n}.{leaf.get("label","")}: missing per-part square-area side bridge with units')
         if parts and 'rectangular' in lower and 'width' in lower and 'length' in lower:
