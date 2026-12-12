@@ -286,6 +286,25 @@ class LlmAuthorTests(unittest.TestCase):
             self.assertEqual(code, 2)
             self.assertIn('attach the required question/part VDD', output)
 
+    def test_multipart_keeps_the_visual_note_for_a_tabular_sibling(self):
+        audit = load('check_content', HERE.parent / 'tools' / 'check-content.py')
+        q = easy_question()
+        q.update(diagram_candidate=True, diagram_targets=['b'], stem='Read the instructions.',
+                 stem_si='උපදෙස් කියවන්න.',
+                 diagram_reason='The table gives regions in (a); the figure shows the angle in (b).')
+        answer = dict(approach='Read the given information.', approach_si='දී ඇති තොරතුරු කියවන්න.',
+                      final='P.', final_si='P.', check='none — comparison only', level='M')
+        q['parts'] = [
+            dict(answer, label='a', text='Which marks are inside the circle?\n\n| Mark | Region |\n| --- | --- |\n| P | Inside |',
+                 text_si='කුමන සලකුණු වෘත්තය තුළ ද?\n\n| සලකුණ | පෙදෙස |\n| --- | --- |\n| P | ඇතුළත |'),
+            dict(answer, label='b', text='Find the angle shown in the figure.', text_si='කෝණය සොයන්න.'),
+        ]
+        args = SimpleNamespace(id_seed='synthetic', batch_difficulty='easy', lesson_id=LESSON_ID, lesson_key='L03')
+        doc = la.content_doc({'questions': [q]}, args)
+        self.assertEqual(list(audit.findings(doc, 8, draft=True)), [])
+        doc['questions'][0]['parts'][1]['figure'] = 'F1'
+        self.assertEqual(list(audit.findings(doc, 8)), [])
+
     def test_sibling_figure_does_not_satisfy_required_part(self):
         q = easy_question()
         q.update(diagram_candidate=True, diagram_targets=['b'], stem_si='සිංහල',

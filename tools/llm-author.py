@@ -220,6 +220,7 @@ Additional pipeline rules:
 - Use exact mathematical qualifiers; never pair exact with “not a rounded answer”.
 - Decide diagram_candidate explicitly for every question using the grade spatial benchmark and the approved plan. Do not downgrade an approved figure. Set it true when geometry, a construction, a graph, angle/shape relations or spatial givens require a visual reference or scaffolding. Otherwise explain in diagram_reason why the givens are clear without a figure or why the drawing itself is the task. Give a specific reason in both cases. This draft does not draw the figure.
 - Use diagram_targets: ["stem"] for a shared prompt figure, or list every part label needing its own figure. Use [] for text-only questions. A figure on one part is not visible in a sibling part.
+- If a text-only part uses a table for spatial givens, explain in diagram_reason how that table supplies them, even if another part needs a figure.
 - Follow the approved plan's signal assignments. A signal_id can appear only once across the entire batch, even across difficulty bands. Before returning, count distinct signal IDs: the count must equal the number of questions. Copy each signal_id, signal_source_url and signal_key exactly from the SIGNAL KEY MAP.
 - For each computational leaf, write a check that independently computes the final from the givens, e.g. `7 * 4 == 28`, not `28 == 28`, `True`, prose or LaTeX. Check all numeric results in the final, not just an intermediate step. Use `none — reason` only when the leaf is pure classification or naming and computes nothing; give a reason of at least 10 characters after the dash.
 - For school rounding use `round_half_up(value, ndigits)`: ties round away from zero, and negative ndigits round to tens, hundreds, etc. The existing `round()` uses ties-to-even.
@@ -361,7 +362,7 @@ def content_doc(content,args):
             for k in ['approach','approach_si','final','final_si','check','level']: row[k]=q[k]
         if 'stem' in targets:
             row['requires_figure']=True
-        if not targets:
+        elif not targets or any(p['label'] not in targets for p in q['parts']):
             row['visual_note']=q['diagram_reason']
         qs.append(row)
     return {'id_seed':args.id_seed,'difficulty':args.batch_difficulty,'lessons':{args.lesson_key:args.lesson_id},'questions':qs}
