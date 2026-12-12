@@ -247,6 +247,13 @@ class PlanPoolTests(unittest.TestCase):
         item = dict(key='Q1', signal='S1', signal_fact=fact, framing='factual',
                     task_chain='construct', figure='none', stem=fact, parts=['Draw two intersecting lines.'])
         self.assertEqual(draft.pool_issues([item], {'S1': fact}, 8), [])
+        item['parts'] = ['Draw the bisector of an angle formed by two intersecting lines of your choice.']
+        self.assertEqual(draft.pool_issues([item], {'S1': fact}, 8), [])
+        item['parts'] = ['Draw two intersecting lines and label the lines.']
+        self.assertEqual(draft.pool_issues([item], {'S1': fact}, 8), [])
+        item['parts'] = ['Draw the bisector of the angle between the intersecting lines.']
+        self.assertTrue(any('provide a question/part figure' in issue
+                            for issue in draft.pool_issues([item], {'S1': fact}, 8)))
         item['parts'] = ['Draw two intersecting lines using the diagram.']
         self.assertTrue(any('provide a question/part figure' in issue
                             for issue in draft.pool_issues([item], {'S1': fact}, 8)))

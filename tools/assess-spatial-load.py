@@ -247,12 +247,18 @@ CONFIGURATION = re.compile(
     r"angles? on (?:a|the) straight line|intersecting (?:lines|rays)|circle theorems?|"
     r"composite solids?)\b", re.I)
 SUPPLIED_VISUAL = re.compile(r"\b(?:in|on|from|using) the (?:graph|diagram|figure|drawing|coordinate grid)\b", re.I)
-DRAW_TASK = re.compile(r"^\s*(?:draw|sketch|construct|plot)\b", re.I)
+DRAW_VERB = r"(?:draw|sketch|construct|plot)"
+DRAW_TASK = re.compile(rf"^\s*{DRAW_VERB}\b", re.I)
+DRAW_REFERENCE = re.compile(
+    rf"\b(?:(?:{DRAW_VERB}|of|to|between|on|through|along|from)\s+(?:the|these|those)\s+|"
+    r"(?:given|existing)\s+)(?:(?:given|existing|intersecting|parallel|perpendicular|straight)\s+)*"
+    r"(?:lines?|rays?|segments?|angles?(?!\s+bisectors?\b)|circles?|triangles?|polygons?)\b", re.I)
 
 
 def supplied_configuration(text):
     clauses = re.split(r"[!?;\n]+|(?<!\d)\.|\.(?!\d)|,\s*(?=(?:then|and)\b)|\s+then\s+", text, flags=re.I)
-    return any(CONFIGURATION.search(clause) and not DRAW_TASK.match(clause) for clause in clauses)
+    return any(DRAW_REFERENCE.search(clause) if DRAW_TASK.match(clause)
+               else CONFIGURATION.search(clause) for clause in clauses)
 
 
 def required_figure_reason(text, grade):
