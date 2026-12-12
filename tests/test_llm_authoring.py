@@ -115,6 +115,21 @@ class LlmAuthorTests(unittest.TestCase):
         self.assertEqual(la.validate_generation({"questions": [q]}, args, la.check_tool()),
                          ["Q1.a: missing per-part square-area side bridge with units"])
 
+    def test_square_area_bridge_distinguishes_units_from_operations(self):
+        q = easy_question()
+        q.update(stem=r"A square has area $49\ \text{m}^2$. Find its side length.",
+                 final="$7$ m", check="7*7 == 49")
+        lead = "A square's area is its side length squared.\n\nAll four sides have equal length."
+        cases = [
+            (r"$s = \sqrt{49}\,\text{m}$", []),
+            (r"$A = 49\,\text{m}^2$", ["Q1: missing explicit square-area bridge equation with units"]),
+        ]
+        for bridge, expected in cases:
+            with self.subTest(bridge=bridge):
+                q["approach"] = f"{lead}\n\n{bridge}"
+                self.assertEqual(la.validate_generation({"questions": [q]}, self.args(), la.check_tool()),
+                                 expected)
+
     def test_validate_generation_rejects_dangling_narrative_and_bad_mix(self):
         q = easy_question(); q['difficulty'] = 'medium'
         q['stem'] += '\n\nHe also asks whether the result is rational.\n\nSimplify the surd.'

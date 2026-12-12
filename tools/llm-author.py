@@ -145,14 +145,18 @@ def leaves(q):
     return q.get('parts') or [q]
 
 BRIDGE_MATH = re.compile(r'(?<!\\)(\$\$|\$)(?!\$)(.+?)(?<!\\)\1(?!\$)', re.S)
-BRIDGE_POWER = re.compile(r'\^\s*(?:\{[^{}]+\}|[\w])|²')
-BRIDGE_METRE = r'(?:\\(?:text|mathrm)\{\s*m\s*\}|m(?![a-zA-Z]))'
+BRIDGE_POWER = re.compile(r'\^\s*(?:\{[^{}]+\}|\w)|[²³]')
+BRIDGE_UNIT_POWER = rf'(?:{BRIDGE_POWER.pattern})?'
+BRIDGE_METRE = rf'(?:\\(?:text|mathrm)\{{\s*m{BRIDGE_UNIT_POWER}\s*\}}|m){BRIDGE_UNIT_POWER}(?!\w)'
+BRIDGE_INLINE_UNIT = re.compile(r'(?<=[\d}\])²³])(?:\s|\\[,;! ]|~)*' + BRIDGE_METRE)
 
 def has_square_bridge(leaf, area=None):
     opening = re.split(r'\n\s*\n', (leaf.get('approach') or '').strip(), maxsplit=3)[:3]
     for paragraph in opening:
         for span in BRIDGE_MATH.finditer(paragraph):
-            equation = span[2]
+            equation, units = BRIDGE_INLINE_UNIT.subn('', span[2])
+            if not units and not re.match(rf'\s*{BRIDGE_METRE}', paragraph[span.end():]):
+                continue
             operands = BRIDGE_POWER.sub('', equation)
             has_root_or_power = operands != equation or re.search(r'\\sqrt(?![a-zA-Z])|√', equation)
             if '=' not in equation or not has_root_or_power:
@@ -161,9 +165,7 @@ def has_square_bridge(leaf, area=None):
                 continue
             if area is not None and not re.search(rf'(?<![\w.]){area}(?![\w.])', operands):
                 continue
-            if (re.search(rf'\d(?:\s|\\[,;! ]|~)*{BRIDGE_METRE}', equation)
-                    or re.match(rf'\s*{BRIDGE_METRE}', paragraph[span.end():])):
-                return True
+            return True
     return False
 
 def signal_map_from_context(context):
