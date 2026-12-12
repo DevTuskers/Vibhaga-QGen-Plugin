@@ -9,8 +9,8 @@ scaling. The ordinary path is one fresh Gemini [plan](SKILL.md#plan-stage-critic
 regardless of opt-in API drafting.
 Bind `OPENROUTER_API_KEY` in the calling shell, not in the admin env file.
 
-Use the shared-VM workflow below only for the existing diagram critic (when figures exist)
-or an explicitly chosen agent fallback. For diagram-only use `stage: "batch"`,
+Use the shared-VM workflow below for the full agent fallback in multi-lesson runs or when
+explicitly chosen, and for the existing diagram critic when figures exist. For diagram-only use `stage: "batch"`,
 `figures: true`, and a chunk with `critics: ["diagram"]` and `reports.diagram`; do not
 spawn content or gloss agents alongside the API batch call.
 

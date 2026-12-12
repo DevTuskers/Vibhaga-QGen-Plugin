@@ -14,9 +14,14 @@ Open an S4–S8 skill only when a step needs a rule you do not know (a figure or
 No figures unless a question needs one. Never re-read a skill or corpus file already read; allow one
 `build` + one `ship` per fix round.
 
+**Multi-lesson runs:** Sketch and author by hand, even when `EXTERNAL_LLMS=Yes`. Use the
+[existing workflow fallback](devin-runtime.md) for both plan and batch review instead of the
+combined API calls below. This applies whether the lessons were supplied or selected by coverage.
+
 1. Resolve [run inputs](#run-inputs) before setup; stop and ask if grade/exam is missing. Bind
-   `OPENROUTER_API_KEY` for the lean critic path. Run `python3 tools/qgen-setup.py --external-llm`
-   → `export VIBHAGA_ADMIN_ENV=/dev/shm/qgen-admin.env` (prints names only).
+   `OPENROUTER_API_KEY` for the lean critic path. Run `python3 tools/qgen-setup.py` (add
+   `--external-llm` for the API path) → `export VIBHAGA_ADMIN_ENV=/dev/shm/qgen-admin.env`
+   (prints names only).
 2. Follow [coverage and lesson selection](#coverage-and-lesson-selection). For each chosen lesson,
    the writer reads `python3 tools/scope-cards.py brief <NN> --grade <g> --writer` and only the sections it plans
    to use via `python3 tools/scope-cards.py lesson <NN> --grade <g> --section <N.M>`. The writer never opens a lesson
@@ -24,12 +29,14 @@ No figures unless a question needs one. Never re-read a skill or corpus file alr
    rule](#room-left-and-stop-rule).
 2b. **Creative signals** — [gather signals before sketching](#creative-signals-and-plan).
 3. Sketch and filter a reserve pool using the [plan commands](#creative-signals-and-plan).
-   With `EXTERNAL_LLMS=Yes`, Gemini drafts about 2.5×N signal-anchored candidates; with No, sketch locally.
+   For a single-lesson grade run with `EXTERNAL_LLMS=Yes`, Gemini drafts about 2.5×N signal-anchored candidates.
+   Otherwise sketch locally.
 3b. Run [one combined plan and accessibility round](#plan-stage-critics). Select N lines OK under both
    that meet the requested lesson/band mix. If short, report it before authoring or creating a session.
 4. Write `$A/content.yaml` (bilingual, readable layout, required `difficulty: easy|medium|hard` from the resolved input; `check:` on every leaf). Follow the [description profile](../creative-signals/SKILL.md#8-question-description-length); build blocks repeated stems and warns on length.
-   **External drafting:** only for `EXTERNAL_LLMS=Yes`, use [Gemini drafting](../external-llm-authoring/SKILL.md)
-   after plan approval. For No, author locally. External drafting does not bypass the critics or any gates.
+   **External drafting:** use [Gemini drafting](../external-llm-authoring/SKILL.md) after plan approval
+   only for a single-lesson grade run with `EXTERNAL_LLMS=Yes`. Otherwise author locally. External
+   drafting does not bypass the critics or any gates.
    Write the English stem first, then write `stem_si` in the lesson's natural textbook Sinhala, not word for word.
    Follow [Writing natural Sinhala](../author-question-text/SKILL.md#writing-natural-sinhala) in every `*_si` field:
    look up each maths term for the grade in [the dictionary](../../terms/si-maths-terms.yaml) and put the English
@@ -68,7 +75,7 @@ values case-insensitively; ask for clarification instead of silently defaulting 
 | `LESSON_NO` | Use the supplied lesson number(s). Otherwise use [coverage](#coverage-and-lesson-selection) and choose in-scope lessons with room left and a suitable card. |
 | `QUESTION_DESCRIPTION_LENGTH` | Small (default), Medium or Large. Controls stem length and wording only, in both languages. |
 | `DIFFICULTY` | Easy (default), Medium or Hard. Drives planning, mathematical R/M/H checks, `content.yaml` and the session's difficulty tag independently of the stem profile. |
-| `EXTERNAL_LLMS` | Yes or No (default); also recognize `EXTERNA_LLMS`. No bypasses external drafting; Yes permits Gemini candidate sketches after signals, and bilingual drafting only after normal plan approval. |
+| `EXTERNAL_LLMS` | Yes or No (default); also recognize `EXTERNA_LLMS`. No bypasses external drafting; Yes permits Gemini candidate sketches after signals in a single-lesson grade run, and bilingual drafting only after normal plan approval. |
 
 After lesson selection, record all five resolved values in a **Resolved inputs** table in
 `$A/RUN.md` (columns: input, resolved value, source — supplied/defaulted). Copy only that table
@@ -220,10 +227,10 @@ same two checkout paths in the critic's spawn prompt.
 3. **Plan — one line per candidate** in `notes.md`, before any authoring, each anchored to one kept signal.
    Record the target lesson coverage and band split. Tag every candidate with its lessons and difficulty band:
    `Q<n> · lessons: <keys> · band: <easy | medium | hard> · <skill / section> · <R/M/H per part> · signal: S<k> · students: <why it is interesting> · teachers: <what it adds> · closest: <question_id> (<score>) — differs because <task, not numbers> · figure: <template | hand-draw | none>`
-   With `EXTERNAL_LLMS=Yes` for a grade run, draft the unreviewed pool in one call:
+   With `EXTERNAL_LLMS=Yes` for a single-lesson grade run, draft the unreviewed pool in one call:
    `python3 tools/llm-plan.py --run "$A" --grade <g> --card <key>=<NN> --difficulty-mix easy=<a>,medium=<b>,hard=<c> --external-llms yes`.
-   Repeat `--card` for every bound lesson. The tool uses only kept signals, resolved inputs and
-   writer-safe briefs. It rounds up per band; ten Medium gives 25 candidates. With No, sketch N
+   The tool uses only kept signals, resolved inputs and the writer-safe brief. It rounds up per
+   band; ten Medium gives 25 candidates. For handheld authoring, sketch N
    primaries plus reserves yourself. In either case compare the abstract chains within the pool and
    remove obvious repeats before critique.
    Name the exact builder in the plan (see the [lesson routing index](../figure-templates/catalogue.md#lesson-routing)).
@@ -270,6 +277,7 @@ same two checkout paths in the critic's spawn prompt.
 ### Plan-stage critics
 
 3b. **One combined plan and accessibility call (default).**
+   For multi-lesson runs, use the plan-stage [workflow fallback](devin-runtime.md) instead.
    ```sh
    python3 tools/llm-critic.py plan --plan "$A/plan-items.yaml" --similar "$A/similar-plan.json" \
      --dedup "$A/dedup-sheet.md" --signals "$A/signals.md" --run-inputs "$A/run-inputs.md" \
@@ -422,6 +430,7 @@ same two checkout paths in the critic's spawn prompt.
     `--existing` may WARN a new question against a row from another session — expected: a resemblance
     across sessions is advisory; judge it, do not auto-fail it.
 13. **One combined content and Sinhala technical-gloss round (default).**
+    For multi-lesson runs, use the batch-stage [workflow fallback](devin-runtime.md) instead.
     Gather fresh Q4 evidence read-only, then run:
     ```sh
     python3 tools/critic-read.py "<sid>" --out "wt/<topic>/critic/r1/rows" --corpus "<corpus checkout>"

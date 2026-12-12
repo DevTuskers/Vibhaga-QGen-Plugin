@@ -56,11 +56,12 @@ Used by the org `lesson-short-notes` skill. `WORK` holds `en.md`, `si.md`, `diag
 
 ## External-LLM draft authoring
 
-Gemini via OpenRouter can draft `content.yaml` only after plan approval and with
+For a single-lesson grade run, Gemini via OpenRouter can draft `content.yaml` only after plan approval and with
 `EXTERNAL_LLMS=Yes`. [External-LLM authoring](skills/external-llm-authoring/SKILL.md) uses
 writer-safe context, strict-schema English and Sinhala drafting, and mechanical validation.
 [Generate](skills/generate/SKILL.md) runs separate combined plan/accessibility and
-content/gloss reviews by default; it preserves the visual checks and flagged-only SQL-proof
+content/gloss reviews by default. Multi-lesson runs use handwritten drafts and the existing
+workflow critics. Generate preserves the visual checks and flagged-only SQL-proof
 publish path. The provider key stays in the calling shell; `tools/qgen-setup.py --external-llm`
 checks it without writing it to the admin env file.
 

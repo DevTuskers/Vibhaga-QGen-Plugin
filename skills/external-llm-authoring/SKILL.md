@@ -12,7 +12,7 @@ independent critics, gates, or human review.
 
 ## Trust boundary
 
-- Run only if the resolved `EXTERNAL_LLMS=Yes` and both plan critics approved the selected questions. The default is No: draft locally. Independent API critique is a separate step. If the writer-safe grade/card context cannot be built for the requested scope, stop the external path; never substitute a grade for an exam.
+- Run only for a single-lesson grade run if the resolved `EXTERNAL_LLMS=Yes` and both plan critics approved the selected questions. The default is No: draft locally. For multi-lesson runs, author by hand and use the [existing workflow fallback](../generate/devin-runtime.md) for plan and batch review. If the writer-safe grade/card context cannot be built for the requested scope, stop the external path; never substitute a grade for an exam.
 
 - Never publish raw Gemini output. `tools/llm-author.py` writes an untrusted `content.yaml` draft; the normal `run-gates.py build`, batch critics, visual checks, `ship`, SQL proofs and embeddings refresh still decide whether anything is publishable.
 - Never inject a full lesson file. The writer receives only `scope-cards.py brief ... --writer`, selected writer-safe `scope-cards.py lesson ... --section ...` output, approved plan/signals, dedup constraints, notes and qgen rule excerpts.

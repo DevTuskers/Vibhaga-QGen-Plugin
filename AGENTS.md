@@ -53,7 +53,7 @@ stem you author. These rules hold in every session that loads the plugin.
     and published content and Sinhala technical glosses in one Gemini API call per chunk of up to
     12 questions. Run a separate
     diagram critic only when figures exist. [Devin runtime](skills/generate/devin-runtime.md)
-    documents shared-VM diagrams and the explicit agent fallback.
+    documents shared-VM diagrams and the agent fallback used for multi-lesson runs.
 12. **Accessible contexts.** Difficulty must come from the mathematics, never from unfamiliar world
     knowledge. Choose signals and word problems that a rural Sri Lankan student with no exposure to
     city life, latest news, or new technology can understand. Prefer everyday rural/familiar
@@ -62,12 +62,12 @@ stem you author. These rules hold in every session that loads the plugin.
     needed facts are stated plainly inside the stem. Validate at plan stage with
     [`qgen-accessibility-critic`](agents/qgen-accessibility-critic.md) (TRAPS T-QG-26).
 13. **External drafting is opt-in.** Default `EXTERNAL_LLMS=No` does not enable Gemini drafting.
-    With Yes, draft signal-anchored plan candidates after normal scope and signal selection, and
+    With Yes on a single-lesson grade run, draft signal-anchored plan candidates after normal scope and signal selection, and
     draft English and Sinhala only after dedup and independent plan approval (see
     [external-llm-authoring](skills/external-llm-authoring/SKILL.md)). Never inject a full lesson file;
     use writer-safe scope-card commands. Raw model drafts are not publishable: normal gates,
     independent critics, visual checks, flagged-only publishing and SQL proofs still apply.
-    The separate API critic route is not a draft writer.
+    Multi-lesson runs are authored by hand. The separate API critic route is not a draft writer.
 
 ## Session discipline
 - **Resolve [run inputs](skills/generate/SKILL.md#run-inputs) first.** Stop and ask if grade/exam
