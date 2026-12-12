@@ -6,6 +6,7 @@ import json
 import re
 import sys
 from collections import Counter
+from decimal import Decimal
 from importlib import import_module
 from pathlib import Path
 
@@ -88,7 +89,8 @@ HYPOTHETICAL = re.compile(r'\b(?:suppose|assume|imagine|hypothetical(?:ly)?|for 
 
 
 def numbers(text):
-    return set(re.findall(r'(?<!\w)\d+(?:\.\d+)?', re.sub(r'(?<=\d)[, ](?=\d{3}\b)', '', text)))
+    text = re.sub(r'(?<=\d)[, ](?=\d{3}\b)', '', text).replace('−', '-')
+    return {Decimal(value) for value in re.findall(r'(?<![\w.])[+-]?\d+(?:\.\d+)?', text)}
 
 
 def pool_issues(items, facts, grade=None):
@@ -106,14 +108,14 @@ def pool_issues(items, facts, grade=None):
         quote = item['signal_fact'].strip()
         if not quote or quote.casefold() not in fact.casefold():
             issues.append(f'{key}: signal_fact is not a quote from {item["signal"]}')
-        cited = numbers(quote)
-        if numbers(fact) and not (cited & numbers(problem)):
+        cited, fact_numbers, task_numbers = numbers(quote), numbers(fact), numbers(problem)
+        if fact_numbers and not (cited & task_numbers):
             issues.append(f'{key}: use a quantity from the cited signal fact in the task')
         if item['framing'] == 'hypothetical':
             if not HYPOTHETICAL.search(stem):
                 issues.append(f'{key}: mark the hypothetical assumptions explicitly in the stem')
         elif item['framing'] == 'factual':
-            if numbers(problem) - numbers(fact):
+            if task_numbers - fact_numbers:
                 issues.append(f'{key}: invented quantities must be framed as hypothetical')
         else:
             issues.append(f'{key}: unknown factual/hypothetical framing')

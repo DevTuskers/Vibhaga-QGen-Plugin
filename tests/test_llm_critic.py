@@ -229,6 +229,19 @@ class PlanPoolTests(unittest.TestCase):
         item['stem'] = 'Suppose each of the 18 beds has 3 shoots.'
         self.assertEqual(draft.pool_issues([item], {'S1': fact}), [])
 
+    def test_signal_quantity_grounding_preserves_sign_and_ignores_decimal_spelling(self):
+        fact = 'The minimum temperature was −5 degrees.'
+        item = dict(key='Q1', signal='S1', signal_fact=fact, framing='factual',
+                    task_chain='compare', stem='The minimum temperature was 5 degrees.', parts=[])
+        issues = draft.pool_issues([item], {'S1': fact})
+        self.assertTrue(any('use a quantity' in issue for issue in issues))
+        self.assertTrue(any('invented quantities' in issue for issue in issues))
+        item['stem'] = 'The minimum temperature was -5.0 degrees.'
+        self.assertEqual(draft.pool_issues([item], {'S1': fact}), [])
+        fact = item['signal_fact'] = 'There are 18 beds.'
+        item['stem'] = 'There are 18.0 beds.'
+        self.assertEqual(draft.pool_issues([item], {'S1': fact}), [])
+
     def test_standalone_drawing_plan_needs_no_supplied_figure(self):
         fact = 'A school is making signs.'
         item = dict(key='Q1', signal='S1', signal_fact=fact, framing='factual',
