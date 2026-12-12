@@ -248,15 +248,24 @@ same two checkout paths in the critic's spawn prompt.
    `{key, stem, parts, signal, lessons, band}` in the `$A/plan-items.yaml` list. Use a stable `Q<n>` key,
    a one-sentence stem and one line per part. Copy the signal ID, proposed lesson keys (a list, e.g.
    `lessons: [L02, L03]`) and proposed difficulty (`band: medium`) from the corresponding plan line
-   into the item so the critic can check them without reading `notes.md`. Then run
+   into the item so the critic can check them without reading `notes.md`. For at most 20 candidates, run
    `python3 $T similar --grade <g> --subject Mathematics --items $A/plan-items.yaml --out $A/similar-plan.json`
-   (`--exam <slug>` for an exam pool). It prints the 5 nearest published questions per item with a score, flags a
+   (`--exam <slug>` for an exam pool). For a larger handwritten pool, keep the full `plan-items.yaml` for
+   dedup and review. Split copies of its items into lists of at most 20, preserving their original `Q<n>`
+   keys. Run the same command for each list with the same pool options and a separate output file.
+   Merge every shard into the single `similar-plan.json` that dedup and both review paths read, for example:
+   ```sh
+   python3 -c 'import json, runpy, sys; merge = runpy.run_path("tools/dedup-sheet.py")["merge_similarity"]; print(json.dumps(merge(sys.argv[1:]), ensure_ascii=False, indent=2))' \
+     "$A/similar-plan-1.json" "$A/similar-plan-2.json" > "$A/similar-plan.json"
+   ```
+   List every shard exactly once. The `similar` command prints the 5 nearest published questions per item with a score, flags a
    `WARN` if any pool row has no vector yet (run `embeddings-refresh` for the pool, then re-run). The plan critic
    reviews all candidate neighbours; the lead reviews the selected lines' neighbours and fills `closest:`
    with the top one (`questions show <id>` for the full row). When a
    neighbour asks for the **same sequence of tasks** (e.g. "find the bearing · reverse it · walk back") with a new
    story or new numbers, change the plan, not the wording. A low similarity score is **not** a pass. Re-run
-   `similar --items $A/content.yaml` once the spec is written.
+   `similar --items $A/content.yaml` once the spec is written; if it has more than 20 questions, use
+   separate copies with at most 20 entries in `questions:` each, preserving the original `n` values.
    (a coverage-picked lesson may cite its before-count, e.g. `L26 Triangle Constructions (0 before)`).
    Check the set against [Difficulty bands](#difficulty-bands) and against AGENTS rule 3 for every multi-lesson tag.
    A figure that has nothing
