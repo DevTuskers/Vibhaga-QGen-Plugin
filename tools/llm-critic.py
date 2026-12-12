@@ -61,6 +61,8 @@ def messages(stage, inputs, keys):
         'If scope or resolved inputs cannot be established, do not silently assume them. '
         + ('Give both OK/REPLACE decisions only for expected_keys, with the plan reason naming closest item, '
            'abstract task-chain overlap, fit of the proposed lessons and band, and signal; '
+           'Check the explicit figure decision against the grade spatial benchmark; replace plans '
+           'that omit visual givens or scaffolding that a student needs. '
            'also compare candidates with one another. '
            'Never quote source items. '
            'The accessibility reason names the check and an actionable repair when needed. '

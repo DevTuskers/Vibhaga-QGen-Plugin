@@ -126,6 +126,9 @@ in stems and part prompts. If the description exceeds the grade benchmark, attac
 simplify the givens; an answer diagram does not make the prompt solvable. For a text-only problem
 below the threshold, record the specific text or table evidence in the question's private
 `visual_note` so the critic can confirm the student preview is unambiguous.
+The lean plan and draft tools also check for common geometric configurations and references to
+supplied graphs or diagrams. These checks supplement the per-question decision; a low CDS score
+does not excuse a missing visual given.
 
 Run the spatial load assessment CLI tool:
 

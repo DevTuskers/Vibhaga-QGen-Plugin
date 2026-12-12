@@ -38,7 +38,7 @@ def easy_question():
 
 class LlmAuthorTests(unittest.TestCase):
     def args(self):
-        return SimpleNamespace(count=1, difficulty_mix='easy=1,medium=0,hard=0')
+        return SimpleNamespace(count=1, grade=6, difficulty_mix='easy=1,medium=0,hard=0')
 
     def test_gemini_client_uses_strict_schema_and_parses_mocked_json(self):
         class Resp:
@@ -71,16 +71,21 @@ class LlmAuthorTests(unittest.TestCase):
         errors = la.validate_generation(data, self.args(), la.check_tool())
         self.assertEqual(errors, [])
 
-    def test_generation_defaults_only_figureless_diagram_reason(self):
+    def test_geometry_cannot_silently_default_to_figureless(self):
         q = easy_question()
+        q['stem'] = 'Two rays form adjacent angles on a straight line. Find the unknown angle.'
         q['diagram_reason'] = ' '
-        data = la.normalize_generation({'questions': [q]})
-        self.assertEqual(data['questions'][0]['diagram_reason'], 'No student-facing diagram needed.')
-        self.assertEqual(la.validate_generation(data, self.args(), la.check_tool()), [])
+        data = la.normalize({'questions': [q]})
+        self.assertEqual(data['questions'][0]['diagram_reason'], ' ')
+        errors = la.validate_generation(data, self.args(), la.check_tool())
+        self.assertIn('Q1: missing explicit diagram decision or reason', errors)
+        self.assertTrue(any('needs a question/part figure' in error for error in errors))
+        q['diagram_reason'] = 'Text only.'
+        self.assertTrue(any('needs a question/part figure' in error for error in
+                            la.validate_generation({'questions': [q]}, self.args(), la.check_tool())))
         q['diagram_candidate'] = True
-        data = la.normalize_generation({'questions': [q]})
-        self.assertIn('Q1: missing diagram reason or imperative alignment',
-                      la.validate_generation(data, self.args(), la.check_tool()))
+        q['diagram_reason'] = 'Show which two angles are adjacent.'
+        self.assertEqual(la.validate_generation({'questions': [q]}, self.args(), la.check_tool()), [])
 
     def test_generation_prompt_requires_batch_unique_signals_and_computational_checks(self):
         args = self.args()
@@ -103,7 +108,7 @@ class LlmAuthorTests(unittest.TestCase):
                  approach='', final='', check='', level='NA',
                  parts=[{'label': label, 'level': level, 'check': '2*2*3 == 12'}
                         for label, level in zip('abc', ('R', 'M', 'H'))])
-        args = SimpleNamespace(count=1, difficulty_mix='easy=0,medium=0,hard=1')
+        args = SimpleNamespace(count=1, grade=6, difficulty_mix='easy=0,medium=0,hard=1')
         for profile, target in (('small', 'up to 25'), ('medium', '26–45'), ('large', '46–75')):
             with self.subTest(profile=profile):
                 args.question_description_length = profile
@@ -123,7 +128,7 @@ class LlmAuthorTests(unittest.TestCase):
             (dict(q, difficulty="medium", approach="", final="", parts=[
                 dict(label="a", approach=q["approach"], check=q["check"], level="R"),
                 dict(label="b", approach="Multiply the side length by four.", check="4*7 == 28", level="M"),
-            ]), SimpleNamespace(count=1, difficulty_mix="easy=0,medium=1,hard=0")),
+            ]), SimpleNamespace(count=1, grade=6, difficulty_mix="easy=0,medium=1,hard=0")),
         ]
         for question, args in cases:
             with self.subTest(difficulty=question["difficulty"]):
@@ -145,7 +150,7 @@ class LlmAuthorTests(unittest.TestCase):
                 self.assertEqual(la.validate_generation({"questions": [q]}, self.args(), la.check_tool()),
                                  ["Q1: missing explicit square-area bridge equation with units"])
 
-        args = SimpleNamespace(count=1, difficulty_mix="easy=0,medium=1,hard=0")
+        args = SimpleNamespace(count=1, grade=6, difficulty_mix="easy=0,medium=1,hard=0")
         q.update(difficulty="medium", approach="", final="", parts=[
             dict(label="a", approach=f"{lead}\n\n" + r"$$s^2 = 49\ \text{m}^2$$", check=q["check"], level="R"),
             dict(label="b", approach="Multiply the side length by four.", check="4*7 == 28", level="M"),
@@ -265,6 +270,18 @@ class LlmAuthorTests(unittest.TestCase):
         self.assertNotIn('approach', row)
         self.assertNotIn('final', row)
         self.assertEqual(row['parts'][0]['label'], 'a')
+
+    def test_required_figure_blocks_staging_until_attached(self):
+        q = easy_question()
+        q.update(diagram_candidate=True, stem_si='සිංහල', approach_si='පියවර', final_si='පිළිතුර වේ')
+        args = SimpleNamespace(id_seed='synthetic', batch_difficulty='easy', lesson_id=LESSON_ID, lesson_key='L03')
+        doc = la.content_doc({'questions': [q]}, args)
+        self.assertIs(doc['questions'][0]['requires_figure'], True)
+        with tempfile.TemporaryDirectory() as d:
+            la.write_content(Path(d), doc)
+            code, output = la.staged_smoke(Path(d))
+            self.assertEqual(code, 2)
+            self.assertIn('attach the required question/part VDD before building', output)
 
     def test_external_authoring_refuses_default_and_explicit_no_before_calls(self):
         args = ['--run', '/unused', '--grade', '11', '--lesson-id', 'synthetic',

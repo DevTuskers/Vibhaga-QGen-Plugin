@@ -242,6 +242,21 @@ VISUAL_TASK_CUES = (
     re.compile(r"\b(?:patterns?|sequences?)\b", re.I),
 )
 VISUAL_SHAPE = re.compile(r"\b(?:circles?|circular|shapes?|rims?|ovals?|paper|dis[ck]s?)\b", re.I)
+CONFIGURATION = re.compile(
+    r"\b(?:vertically opposite angles?|adjacent angles?|angles? (?:about|around|at) a point|"
+    r"angles? on (?:a|the) straight line|intersecting (?:lines|rays)|circle theorems?|"
+    r"composite solids?|(?:in|on|from|using) the (?:graph|diagram|figure|drawing|coordinate grid))\b", re.I)
+
+
+def required_figure_reason(text, grade):
+    if CONFIGURATION.search(text):
+        return "the task depends on a geometric configuration or visual given"
+    result = assess_question_text(text, grade)
+    if result["status"] == "FAIL" and (
+        result["components"]["E_entities"] or result["components"]["T_transformations"] >= 2
+    ):
+        return f"spatial load exceeds the grade benchmark for Grade {grade} ({result['benchmark']})"
+    return ""
 
 
 def preview_findings(question, trail, grade):

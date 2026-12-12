@@ -127,7 +127,7 @@ def check_bilingual(en, si, where, si_key):
 
 Q_KEYS = {"n", "lessons", "stem", "stem_si", "figure", "figure_refs", "figure_asks", "approach", "approach_si", "final",
           "final_si", "parts", "check", "level", "difficulty",
-          "mechanic", "visual_note", *SIGNAL_FIELDS}
+          "mechanic", "visual_note", "requires_figure", *SIGNAL_FIELDS}
 P_KEYS = {"label", "text", "text_si", "figure", "figure_refs", "figure_asks", "approach", "approach_si", "final", "final_si",
           "parts", "check", "level"}
 TOP_KEYS = {"id_seed", "difficulty", "lessons", "figures", "figure_features", "questions", "batch_difficulties"}
@@ -282,6 +282,11 @@ def build_part(node, base_id, sort_order, depth, figures, base, where):
     return out
 
 
+def has_prompt_figure(node):
+    return bool(node.get("figure")) or any(
+        has_prompt_figure(part) for part in node.get("parts") or [] if isinstance(part, dict))
+
+
 def build_question(node, index, figures, lessons, base, seed, default_difficulty):
     where = f"questions[{index}]"
     if not isinstance(node, dict):
@@ -315,6 +320,8 @@ def build_question(node, index, figures, lessons, base, seed, default_difficulty
     children = node.get("parts") or []
     if not isinstance(children, list):
         die(f"{where} (q{n}): 'parts' must be a list")
+    if node.get("requires_figure") and not has_prompt_figure(node):
+        die(f"{where} (q{n}): attach the required question/part VDD before building")
     check_sibling_labels(children, f"{where} (q{n})")
     if children and (node.get("approach") is not None or node.get("final") is not None
                      or node.get("approach_si") is not None or node.get("final_si") is not None):

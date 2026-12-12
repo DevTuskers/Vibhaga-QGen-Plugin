@@ -66,15 +66,13 @@ def normalize(x):
     if isinstance(x,str): return x.replace('\\u2014','—')
     return x
 
-def normalize_generation(data):
-    data=normalize(data)
-    for q in data.get('questions',[]):
-        if q.get('diagram_candidate') is False and not (q.get('diagram_reason') or '').strip():
-            q['diagram_reason']='No student-facing diagram needed.'
-    return data
-
 def check_tool():
     spec=importlib.util.spec_from_file_location('vibhaga_check_answers',ROOT/'tools/check-answers.py')
+    mod=importlib.util.module_from_spec(spec); spec.loader.exec_module(mod)
+    return mod
+
+def spatial_tool():
+    spec=importlib.util.spec_from_file_location('vibhaga_spatial_load',ROOT/'tools/assess-spatial-load.py')
     mod=importlib.util.module_from_spec(spec); spec.loader.exec_module(mod)
     return mod
 
@@ -113,6 +111,7 @@ def signal_map_from_context(context):
 
 def validate_generation(data,args,checker,signal_map=None):
     errors=[]
+    spatial=spatial_tool()
     qs=data.get('questions',[])
     if len(qs)!=args.count: errors.append(f'expected {args.count} questions, got {len(qs)}')
     want=parse_mix(args.difficulty_mix)
@@ -139,7 +138,16 @@ def validate_generation(data,args,checker,signal_map=None):
                 if p.get('level')=='R' and i!=0: errors.append(f'Q{n}: R leaf after part (a) in hard question')
         if parts and (q.get('approach') or q.get('final')): errors.append(f'Q{n}: multipart top-level approach/final must be empty')
         if not parts and not all(q.get(k) for k in ('approach','final','check')): errors.append(f'Q{n}: single-part needs approach/final/check')
-        if not (q.get('diagram_reason') or '').strip() or not q.get('imperative_alignment'): errors.append(f'Q{n}: missing diagram reason or imperative alignment')
+        if type(q.get('diagram_candidate')) is not bool or not (q.get('diagram_reason') or '').strip():
+            errors.append(f'Q{n}: missing explicit diagram decision or reason')
+        if not q.get('imperative_alignment'):
+            errors.append(f'Q{n}: missing imperative alignment')
+        if q.get('diagram_candidate') is False:
+            for part in parts or [{}]:
+                reason=spatial.required_figure_reason((q.get('stem') or '')+' '+(part.get('text') or ''),args.grade)
+                if reason:
+                    errors.append(f'Q{n}: needs a question/part figure because {reason}')
+                    break
         joined=json.dumps(q,ensure_ascii=False).lower()
         if re.search(r'\b(dummy|placeholder|todo|lorem ipsum)\b',joined): errors.append(f'Q{n}: contains dummy/placeholder output')
         if not re.match(r'^https?://',q.get('signal_source_url','')): errors.append(f'Q{n}: signal_source_url is not http(s)')
@@ -199,7 +207,7 @@ Additional pipeline rules:
 - Formula/geometry bridge equations are explicit first steps with units; never jump from a geometric given to prime factorisation.
 - For exact-value/exact-decimal chains, each relevant approach starts by restating the exact inherited relationship before division, simplification, classification, or evaluation.
 - Use exact mathematical qualifiers; never pair exact with “not a rounded answer”.
-- Set diagram_candidate true only when a student-facing diagram materially helps; explain why in diagram_reason. Diagram output is advisory and does not create a figure.
+- Decide diagram_candidate explicitly for every question using the grade spatial benchmark and the approved plan. Do not downgrade an approved figure. Set it true when geometry, a construction, a graph, angle/shape relations or spatial givens require a visual reference or scaffolding. Otherwise explain in diagram_reason why the givens are clear without a figure or why the drawing itself is the task. Give a specific reason in both cases. This draft does not draw the figure.
 - Follow the approved plan's signal assignments. A signal_id can appear only once across the entire batch, even across difficulty bands. Before returning, count distinct signal IDs: the count must equal the number of questions. Copy each signal_id, signal_source_url and signal_key exactly from the SIGNAL KEY MAP.
 - For each computational leaf, write a check that independently computes the final from the givens, e.g. `7 * 4 == 28`, not `28 == 28`, `True`, prose or LaTeX. Check all numeric results in the final, not just an intermediate step. Use `none — reason` only when the leaf is pure classification or naming and computes nothing; give a reason of at least 10 characters after the dash.
 - For school rounding use `round_half_up(value, ndigits)`: ties round away from zero, and negative ndigits round to tens, hundreds, etc. The existing `round()` uses ties-to-even.
@@ -210,6 +218,8 @@ Additional pipeline rules:
         system+='\n\nPREVIOUS VALIDATION FEEDBACK — FIX EVERY ITEM IN A FRESH BATCH:\n- '+'\n- '.join(feedback)
     mix=parse_mix(args.difficulty_mix)
     profile=args.question_description_length
+    benchmark=spatial_tool().GRADE_BENCHMARKS[args.grade]
+    system+=f"\nGrade {args.grade} text-only CDS maximum: {benchmark['max_text_cds']}. {benchmark['rule']}"
     user=(f'Description profile: {profile.title()}, targeting {description_target(profile)} English prose words. '
           f'Generate exactly {args.count} schema-valid English questions now: '
           f"exactly {mix['easy']} easy, {mix['medium']} medium and {mix['hard']} hard. "
@@ -333,6 +343,10 @@ def content_doc(content,args):
                 row['parts'].append({k:p[k] for k in ['label','text','text_si','approach','approach_si','final','final_si','check','level']})
         else:
             for k in ['approach','approach_si','final','final_si','check','level']: row[k]=q[k]
+        if q['diagram_candidate']:
+            row['requires_figure']=True
+        else:
+            row['visual_note']=q['diagram_reason']
         qs.append(row)
     return {'id_seed':args.id_seed,'difficulty':args.batch_difficulty,'lessons':{args.lesson_key:args.lesson_id},'questions':qs}
 
@@ -345,7 +359,7 @@ def term_gate(run,grade):
     return r.returncode,(r.stdout+r.stderr).strip()
 
 def content_gate(run,grade):
-    r=subprocess.run(['python3',str(ROOT/'tools/check-content.py'),str(run/'content.yaml'),'--grade',str(grade)],cwd=ROOT,text=True,capture_output=True)
+    r=subprocess.run(['python3',str(ROOT/'tools/check-content.py'),str(run/'content.yaml'),'--grade',str(grade),'--draft'],cwd=ROOT,text=True,capture_output=True)
     return r.returncode,(r.stdout+r.stderr).strip()
 
 def draft_quality_gate(run,grade):
@@ -375,7 +389,7 @@ def generate_validated(run,context,args,checker,usage):
         cand,u=call_gemini(run,generation_messages(context,args,feedback),f'llm_generation_{attempt}',GEN_SCHEMA)
         usage['gemini'].append({'stage':'generation','attempt':attempt,**u})
         save_json(run/'llm-usage.json',usage)
-        cand=normalize_generation(cand)
+        cand=normalize(cand)
         save_json(gen_path,cand)
         errors=validate_generation(cand,args,checker,signal_map_from_context(context))
         (run/f'llm-generation-attempt-{attempt}-validation.log').write_text(('PASS: 0 generation validation errors\n' if not errors else '\n'.join(errors)+'\n'),encoding='utf-8')
@@ -424,7 +438,7 @@ def main(argv=None):
     usage.setdefault('gemini',[])
     gen_path=run/'llm-generation.json'
     if args.reuse_generation and gen_path.exists():
-        english=normalize_generation(json.loads(gen_path.read_text(encoding='utf-8')))
+        english=normalize(json.loads(gen_path.read_text(encoding='utf-8')))
     else:
         english,errors=generate_validated(run,context,args,checker,usage)
         if english is None:
@@ -435,7 +449,7 @@ def main(argv=None):
     if errors:
         print('generation validation failed:',*errors,sep='\n- ')
         return 2
-    diagram=[{'n':q['n'],'diagram_candidate':q['diagram_candidate'],'diagram_reason':q['diagram_reason']} for q in english['questions']]
+    diagram=[{k:q[k] for k in ('n','signal_id','diagram_candidate','diagram_reason')} for q in english['questions']]
     save_json(run/'llm-diagram-candidates.json',diagram)
 
     tr_path=run/'llm-initial-sinhala.json'
@@ -452,7 +466,12 @@ def main(argv=None):
     code,out=draft_quality_gate(run,args.grade)
     (run/'llm-term-gate.log').write_text(out+'\n',encoding='utf-8')
     save_json(run/'llm-final-bilingual.json',content)
-    smoke,smokeout=staged_smoke(run)
+    pending=[f"Q{q['n']}" for q in diagram if q['diagram_candidate']]
+    if pending:
+        smoke,smokeout=0,'Draft pending required question/part VDD: '+', '.join(pending)
+        print(smokeout+' — author figures and run the normal visual checks and diagram critic.')
+    else:
+        smoke,smokeout=staged_smoke(run)
     (run/'llm-staged-smoke.log').write_text(smokeout+'\n',encoding='utf-8')
     if smoke!=0:
         print('content.yaml failed build-staged smoke validation; see llm-staged-smoke.log')

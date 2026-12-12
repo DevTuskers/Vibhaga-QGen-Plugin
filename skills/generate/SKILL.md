@@ -48,10 +48,13 @@ combined API calls below. This applies whether the lessons were supplied or sele
    naturally and proactively across stems, parts, and approaches. Use short sentences,
    one idea each. Add meaningful scenario details for depth, not longer sentences or padding.
    **Assess Cognitive Decoding & Spatial Imagery (CDS Index)** via [`assess-spatial-imagination`](../assess-spatial-imagination/SKILL.md):
-   if a question's description requires visualizing multi-point coordinate grids, 2D composite shapes, folding, or
-   spatial transformations exceeding the grade benchmark (e.g. CDS > 4 for Grades 7–8), **you must provide a visual
-   VDD diagram** (`figure-templates`, `draw-and-verify-question-vdd`) or simplify/chunk the text into single-relation steps.
-   Never force students to mentally decode spatial coordinate layouts purely from prose.
+   decide for each question at plan time and again against the written stem and parts. Provide a prompt VDD
+   for needed visual givens or spatial scaffolding (including geometry, constructions, graphs and angle or shape
+   relations); simplify the text when that removes the spatial load without losing any givens. A student drawing
+   the answer is not a reason to omit the visual givens. Record why each text-only question is clear at its grade.
+   For Gemini drafts, reconcile `llm-diagram-candidates.json` with the approved plans by signal ID; never drop
+   a planned figure silently. Attach each required prompt figure before build, then inspect the visual-check
+   renders in step 5 and run the independent diagram critic in step 7.
 5. `python3 tools/run-gates.py build $A --medium <medium> --grade <g> --card <key>=<NN> --question-description-length <small|medium|large>`
    → exit 0. Rubric defaults from content difficulty (easy→easy, medium→medium, hard→medium-hard); a mixed batch (`difficulty: medium` + per-question `difficulty: hard`) defaults to `--rubric by-band`, which checks each question against its own band (Hard: R only as (a), last leaf H); `--rubric` overrides. Build also runs warning-only `si-style.py` followed by blocking `unit-notation.py`; a figureless run skips figure stages.
 6. `session create --lesson-numbers <NN[,NN…]> --qcount <N> --scope "grade=<g>,subject=Mathematics,medium=<medium>" --lessons <ids> --difficulty <content band>
@@ -228,13 +231,14 @@ same two checkout paths in the critic's spawn prompt.
 3. **Plan — one line per candidate** in `notes.md`, before any authoring, each anchored to one kept signal.
    Record the target lesson coverage and band split. Tag every candidate with its lessons and difficulty band:
    `Q<n> · lessons: <keys> · band: <easy | medium | hard> · <skill / section> · <R/M/H per part> · signal: S<k> · students: <why it is interesting> · teachers: <what it adds> · closest: <question_id> (<score>) — differs because <task, not numbers> · figure: <template | hand-draw | none>`
-   With `EXTERNAL_LLMS=Yes` for a single-lesson grade run, draft the unreviewed pool in one call:
+   With `EXTERNAL_LLMS=Yes` for a single-lesson grade run, draft the unreviewed pool with one automatic re-ask if grounding or diversity fails:
    `python3 tools/llm-plan.py --run "$A" --grade <g> --card <key>=<NN> --difficulty-mix easy=<a>,medium=<b>,hard=<c> --external-llms yes`.
    The tool uses only kept signals, resolved inputs and the writer-safe brief. It rounds up per
    band; ten Medium gives 25 candidates. For handheld authoring, sketch N
    primaries plus reserves yourself. In either case compare the abstract chains within the pool and
    remove obvious repeats before critique.
-   Name the exact builder in the plan (see the [lesson routing index](../figure-templates/catalogue.md#lesson-routing)).
+   Record `figure_reason` per candidate against the grade benchmark and name the exact builder when a figure
+   is needed (see the [lesson routing index](../figure-templates/catalogue.md#lesson-routing)).
    Use `finish()` only after writing why no listed builder can represent the givens without showing the answer.
    For each figure, record a givens table in `notes.md`:
 
@@ -245,7 +249,7 @@ same two checkout paths in the critic's spawn prompt.
    The signal's data picks the task chain (creative-signals §6); a lesson task retold in a new story is still a
    copy.
    **Similarity check (decision 0026), before step 4.** For a handwritten plan, write each candidate as
-   `{key, stem, parts, signal, lessons, band}` in the `$A/plan-items.yaml` list. Use a stable `Q<n>` key,
+   `{key, stem, parts, signal, lessons, band, figure, figure_reason}` in the `$A/plan-items.yaml` list. Use a stable `Q<n>` key,
    a one-sentence stem and one line per part. Copy the signal ID, proposed lesson keys (a list, e.g.
    `lessons: [L02, L03]`) and proposed difficulty (`band: medium`) from the corresponding plan line
    into the item so the critic can check them without reading `notes.md`. For at most 20 candidates, run

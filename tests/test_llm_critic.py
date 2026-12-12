@@ -189,7 +189,8 @@ class PlanPoolTests(unittest.TestCase):
             item = dict(stem='A school garden has 18 beds.', parts=['Find the total.'], signal='S1',
                         lessons=['2.2 Synthetic section'], band='medium', section='2.2', levels='M',
                         task_chain='multiply then compare', students='familiar place',
-                        teachers='dependent steps', figure='none', signal_fact='18 beds', framing='factual')
+                        teachers='dependent steps', figure='none', figure_reason='Only quantities are needed',
+                        signal_fact='18 beds', framing='factual')
             diverse = [dict(item, task_chain=chain) for chain in
                        ('multiply compare', 'divide classify', 'subtract estimate',
                         'add justify', 'order select') for _ in range(5)]

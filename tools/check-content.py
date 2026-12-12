@@ -103,7 +103,7 @@ def small_arithmetic_only(nodes):
     return True
 
 
-def findings(doc, grade):
+def findings(doc, grade, draft=False):
     for q in doc["questions"]:
         path = f"Q{q['n']}"
         nodes = list(walk(q, path))
@@ -135,7 +135,13 @@ def findings(doc, grade):
                     if (re.search(LEGACY_DOTS[side], text, re.I) and not re.search(LEGACY_DOTS[side], given, re.I)
                             and re.search(OTHER_ITEMS[side], given, re.I)):
                         yield f"FAIL {location}.{field} ({side}): answer refers to dots but the question uses another object"
-            if grade is not None and not has_figure:
+            if grade is not None and not has_figure and not (draft and q.get("requires_figure")):
+                if "visual_note" in q or q.get("requires_figure"):
+                    en, si = ("\n\n".join(fields) for fields in zip(*trail))
+                    reason = spatial.required_figure_reason(en, grade) or spatial.required_figure_reason(si, grade)
+                    if reason:
+                        yield f"FAIL {location}: attach a question/part VDD because {reason}"
+                        continue
                 for severity, message in spatial.preview_findings(q, trail, grade):
                     yield f"{severity} {location}: {message}"
         if len(grouping) > 1:
@@ -148,9 +154,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("content", type=Path)
     parser.add_argument("--grade", type=int, choices=range(6, 12))
+    parser.add_argument("--draft", action="store_true", help="defer spatial checks only for pending required figures")
     args = parser.parse_args()
     doc = yaml.safe_load(args.content.read_text(encoding="utf-8"))
-    messages = list(findings(doc, args.grade))
+    messages = list(findings(doc, args.grade, draft=args.draft))
     for message in messages:
         print(message)
     failures = sum(message.startswith("FAIL") for message in messages)
