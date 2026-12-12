@@ -50,7 +50,8 @@ stem you author. These rules hold in every session that loads the plugin.
     must **NEVER** be glossed. Audit with [`qgen-term-gloss-critic`](agents/qgen-term-gloss-critic.md).
 11. **Independent critics.** Use fresh, stateless reviews from paths only (T25), never self-review
     from the authoring context. By default combine plan and accessibility in one Gemini API call,
-    and published content and Sinhala technical glosses in one Gemini API call. Run a separate
+    and published content and Sinhala technical glosses in one Gemini API call per chunk of up to
+    12 questions. Run a separate
     diagram critic only when figures exist. [Devin runtime](skills/generate/devin-runtime.md)
     documents shared-VM diagrams and the explicit agent fallback.
 12. **Accessible contexts.** Difficulty must come from the mathematics, never from unfamiliar world

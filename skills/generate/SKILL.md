@@ -160,7 +160,7 @@ Optional generation history: [docs/MIGRATION.md](../../docs/migration/archive/hi
 | 5–6 `run-gates.py build` · 7 session create · 8–11 `run-gates.py ship` · 12 pre-critic lint FAILs | mechanical (delegable: give exact commands and the run dir; ask for exit codes + the quoted lines) | each is one command whose exit code is the verdict |
 | 6b the contact sheet look | **lead** | gates authoring; independent rendered-pixel judgment belongs to the diagram critic |
 | 13 diagram critique (batches with figures) | **qgen-diagram-critic** | independent description-match and mathematical-tidiness judgment from PNGs, not metrics alone |
-| 13 content and Sinhala technical gloss | **combined API critic** | one call from published SQL rows using both independent profiles |
+| 13 content and Sinhala technical gloss | **combined API critic** | one call per chunk of up to 12 questions from published SQL rows using both independent profiles |
 | 13 critic spawn, finding triage, R/M/H comparison · 14 fix decisions · 15 logbook line | **lead** | independence and judgment; the critic is not told what you doubt |
 
 ### Run layout (set once)
@@ -421,7 +421,7 @@ same two checkout paths in the critic's spawn prompt.
     sees the batch. For a reasoning part, ask for the result and justification without giving away the method.
     `--existing` may WARN a new question against a row from another session — expected: a resemblance
     across sessions is advisory; judge it, do not auto-fail it.
-13. **One combined content and Sinhala technical-gloss call (default, 1–12 questions).**
+13. **One combined content and Sinhala technical-gloss round (default).**
     Gather fresh Q4 evidence read-only, then run:
     ```sh
     python3 tools/critic-read.py "<sid>" --out "wt/<topic>/critic/r1/rows" --corpus "<corpus checkout>"
@@ -433,9 +433,12 @@ same two checkout paths in the critic's spawn prompt.
     env vars. For figures pass `--visual wt/<topic>/vc/report.json`; content is image-blind. Start the
     unchanged [diagram critic](../../agents/qgen-diagram-critic.md) separately for those batches only
     ([Devin runtime](devin-runtime.md)). Never send `content.yaml`, staged docs, claims, notes or author hints.
-    Read the Markdown report, companion JSON (`verdict`, `blockers`, `majors`, `minors`, `report_path`)
-    and per-call usage JSON. Compare independent R/M/H with the plan. Missing or incomplete is not SATISFIED.
-    Do not silently switch to a workflow or start a second call when the API fails.
+    Batches up to 12 questions use one call. Larger batches are split automatically into fresh calls
+    of at most 12 questions each, with the full batch available for cross-question checks. A single
+    Markdown report and companion JSON (`verdict`, `blockers`, `majors`, `minors`, `report_path`) merge
+    the results. Usage JSON includes totals and, for split batches, per-call usage. Compare independent
+    R/M/H with the plan. Missing or incomplete is not SATISFIED. Do not silently switch to a workflow
+    or retry a failed call.
 14. **Fix locally; one combined batch round by default.** Apply MINORs, including Sinhala fluency
     rewrites, without another API round. Fix actionable BLOCKERs/MAJORs with the same build, ship
     (with required owner authorization for destructive replacement), and Q2/Q3. Preserve `id_seed`,

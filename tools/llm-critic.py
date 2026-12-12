@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run one independent combined Gemini review on a fixed set of input artifacts."""
+"""Run an independent combined Gemini review on a fixed set of input artifacts."""
 import argparse
 import importlib.util
 import json
@@ -31,6 +31,7 @@ PLAN = obj(items=array(obj(key=STRING, plan=DECISION, copy_band_signal=STRING,
                            accessibility=DECISION, accessibility_check=STRING)),
            required_unchecked=array(STRING), notes=array(STRING))
 SEVERITIES = ('BLOCKER', 'MAJOR', 'MINOR')
+BATCH_CHUNK_SIZE = 12
 BATCH = obj(questions=array(obj(key=STRING, ratings=STRING)),
             findings=array(obj(key=STRING, severity={'type': 'string', 'enum': list(SEVERITIES)},
                                audit={'type': 'string', 'enum': ['content', 'gloss']},
@@ -61,7 +62,8 @@ def messages(stage, inputs, keys):
            'Never quote source items. '
            'The accessibility reason names the check and an actionable repair when needed. '
            if stage == 'plan' else
-           'Give every question its part ratings. Report a shared defect only once, using gloss audit '
+           'Give part ratings and findings only for expected_keys, using the full batch to check '
+           'within-batch duplicates and self-containment. Report a shared defect only once, using gloss audit '
            'for gloss-specific findings. Give exact stored evidence, an independent derivation and '
            'second-method check for maths findings, and a field-specific natural rewrite for Sinhala fluency. '
            'Flagged status is normal, not a finding. Prepublish term/layout/CDS gates are run separately; '
@@ -223,8 +225,8 @@ def batch_inputs(args):
     if (rows / 'carried.txt').exists():
         raise ValueError('use a fresh, full critic-read pack without --previous')
     keys = [f"Q{json.loads(line)['question_number']}" for line in inputs['q4b.jsonl'].splitlines()]
-    if not keys or len(keys) > 12 or len(set(keys)) != len(keys):
-        raise ValueError('batch critique requires 1–12 uniquely numbered questions')
+    if not keys or len(set(keys)) != len(keys):
+        raise ValueError('batch critique requires a nonempty set of uniquely numbered questions')
     session = json.loads(inputs['q4a.json'])
     spec = importlib.util.spec_from_file_location('qgen_critic_read', ROOT / 'tools/critic-read.py')
     reader = importlib.util.module_from_spec(spec)
@@ -254,6 +256,30 @@ def batch_inputs(args):
     return inputs, keys, gate.returncode
 
 
+def review_batch(run, inputs, keys, name):
+    merged = {field: [] for field in BATCH['properties']}
+    calls = []
+    for start in range(0, len(keys), BATCH_CHUNK_SIZE):
+        chunk = keys[start:start + BATCH_CHUNK_SIZE]
+        call_name = name if start == 0 else f'{name}_{len(calls) + 1}'
+        result, usage = call_gemini(run, messages('batch', inputs, chunk), call_name, BATCH,
+                                    max_tokens=24000)
+        validate(result, BATCH)
+        rated = checked_rows(result['questions'], chunk)
+        if any(f['key'] not in rated for f in result['findings']):
+            raise ValueError('critic finding names a question outside its chunk')
+        for field in merged:
+            merged[field].extend(result[field])
+        calls.append(usage)
+    if len(calls) == 1:
+        return merged, calls[0]
+    totals = {}
+    for field in ('prompt_tokens', 'completion_tokens', 'total_tokens', 'cost'):
+        values = [call.get(field) for call in calls]
+        totals[field] = sum(values) if all(v is not None for v in values) else None
+    return merged, {**totals, 'calls': calls}
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest='stage', required=True)
@@ -277,7 +303,6 @@ def main(argv=None):
     name = 'qgen_' + args.stage + '_critic'
     if (target.parent / f'{name}-openrouter-response.json').exists():
         parser.error('this directory already contains a provider response for this stage')
-    schema = PLAN if args.stage == 'plan' else BATCH
     try:
         if args.stage == 'plan':
             inputs, keys = plan_inputs(args)
@@ -285,18 +310,19 @@ def main(argv=None):
             inputs, keys, gate = batch_inputs(args)
         inputs['run-inputs.md'] = read(args.run_inputs)
         target.parent.mkdir(parents=True, exist_ok=True)
-        result, usage = call_gemini(target.parent, messages(args.stage, inputs, keys), name, schema,
-                                    max_tokens=16000 if args.stage == 'plan' else 24000)
-        save_json(target.with_suffix('.usage.json'), usage)
-        validate(result, schema)
         if args.stage == 'plan':
+            result, usage = call_gemini(target.parent, messages('plan', inputs, keys), name, PLAN,
+                                        max_tokens=16000)
+            validate(result, PLAN)
             lines, verdict = plan_report(result, keys, target)
             if result['required_unchecked']:
                 print('llm-critic: required plan checks unresolved', file=sys.stderr)
         else:
+            result, usage = review_batch(target.parent, inputs, keys, name)
             if gate:
                 result['required_unchecked'].append('Stored markdown gate failed; inspect the gate output.')
             lines, verdict = batch_report(result, keys, target, inputs)
+        save_json(target.with_suffix('.usage.json'), usage)
         target.write_text('\n'.join(lines) + '\n', encoding='utf-8')
         save_json(artifact, verdict)
         print(json.dumps(verdict))

@@ -84,6 +84,53 @@ class LlmCriticTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             critic.validate({'questions': []}, critic.BATCH)
 
+    def test_large_batch_reviews_chunks_and_merges_findings_and_usage(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            cards = root / 'maths/grade-06/scope-cards'
+            cards.mkdir(parents=True)
+            (cards / '02-synthetic.yaml').write_text('synthetic scope')
+            keys = [f'Q{n}' for n in range(1, 14)]
+            q4b = '\n'.join(json.dumps({'question_number': n}) for n in range(1, 14))
+            files = {'q4a.json': json.dumps(dict(grade=6, session_lessons=[{'sort_order': 20}])),
+                     'q4b.jsonl': q4b, 'q4c.jsonl': '', 'q4e.jsonl': '', 'figures.txt': '',
+                     'brief.txt': 'synthetic scope', 'fields.json': '[]',
+                     'hashes.txt': '\n'.join(f'{key} synthetic' for key in keys),
+                     'run-inputs.md': 'resolved inputs'}
+            for name, data in files.items():
+                (root / name).write_text(data)
+
+            def review(run, messages, name, schema, **kwargs):
+                user = json.loads(messages[1]['content'])
+                chunk = user['expected_keys']
+                self.assertEqual(user['artifacts']['q4b.jsonl'], q4b)
+                self.assertEqual(set(user['artifacts']), set(files) - {'fields.json', 'figures.txt'} |
+                                 {'scope-card-1.yaml', 'relevant-si-maths-terms.json', 'markdown-gate'})
+                severity = 'MINOR' if chunk[0] == 'Q1' else 'MAJOR'
+                finding = dict(key=chunk[0], severity=severity, audit='gloss', fit='Synthetic',
+                               evidence='synthetic stored text', fix='Use lowercase')
+                return (dict(questions=[dict(key=k, ratings='a:R') for k in chunk], findings=[finding],
+                             required_unchecked=[], could_not_check=[], strengths=[]),
+                        dict(prompt_tokens=12, completion_tokens=3, total_tokens=15, cost=0.01))
+
+            args = ['batch', '--rows', d, '--corpus', d, '--run-inputs', str(root / 'run-inputs.md'),
+                    '--report', str(root / 'batch.md')]
+            with patch.object(critic, 'call_gemini', side_effect=review) as api, \
+                 patch.object(critic, 'relevant_terms', return_value={}), \
+                 patch.object(critic.subprocess, 'run',
+                              return_value=critic.subprocess.CompletedProcess([], 0, '', '')):
+                self.assertEqual(critic.main(args), 0)
+            calls = [call.args for call in api.call_args_list]
+            self.assertEqual([json.loads(call[1][1]['content'])['expected_keys'] for call in calls],
+                             [keys[:12], keys[12:]])
+            self.assertEqual(len({call[2] for call in calls}), 2)
+            verdict = json.loads((root / 'batch.json').read_text())
+            self.assertEqual((verdict['verdict'], verdict['majors'], verdict['minors']),
+                             ('NOT SATISFIED', 1, 1))
+            self.assertIn('Questions Audited: 13', (root / 'batch.md').read_text())
+            usage = json.loads((root / 'batch.usage.json').read_text())
+            self.assertEqual((usage['total_tokens'], usage['cost'], len(usage['calls'])), (30, 0.02, 2))
+
     def test_term_context_keeps_in_scope_renderings_without_whole_dictionary(self):
         terms = critic.relevant_terms('Find the square root.', 10)
         self.assertIn('square root', terms['terms'])
