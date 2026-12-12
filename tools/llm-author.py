@@ -28,7 +28,7 @@ GEN_SCHEMA = {
     'type':'object','additionalProperties':False,'required':['questions'],
     'properties':{'questions':{'type':'array','items':{
         'type':'object','additionalProperties':False,
-        'required':['n','difficulty','signal_id','signal_source_url','signal_key','task_chain','stem','parts','diagram_candidate','diagram_reason','imperative_alignment','self_audit'],
+        'required':['n','difficulty','signal_id','signal_source_url','signal_key','task_chain','stem','parts','diagram_candidate','diagram_reason','diagram_targets','imperative_alignment','self_audit'],
         'properties':{
             'n':{'type':'integer'},
             'difficulty':{'type':'string','enum':['easy','medium','hard']},
@@ -37,6 +37,7 @@ GEN_SCHEMA = {
             'parts':{'type':'array','items':PART},
             'approach':{'type':'string'}, 'final':{'type':'string'}, 'check':{'type':'string'},
             'level':{'type':'string'}, 'diagram_candidate':{'type':'boolean'}, 'diagram_reason':{'type':'string'},
+            'diagram_targets':{'type':'array','items':{'type':'string'}},
             'imperative_alignment':{'type':'string'}, 'self_audit':{'type':'string'},
         }}}},
 }
@@ -142,12 +143,22 @@ def validate_generation(data,args,checker,signal_map=None):
             errors.append(f'Q{n}: missing explicit diagram decision or reason')
         if not q.get('imperative_alignment'):
             errors.append(f'Q{n}: missing imperative alignment')
-        if q.get('diagram_candidate') is False:
-            for part in parts or [{}]:
-                reason=spatial.required_figure_reason((q.get('stem') or '')+'\n'+(part.get('text') or ''),args.grade)
-                if reason:
-                    errors.append(f'Q{n}: needs a question/part figure because {reason}')
-                    break
+        targets=q.get('diagram_targets')
+        if (not isinstance(targets, list) or bool(targets) is not q.get('diagram_candidate')
+                or any(not isinstance(t, str) or t not in ['stem', *(p.get('label') for p in parts)] for t in targets)):
+            errors.append(f'Q{n}: diagram_targets must name the stem or affected part labels when a figure is needed')
+            targets=[]
+        if 'stem' not in targets:
+            stem=q.get('stem') or ''
+            reason=spatial.required_figure_reason(stem,args.grade)
+            if reason:
+                errors.append(f'Q{n}: needs a question/part figure at the stem because {reason}')
+            for part in parts:
+                label=part.get('label')
+                if label not in targets:
+                    reason=spatial.required_figure_reason(stem+'\n'+(part.get('text') or ''),args.grade)
+                    if reason:
+                        errors.append(f'Q{n}.{label}: needs a question/part figure because {reason}')
         joined=json.dumps(q,ensure_ascii=False).lower()
         if re.search(r'\b(dummy|placeholder|todo|lorem ipsum)\b',joined): errors.append(f'Q{n}: contains dummy/placeholder output')
         if not re.match(r'^https?://',q.get('signal_source_url','')): errors.append(f'Q{n}: signal_source_url is not http(s)')
@@ -208,6 +219,7 @@ Additional pipeline rules:
 - For exact-value/exact-decimal chains, each relevant approach starts by restating the exact inherited relationship before division, simplification, classification, or evaluation.
 - Use exact mathematical qualifiers; never pair exact with “not a rounded answer”.
 - Decide diagram_candidate explicitly for every question using the grade spatial benchmark and the approved plan. Do not downgrade an approved figure. Set it true when geometry, a construction, a graph, angle/shape relations or spatial givens require a visual reference or scaffolding. Otherwise explain in diagram_reason why the givens are clear without a figure or why the drawing itself is the task. Give a specific reason in both cases. This draft does not draw the figure.
+- Use diagram_targets: ["stem"] for a shared prompt figure, or list every part label needing its own figure. Use [] for text-only questions. A figure on one part is not visible in a sibling part.
 - Follow the approved plan's signal assignments. A signal_id can appear only once across the entire batch, even across difficulty bands. Before returning, count distinct signal IDs: the count must equal the number of questions. Copy each signal_id, signal_source_url and signal_key exactly from the SIGNAL KEY MAP.
 - For each computational leaf, write a check that independently computes the final from the givens, e.g. `7 * 4 == 28`, not `28 == 28`, `True`, prose or LaTeX. Check all numeric results in the final, not just an intermediate step. Use `none — reason` only when the leaf is pure classification or naming and computes nothing; give a reason of at least 10 characters after the dash.
 - For school rounding use `round_half_up(value, ndigits)`: ties round away from zero, and negative ndigits round to tens, hundreds, etc. The existing `round()` uses ties-to-even.
@@ -336,16 +348,20 @@ def repair_terms(content):
 def content_doc(content,args):
     qs=[]
     for q in content['questions']:
+        targets=q['diagram_targets']
         row={'n':q['n'],'difficulty':q['difficulty'],'lessons':[args.lesson_key],'signal_source_url':q['signal_source_url'],'signal_key':q['signal_key'],'stem':q['stem'],'stem_si':q['stem_si']}
         if q.get('parts'):
             row['parts']=[]
             for p in q['parts']:
-                row['parts'].append({k:p[k] for k in ['label','text','text_si','approach','approach_si','final','final_si','check','level']})
+                part={k:p[k] for k in ['label','text','text_si','approach','approach_si','final','final_si','check','level']}
+                if p['label'] in targets:
+                    part['requires_figure']=True
+                row['parts'].append(part)
         else:
             for k in ['approach','approach_si','final','final_si','check','level']: row[k]=q[k]
-        if q['diagram_candidate']:
+        if 'stem' in targets:
             row['requires_figure']=True
-        else:
+        if not targets:
             row['visual_note']=q['diagram_reason']
         qs.append(row)
     return {'id_seed':args.id_seed,'difficulty':args.batch_difficulty,'lessons':{args.lesson_key:args.lesson_id},'questions':qs}
@@ -449,7 +465,7 @@ def main(argv=None):
     if errors:
         print('generation validation failed:',*errors,sep='\n- ')
         return 2
-    diagram=[{k:q[k] for k in ('n','signal_id','diagram_candidate','diagram_reason')} for q in english['questions']]
+    diagram=[{k:q[k] for k in ('n','signal_id','diagram_candidate','diagram_reason','diagram_targets')} for q in english['questions']]
     save_json(run/'llm-diagram-candidates.json',diagram)
 
     tr_path=run/'llm-initial-sinhala.json'

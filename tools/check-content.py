@@ -79,13 +79,13 @@ def references(text, language):
     return {kind: labels for kind, labels in refs.items() if labels}
 
 
-def walk(node, path, trail=(), figure=False):
+def walk(node, path, trail=(), figure=False, draft=False):
     field = "text" if trail else "stem"
     trail = (*trail, (node.get(field) or "", node.get(field + "_si") or ""))
-    figure = figure or bool(node.get("figure"))
+    figure = figure or bool(node.get("figure")) or (draft and node.get("requires_figure"))
     yield node, path, field, trail, figure
     for part in node.get("parts") or []:
-        yield from walk(part, f"{path}.{part['label']}", trail, figure)
+        yield from walk(part, f"{path}.{part['label']}", trail, figure, draft)
 
 
 def small_arithmetic_only(nodes):
@@ -106,7 +106,7 @@ def small_arithmetic_only(nodes):
 def findings(doc, grade, draft=False):
     for q in doc["questions"]:
         path = f"Q{q['n']}"
-        nodes = list(walk(q, path))
+        nodes = list(walk(q, path, draft=draft))
         band = q.get("difficulty", doc.get("difficulty"))
         if band in ("medium", "hard") and small_arithmetic_only(nodes):
             yield f"FAIL {path}: only one small addition/subtraction per leaf; use Easy unless the task demands more"
@@ -135,8 +135,8 @@ def findings(doc, grade, draft=False):
                     if (re.search(LEGACY_DOTS[side], text, re.I) and not re.search(LEGACY_DOTS[side], given, re.I)
                             and re.search(OTHER_ITEMS[side], given, re.I)):
                         yield f"FAIL {location}.{field} ({side}): answer refers to dots but the question uses another object"
-            if grade is not None and not has_figure and not (draft and q.get("requires_figure")):
-                if "visual_note" in q or q.get("requires_figure"):
+            if grade is not None and not has_figure:
+                if "visual_note" in q or node.get("requires_figure"):
                     en, si = ("\n\n".join(fields) for fields in zip(*trail))
                     reason = spatial.required_figure_reason(en, grade) or spatial.required_figure_reason(si, grade)
                     if reason:

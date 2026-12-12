@@ -18,7 +18,7 @@ independent critics, gates, or human review.
 - Never inject a full lesson file. The writer receives only `scope-cards.py brief ... --writer`, selected writer-safe `scope-cards.py lesson ... --section ...` output, approved plan/signals, dedup constraints, notes and qgen rule excerpts.
 - Never put real question/corpus/UUID content in this public repository. Live context artifacts stay in `wt/`; committed tests use synthetic fixtures.
 - `OPENROUTER_API_KEY` is an inherited environment secret only. Never write it to `content.yaml`, run artifacts committed to git, logs, or the admin env file. `qgen-setup.py --external-llm` checks presence by name only.
-- Compare every explicit diagram decision with the approved plan by signal ID and assess the written stem and parts against the grade's spatial benchmark. For required figures, retain `requires_figure: true` in `content.yaml` and attach the VDD to the question or relevant part. An answer figure does not satisfy this requirement. Follow `figure-templates`/`draw-and-verify-question-vdd`, claim-set verification, visual-check and the independent diagram critic in the ordinary generate flow.
+- Compare every explicit diagram decision with the approved plan by signal ID and assess the written stem and parts against the grade's spatial benchmark. For required figures, retain `requires_figure: true` on each marked question or part in `content.yaml`. Attach the VDD there or on an ancestor that the student can see; sibling and answer figures do not count. Follow `figure-templates`/`draw-and-verify-question-vdd`, claim-set verification, visual-check and the independent diagram critic in the ordinary generate flow.
 
 ## Command sequence
 

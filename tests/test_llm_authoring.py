@@ -27,6 +27,7 @@ def easy_question():
         'signal_source_url': 'https://example.test/signal', 'signal_key': 's1-test-signal',
         'task_chain': 'synthetic task chain', 'imperative_alignment': 'ask simplify; final gives simplified value',
         'diagram_candidate': False, 'diagram_reason': 'synthetic symbolic question needs no diagram',
+        'diagram_targets': [],
         'self_audit': 'synthetic fixture',
         'stem': ('A school club keeps a small number card for a classroom activity. The teacher writes one surd on the board '
                  'and asks the pupils to simplify it carefully. The context is only a familiar classroom exercise, and every '
@@ -84,6 +85,7 @@ class LlmAuthorTests(unittest.TestCase):
         self.assertTrue(any('needs a question/part figure' in error for error in
                             la.validate_generation({'questions': [q]}, self.args(), la.check_tool())))
         q['diagram_candidate'] = True
+        q['diagram_targets'] = ['stem']
         q['diagram_reason'] = 'Show which two angles are adjacent.'
         self.assertEqual(la.validate_generation({'questions': [q]}, self.args(), la.check_tool()), [])
 
@@ -273,7 +275,8 @@ class LlmAuthorTests(unittest.TestCase):
 
     def test_required_figure_blocks_staging_until_attached(self):
         q = easy_question()
-        q.update(diagram_candidate=True, stem_si='සිංහල', approach_si='පියවර', final_si='පිළිතුර වේ')
+        q.update(diagram_candidate=True, diagram_targets=['stem'], stem_si='සිංහල',
+                 approach_si='පියවර', final_si='පිළිතුර වේ')
         args = SimpleNamespace(id_seed='synthetic', batch_difficulty='easy', lesson_id=LESSON_ID, lesson_key='L03')
         doc = la.content_doc({'questions': [q]}, args)
         self.assertIs(doc['questions'][0]['requires_figure'], True)
@@ -281,7 +284,36 @@ class LlmAuthorTests(unittest.TestCase):
             la.write_content(Path(d), doc)
             code, output = la.staged_smoke(Path(d))
             self.assertEqual(code, 2)
-            self.assertIn('attach the required question/part VDD before building', output)
+            self.assertIn('attach the required question/part VDD', output)
+
+    def test_sibling_figure_does_not_satisfy_required_part(self):
+        q = easy_question()
+        q.update(diagram_candidate=True, diagram_targets=['b'], stem_si='සිංහල',
+                 approach='', final='', check='')
+        q['parts'] = [
+            dict(label=label, text=prompt, text_si='කෝණය සොයන්න.', approach='Compare angles.',
+                 approach_si='කෝණ සසඳන්න.', final='Equal.', final_si='සමානයි.',
+                 check='none — comparison only', level='M')
+            for label, prompt in [('a', 'Compare the values.'), ('b', 'Find the angle shown in the figure.')]
+        ]
+        args = SimpleNamespace(id_seed='synthetic', batch_difficulty='easy', lesson_id=LESSON_ID, lesson_key='L03',
+                               **vars(self.args()))
+        self.assertEqual(la.validate_generation({'questions': [q]}, args, la.check_tool()), [])
+        doc = la.content_doc({'questions': [q]}, args)
+        row = doc['questions'][0]
+        doc['figures'] = {'F1': 'fixture.json'}
+        row['parts'][0]['figure'] = 'F1'
+        with tempfile.TemporaryDirectory() as d:
+            run = Path(d)
+            (run / 'fixture.json').write_bytes((HERE / 'fixtures/figures/q3.json').read_bytes())
+            la.write_content(run, doc)
+            code, output = la.staged_smoke(run)
+            self.assertEqual(code, 2)
+            self.assertIn('(q1).b: attach the required question/part VDD', output)
+            row['figure'] = row['parts'][0].pop('figure')
+            la.write_content(run, doc)
+            code, output = la.staged_smoke(run)
+            self.assertEqual(code, 0, output)
 
     def test_external_authoring_refuses_default_and_explicit_no_before_calls(self):
         args = ['--run', '/unused', '--grade', '11', '--lesson-id', 'synthetic',
