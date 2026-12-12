@@ -166,7 +166,7 @@ def validate_generation(data,args,checker,signal_map=None):
             try: _tree,ok=checker.evaluate_check(expr,where)
             except Exception as e: errors.append(f'{where}: invalid check {expr!r}: {e}'); continue
             if ok is not True: errors.append(f'{where}: check evaluates false: {expr!r}')
-            if re.fullmatch(r'[0-9.\s()+\-*/%<>=!&|]+',expr) and not re.search(r'[+\-*/]',expr):
+            if re.fullmatch(r'[0-9.\s()+\-*/%<>=!&|]+',expr) and not re.search(r'[+\-*/%]',expr):
                 errors.append(f'{where}: check appears constant-only/non-computational')
         if 'square' in lower and 'area' in lower and 'side length' in lower:
             if not has_square_bridge(leaves(q)[0]):

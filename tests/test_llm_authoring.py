@@ -182,6 +182,13 @@ class LlmAuthorTests(unittest.TestCase):
         errors = la.validate_generation({'questions': [q]}, self.args(), la.check_tool(), sm)
         self.assertTrue(any('SIGNAL KEY MAP' in x for x in errors))
 
+    def test_modulo_and_floor_division_count_as_computation(self):
+        for expr in ('523 % 25 == 23', '523 // 25 == 20'):
+            with self.subTest(expr=expr):
+                q = easy_question()
+                q['check'] = expr
+                self.assertEqual(la.validate_generation({'questions': [q]}, self.args(), la.check_tool()), [])
+
     def test_validate_generation_rejects_false_or_invalid_check(self):
         q = easy_question(); q['check'] = '1+1 == 3'
         errors = la.validate_generation({'questions': [q]}, self.args(), la.check_tool())
