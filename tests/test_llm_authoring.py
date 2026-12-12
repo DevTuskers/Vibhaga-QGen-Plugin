@@ -358,6 +358,37 @@ class LlmAuthorTests(unittest.TestCase):
         errors = list(audit.findings(la.content_doc({'questions': [q]}, args), args.grade, draft=True))
         self.assertTrue(any(error.startswith('FAIL Q1.a: attach a question/part VDD') for error in errors))
 
+    def test_part_uses_geometry_when_it_asks_for_an_unknown_from_the_figure(self):
+        audit = load('check_content', HERE.parent / 'tools' / 'check-content.py')
+        q = easy_question()
+        q.update(stem='Two intersecting lines meet at O.', stem_si='ඡේදනය වන රේඛා දෙක O හි හමුවේ.',
+                 diagram_candidate=True, diagram_targets=['b'], approach='', final='')
+        answer = dict(approach='Read the given information.', approach_si='දී ඇති තොරතුරු කියවන්න.',
+                      final='Equal.', final_si='සමානයි.', check='none — comparison only', level='M')
+        q['parts'] = [
+            dict(answer, label='a'),
+            dict(answer, label='b', text='Find the angle shown in the figure.', text_si='කෝණය සොයන්න.'),
+        ]
+        args = SimpleNamespace(id_seed='synthetic', batch_difficulty='easy', lesson_id=LESSON_ID, lesson_key='L03',
+                               **vars(self.args()))
+        for symbol, task in (('x', 'Find x.'), (r'$\theta$', r'Find $\theta$. Explain your answer.'),
+                             ('ABC', 'Find ABC and justify your answer.'), (r'$\angle ABC$', r'Find $\angle ABC$.')):
+            with self.subTest(task=task):
+                q['parts'][0].update(text=task, text_si=f'{symbol} සොයන්න.')
+                errors = la.validate_generation({'questions': [q]}, args, la.check_tool())
+                self.assertTrue(any(error.startswith('Q1.a: needs a question/part figure') for error in errors))
+                doc = la.content_doc({'questions': [q]}, args)
+                doc['questions'][0]['parts'][1]['figure'] = 'F1'
+                for draft in (True, False):
+                    self.assertTrue(any(error.startswith('FAIL Q1.a: attach a question/part VDD')
+                                        for error in audit.findings(doc, args.grade, draft=draft)))
+
+        q['stem'] += ' Separately, $x + 2 = 5$.'
+        q['stem_si'] += ' වෙනම, $x + 2 = 5$ වේ.'
+        q['parts'][0].update(text='Find x.', text_si='x සොයන්න.')
+        self.assertEqual(la.validate_generation({'questions': [q]}, args, la.check_tool()), [])
+        self.assertEqual(list(audit.findings(la.content_doc({'questions': [q]}, args), args.grade, draft=True)), [])
+
     def test_external_authoring_refuses_default_and_explicit_no_before_calls(self):
         args = ['--run', '/unused', '--grade', '11', '--lesson-id', 'synthetic',
                 '--count', '1', '--difficulty-mix', 'hard=1']

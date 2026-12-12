@@ -253,20 +253,43 @@ DRAW_REFERENCE = re.compile(
     rf"\b(?:(?:{DRAW_VERB}|of|to|between|on|through|along|from)\s+(?:the|these|those)\s+|"
     r"(?:given|existing)\s+)(?:(?:given|existing|intersecting|parallel|perpendicular|straight)\s+)*"
     r"(?:lines?|rays?|segments?|angles?(?!\s+bisectors?\b)|circles?|triangles?|polygons?)\b", re.I)
-CONFIGURATION_USE = re.compile(
-    r"\b(?:angles?|lines?|rays?|intersections?|vertices|vertex|solids?|faces?)\b", re.I)
+GEOMETRY_REFERENCE = re.compile(
+    r"\b(?:angles?|lines?|rays?|intersections?|vertices|vertex|solids?|faces?)\b|∠|\\angle\b", re.I)
+UNKNOWN_REQUEST = re.compile(
+    r"\s*(?i:(?:find|determine|calculate|evaluate|give|state|what is)\s+(?:the value of\s+)?|solve for\s+)"
+    r"\$?\s*(?P<symbol>[A-Z]{2,3}|[A-Za-zΑ-Ωα-ω](?:_(?:\w|\{\w+\}))?|\\[a-zA-Z]+)"
+    r"\s*\$?\s*(?i:and\s+(?:explain|justify)\b.*)?")
+GIVEN_RELATION = re.compile(r"=|\b(?:let|represents?|denotes?|satisfies|defined as)\b", re.I)
+PROMPT_BOUNDARY = re.compile(r"[!?;\n]+|(?<!\d)\.|\.(?!\d)|,\s*(?=(?:then|and)\b)|\s+then\s+", re.I)
 
 
 def supplied_configuration(text):
-    clauses = re.split(r"[!?;\n]+|(?<!\d)\.|\.(?!\d)|,\s*(?=(?:then|and)\b)|\s+then\s+", text, flags=re.I)
     return any(DRAW_REFERENCE.search(clause) if DRAW_TASK.match(clause)
-               else CONFIGURATION.search(clause) for clause in clauses)
+               else CONFIGURATION.search(clause) for clause in PROMPT_BOUNDARY.split(text))
+
+
+def uses_setup_configuration(text, setup):
+    if DRAW_TASK.match(text) or not supplied_configuration(setup):
+        return False
+    if GEOMETRY_REFERENCE.search(text):
+        return True
+    tasks = PROMPT_BOUNDARY.split(text)
+    independent_givens = [
+        clause for clause in (*PROMPT_BOUNDARY.split(setup), *tasks)
+        if GIVEN_RELATION.search(clause) and not (
+            GEOMETRY_REFERENCE.search(clause) or supplied_configuration(clause))
+    ]
+    for task in tasks:
+        if request := UNKNOWN_REQUEST.fullmatch(task):
+            symbol = re.compile(rf"(?<![\w\\]){re.escape(request['symbol'])}(?!\w)")
+            if not any(symbol.search(given) for given in independent_givens):
+                return True
+    return False
 
 
 def required_figure_reason(text, grade, *, setup=""):
     prompt = "\n".join((setup, text)) if setup else text
-    uses_setup = CONFIGURATION_USE.search(text) and not DRAW_TASK.match(text) and supplied_configuration(setup)
-    if SUPPLIED_VISUAL.search(prompt) or supplied_configuration(text) or uses_setup:
+    if SUPPLIED_VISUAL.search(prompt) or supplied_configuration(text) or uses_setup_configuration(text, setup):
         return "the task depends on a geometric configuration or visual given"
     result = assess_question_text(prompt, grade)
     if result["status"] == "FAIL" and (
