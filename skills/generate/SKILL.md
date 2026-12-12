@@ -243,10 +243,12 @@ same two checkout paths in the critic's spawn prompt.
    | Each point, mark, measurement or reading | Element/point ID or — | Where given in both media or — | Part label or — |
 
    The signal's data picks the task chain (creative-signals §6); a lesson task retold in a new story is still a
-   copy. Each `plan-items.yaml` item carries `signal: S<k>` too.
-   **Similarity check (decision 0026), before step 4.** Sketch each candidate as `{key, stem, parts}` with a stable
-   `Q<n>` key in
-   `$A/plan-items.yaml` (a list; one-sentence stem + one line per part is enough) and run
+   copy.
+   **Similarity check (decision 0026), before step 4.** For a handwritten plan, write each candidate as
+   `{key, stem, parts, signal, lessons, band}` in the `$A/plan-items.yaml` list. Use a stable `Q<n>` key,
+   a one-sentence stem and one line per part. Copy the signal ID, proposed lesson keys (a list, e.g.
+   `lessons: [L02, L03]`) and proposed difficulty (`band: medium`) from the corresponding plan line
+   into the item so the critic can check them without reading `notes.md`. Then run
    `python3 $T similar --grade <g> --subject Mathematics --items $A/plan-items.yaml --out $A/similar-plan.json`
    (`--exam <slug>` for an exam pool). It prints the 5 nearest published questions per item with a score, flags a
    `WARN` if any pool row has no vector yet (run `embeddings-refresh` for the pool, then re-run). The plan critic

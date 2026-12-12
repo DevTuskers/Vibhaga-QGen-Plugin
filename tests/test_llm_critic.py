@@ -28,7 +28,9 @@ class LlmCriticTests(unittest.TestCase):
     def test_one_plan_call_checks_both_profiles_and_counts_each_replaced_line_once(self):
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
-            paths = dict(plan='- key: Q1\n- key: Q2', similar='{"results":[{"key":"Q1"},{"key":"Q2"}]}',
+            paths = dict(plan='- key: Q1\n  lessons: [L02, L03]\n  band: medium\n'
+                              '- key: Q2\n  lessons: [L03]\n  band: easy',
+                         similar='{"results":[{"key":"Q1"},{"key":"Q2"}]}',
                          dedup='copy evidence', signals='kept signals', card='scope evidence',
                          **{'run-inputs': 'resolved inputs only'})
             args = ['plan', '--report', str(root / 'plan.md')]
@@ -50,6 +52,9 @@ class LlmCriticTests(unittest.TestCase):
             self.assertIn('qgen-accessibility-critic', system['content'])
             self.assertIn('scope evidence', user['content'])
             self.assertNotIn('do not send this', user['content'])
+            plan = yaml.safe_load(json.loads(user['content'])['artifacts']['plan-items.yaml'])
+            self.assertEqual([(row['lessons'], row['band']) for row in plan],
+                             [(['L02', 'L03'], 'medium'), (['L03'], 'easy')])
             report = (root / 'plan.md').read_text()
             self.assertIn('Q1 · OK', report)
             self.assertIn('| Q1 | REPLACE |', report)

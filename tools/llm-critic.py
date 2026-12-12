@@ -58,7 +58,8 @@ def messages(stage, inputs, keys):
         'List any unresolved required check in required_unchecked (not optional visual-only checks). '
         'If scope or resolved inputs cannot be established, do not silently assume them. '
         + ('For each key give both OK/REPLACE decisions, with the plan reason naming closest item, '
-           'abstract task-chain overlap, band fit and signal; also compare candidates with one another. '
+           'abstract task-chain overlap, fit of the proposed lessons and band, and signal; '
+           'also compare candidates with one another. '
            'Never quote source items. '
            'The accessibility reason names the check and an actionable repair when needed. '
            if stage == 'plan' else
