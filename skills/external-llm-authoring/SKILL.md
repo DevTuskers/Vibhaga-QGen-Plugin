@@ -55,7 +55,8 @@ python3 tools/llm-author.py \
 - `llm-term-gate.log` — corpus terminology feedback;
 - `llm-final-bilingual.json` — internal merged draft;
 - `content.yaml` plus `llm-staged-smoke.log` — the handoff artifact and its structural build-staged smoke verdict;
-- `llm-usage.json` — token/cost accounting; summarise with `python3 tools/llm-usage.py /absolute/path/to/run`.
+- `llm-usage.json` — cumulative author token/cost accounting. Run `python3 tools/llm-usage.py wt/<topic>`
+  against the common parent of the actor and critic directories to include plan, author and critic calls.
 
 Internal metadata (`imperative_alignment`, `task_chain`, `self_audit`, diagram reasoning) stays in the internal JSON artifacts. It is not valid `content.yaml` content.
 

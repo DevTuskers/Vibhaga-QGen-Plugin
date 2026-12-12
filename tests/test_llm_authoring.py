@@ -1,4 +1,6 @@
 import importlib.util, json, tempfile, unittest
+from contextlib import redirect_stdout
+from io import StringIO
 from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
@@ -13,6 +15,7 @@ def load(name, path):
 la = load('llm_author', HERE.parent / 'tools' / 'llm-author.py')
 import _gemini
 lc = load('llm_context', HERE.parent / 'tools' / 'llm-context.py')
+usage_tool = load('llm_usage', HERE.parent / 'tools' / 'llm-usage.py')
 
 
 def easy_question():
@@ -36,19 +39,26 @@ class LlmAuthorTests(unittest.TestCase):
 
     def test_gemini_client_uses_strict_schema_and_parses_mocked_json(self):
         class Resp:
+            finish_reason = 'stop'
             def __enter__(self): return self
             def __exit__(self, *args): return False
             def read(self):
-                return json.dumps({'choices': [{'message': {'content': '{"questions": []}'}, 'finish_reason': 'stop'}], 'usage': {'total_tokens': 3}}).encode()
+                return json.dumps({'choices': [{'message': {'content': '{"questions": []}'}, 'finish_reason': self.finish_reason}], 'usage': {'total_tokens': 3}}).encode()
         captured = {}
         def fake_req(url, data=None, headers=None, method=None):
             captured['body'] = json.loads(data.decode())
             return object()
+        response = Resp()
         with tempfile.TemporaryDirectory() as d, \
              mock.patch.dict('os.environ', {'OPENROUTER_API_KEY': 'synthetic'}), \
              mock.patch.object(_gemini.urllib.request, 'Request', side_effect=fake_req), \
-             mock.patch.object(_gemini.urllib.request, 'urlopen', return_value=Resp()):
+             mock.patch.object(_gemini.urllib.request, 'urlopen', return_value=response):
             data, usage = la.call_gemini(Path(d), [{'role': 'user', 'content': 'x'}], 'synthetic', {'type': 'object'})
+            response.finish_reason = 'length'
+            with self.assertRaisesRegex(RuntimeError, 'did not finish'):
+                la.call_gemini(Path(d), [{'role': 'user', 'content': 'x'}], 'synthetic', {'type': 'object'})
+            failed, = Path(d).glob('synthetic.failed-*.usage.json')
+            self.assertEqual(json.loads(failed.read_text())['total_tokens'], 3)
         self.assertEqual(data, {'questions': []})
         self.assertEqual(usage['total_tokens'], 3)
         self.assertTrue(captured['body']['response_format']['json_schema']['strict'])
@@ -246,15 +256,38 @@ class LlmAuthorTests(unittest.TestCase):
              mock.patch.object(la, 'term_gate', return_value=(0, 'OK')), \
              mock.patch.object(la, 'content_gate', return_value=(0, 'OK')):
             (Path(d) / 'llm-context.md').write_text('synthetic context', encoding='utf-8')
-            rc = la.main(['--run', d, '--grade', '11', '--external-llms', 'Yes', '--lesson-id', '00000000-0000-4000-8000-000000000001',
+            args = ['--run', d, '--grade', '11', '--external-llms', 'Yes', '--lesson-id', '00000000-0000-4000-8000-000000000001',
                           '--count', '1', '--difficulty-mix', 'easy=1,medium=0,hard=0', '--batch-difficulty', 'easy',
-                          '--question-description-length', 'Large'])
+                          '--question-description-length', 'Large']
+            rc = la.main(args)
             content = (Path(d) / 'content.yaml').read_text(encoding='utf-8')
             usage = json.loads((Path(d) / 'llm-usage.json').read_text())
+            self.assertEqual(la.main(args + ['--reuse-generation']), 0)
+            after = json.loads((Path(d) / 'llm-usage.json').read_text())['gemini']
+            self.assertEqual(after, usage['gemini'] + [usage['gemini'][-1]])
         self.assertEqual(rc, 0)
         self.assertIn('signal_key: s1-test-signal', content)
         self.assertNotIn('imperative_alignment', content)
         self.assertEqual([row['stage'] for row in usage['gemini']], ['generation', 'initial_translation'])
+
+    def test_usage_sums_author_planner_and_nested_critics_without_double_counting(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            actor, critic = root / 'actor', root / 'critic'
+            actor.mkdir()
+            critic.mkdir()
+            row = dict(total_tokens=10, cost=0.05)
+            (actor / 'llm-usage.json').write_text(json.dumps({'gemini': [row, row]}))
+            (actor / 'plan-candidates.usage.json').write_text(json.dumps(row))
+            (critic / 'plan.usage.json').write_text(json.dumps(row))
+            (critic / 'failed.usage.json').write_text(json.dumps(row))
+            (critic / 'batch.usage.json').write_text(
+                json.dumps(dict(total_tokens=20, cost=0.10, calls=[row, row])))
+            out = StringIO()
+            with redirect_stdout(out):
+                self.assertEqual(usage_tool.main([d]), 0)
+            self.assertIn('gemini: 7 call(s) · 70 token(s) · $0.3500', out.getvalue())
+            self.assertIn('critic/batch chunk 2', out.getvalue())
 
     def test_main_stops_on_local_draft_gate_failure_without_another_api_call(self):
         gen = {'questions': [easy_question()]}

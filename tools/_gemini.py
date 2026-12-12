@@ -3,6 +3,7 @@ import json
 import os
 import urllib.error
 import urllib.request
+from uuid import uuid4
 
 OPENROUTER_API = 'https://openrouter.ai/api/v1/chat/completions'
 GEMINI_MODEL = 'google/gemini-3.8-flash'
@@ -31,10 +32,15 @@ def call_gemini(run, messages, schema_name, schema, max_tokens=50000, temperatur
     except urllib.error.HTTPError as e:
         raise RuntimeError(f'OpenRouter HTTP {e.code}; response body withheld') from None
     save_json(run / f'{schema_name}-openrouter-response.json', payload)
-    choices = payload.get('choices') or []
-    if not choices or choices[0].get('finish_reason') != 'stop':
-        raise RuntimeError('Gemini did not finish a complete response')
-    body = json.loads(choices[0]['message']['content'])
     usage = payload.get('usage') or {}
-    return body, {**{k: usage.get(k) for k in ('prompt_tokens', 'completion_tokens', 'total_tokens')},
-                  'cost': payload.get('cost', usage.get('cost'))}
+    usage = {**{k: usage.get(k) for k in ('prompt_tokens', 'completion_tokens', 'total_tokens')},
+             'cost': payload.get('cost', usage.get('cost'))}
+    try:
+        choices = payload.get('choices') or []
+        if not choices or choices[0].get('finish_reason') != 'stop':
+            raise RuntimeError('Gemini did not finish a complete response')
+        body = json.loads(choices[0]['message']['content'])
+    except (RuntimeError, ValueError, KeyError, TypeError):
+        save_json(run / f'{schema_name}.failed-{uuid4().hex}.usage.json', usage)
+        raise
+    return body, usage

@@ -388,7 +388,9 @@ def main(argv=None):
     translation_context=(translation_context_path.read_text(encoding='utf-8') if translation_context_path.exists() else '')
     translation_context+=f'\nPreserve the selected {args.question_description_length.title()} description profile in natural Sinhala, with equivalent detail, plain wording and no filler. Do not change mathematical difficulty.'
     checker=check_tool()
-    usage={'gemini':[]}
+    usage_path=run/'llm-usage.json'
+    usage=json.loads(usage_path.read_text(encoding='utf-8')) if usage_path.exists() else {}
+    usage.setdefault('gemini',[])
     gen_path=run/'llm-generation.json'
     if args.reuse_generation and gen_path.exists():
         english=normalize_generation(json.loads(gen_path.read_text(encoding='utf-8')))
@@ -411,7 +413,7 @@ def main(argv=None):
     else:
         tr,u=call_gemini(run,translation_messages(english,translation_context),'llm_initial_sinhala',TRANSLATION_SCHEMA)
         usage['gemini'].append({'stage':'initial_translation',**u})
-        save_json(run/'llm-usage.json',usage)
+        save_json(usage_path,usage)
         save_json(tr_path,tr)
     content=merge_translation(english,tr)
     repair_terms(content)
@@ -421,7 +423,6 @@ def main(argv=None):
     save_json(run/'llm-final-bilingual.json',content)
     smoke,smokeout=staged_smoke(run)
     (run/'llm-staged-smoke.log').write_text(smokeout+'\n',encoding='utf-8')
-    save_json(run/'llm-usage.json',usage)
     if smoke!=0:
         print('content.yaml failed build-staged smoke validation; see llm-staged-smoke.log')
         return 5

@@ -257,7 +257,17 @@ def batch_inputs(args):
     return inputs, keys, gate.returncode
 
 
-def review_batch(run, inputs, keys, name):
+def batch_usage(calls):
+    if len(calls) == 1:
+        return calls[0]
+    totals = {}
+    for field in ('prompt_tokens', 'completion_tokens', 'total_tokens', 'cost'):
+        values = [call.get(field) for call in calls]
+        totals[field] = sum(values) if all(v is not None for v in values) else None
+    return {**totals, 'calls': calls}
+
+
+def review_batch(run, inputs, keys, name, usage_path):
     merged = {field: [] for field in BATCH['properties']}
     calls = []
     for start in range(0, len(keys), BATCH_CHUNK_SIZE):
@@ -265,20 +275,15 @@ def review_batch(run, inputs, keys, name):
         call_name = name if start == 0 else f'{name}_{len(calls) + 1}'
         result, usage = call_gemini(run, messages('batch', inputs, chunk), call_name, BATCH,
                                     max_tokens=24000)
+        calls.append(usage)
+        save_json(usage_path, batch_usage(calls))
         validate(result, BATCH)
         rated = checked_rows(result['questions'], chunk)
         if any(f['key'] not in rated for f in result['findings']):
             raise ValueError('critic finding names a question outside its chunk')
         for field in merged:
             merged[field].extend(result[field])
-        calls.append(usage)
-    if len(calls) == 1:
-        return merged, calls[0]
-    totals = {}
-    for field in ('prompt_tokens', 'completion_tokens', 'total_tokens', 'cost'):
-        values = [call.get(field) for call in calls]
-        totals[field] = sum(values) if all(v is not None for v in values) else None
-    return merged, {**totals, 'calls': calls}
+    return merged, batch_usage(calls)
 
 
 def main(argv=None):
@@ -318,16 +323,16 @@ def main(argv=None):
             max_tokens = args.max_tokens or min(50000, max(16000, 1200 * len(keys)))
             result, usage = call_gemini(target.parent, messages('plan', inputs, keys), name, PLAN,
                                         max_tokens=max_tokens)
+            save_json(target.with_suffix('.usage.json'), usage)
             validate(result, PLAN)
             lines, verdict = plan_report(result, keys, target)
             if result['required_unchecked']:
                 print('llm-critic: required plan checks unresolved', file=sys.stderr)
         else:
-            result, usage = review_batch(target.parent, inputs, keys, name)
+            result, usage = review_batch(target.parent, inputs, keys, name, target.with_suffix('.usage.json'))
             if gate:
                 result['required_unchecked'].append('Stored markdown gate failed; inspect the gate output.')
             lines, verdict = batch_report(result, keys, target, inputs)
-        save_json(target.with_suffix('.usage.json'), usage)
         target.write_text('\n'.join(lines) + '\n', encoding='utf-8')
         save_json(artifact, verdict)
         print(json.dumps(verdict))
