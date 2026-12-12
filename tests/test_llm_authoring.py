@@ -93,6 +93,28 @@ class LlmAuthorTests(unittest.TestCase):
         self.assertIn("Q1: missing explicit square-area bridge equation with units",
                       la.validate_generation({"questions": [q]}, self.args(), la.check_tool()))
 
+    def test_square_area_bridge_requires_an_equation_with_units(self):
+        q = easy_question()
+        lead = "The side equals the square root of the area.\n\nAll four sides are equal, so one side determines the area."
+        q.update(stem=r"A square has area $49\ \text{m}^2$. Find its side length.",
+                 final="$7$ m", check="7*7 == 49")
+        for working in ("$7$ m", r"$\sqrt{49} = 7$" + "\n\n$7$ m",
+                        r"$s = \sqrt{A}$ and the answer is $7$ m", r"$\sqrt{49}$ m"):
+            with self.subTest(working=working):
+                q["approach"] = f"{lead}\n\n{working}"
+                self.assertEqual(la.validate_generation({"questions": [q]}, self.args(), la.check_tool()),
+                                 ["Q1: missing explicit square-area bridge equation with units"])
+
+        args = SimpleNamespace(count=1, difficulty_mix="easy=0,medium=1,hard=0")
+        q.update(difficulty="medium", approach="", final="", parts=[
+            dict(label="a", approach=f"{lead}\n\n" + r"$$s^2 = 49\ \text{m}^2$$", check=q["check"], level="R"),
+            dict(label="b", approach="Multiply the side length by four.", check="4*7 == 28", level="M"),
+        ])
+        self.assertEqual(la.validate_generation({"questions": [q]}, args, la.check_tool()), [])
+        q["parts"][0]["approach"] = r"$s^2 = 36\ \text{m}^2$"
+        self.assertEqual(la.validate_generation({"questions": [q]}, args, la.check_tool()),
+                         ["Q1.a: missing per-part square-area side bridge with units"])
+
     def test_validate_generation_rejects_dangling_narrative_and_bad_mix(self):
         q = easy_question(); q['difficulty'] = 'medium'
         q['stem'] += '\n\nHe also asks whether the result is rational.\n\nSimplify the surd.'
