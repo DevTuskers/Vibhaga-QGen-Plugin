@@ -1,4 +1,6 @@
-import copy, importlib.util, json, tempfile, unittest
+import importlib.util, json, tempfile, unittest
+from contextlib import redirect_stdout
+from io import StringIO
 from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
@@ -11,7 +13,9 @@ def load(name, path):
     return mod
 
 la = load('llm_author', HERE.parent / 'tools' / 'llm-author.py')
+import _gemini
 lc = load('llm_context', HERE.parent / 'tools' / 'llm-context.py')
+usage_tool = load('llm_usage', HERE.parent / 'tools' / 'llm-usage.py')
 
 
 def easy_question():
@@ -33,21 +37,28 @@ class LlmAuthorTests(unittest.TestCase):
     def args(self):
         return SimpleNamespace(count=1, difficulty_mix='easy=1,medium=0,hard=0')
 
-    def test_subq_client_uses_strict_schema_and_parses_mocked_json(self):
+    def test_gemini_client_uses_strict_schema_and_parses_mocked_json(self):
         class Resp:
+            finish_reason = 'stop'
             def __enter__(self): return self
             def __exit__(self, *args): return False
             def read(self):
-                return json.dumps({'choices': [{'message': {'content': '{"questions": []}'}, 'finish_reason': 'stop'}], 'usage': {'total_tokens': 3}}).encode()
+                return json.dumps({'choices': [{'message': {'content': '{"questions": []}'}, 'finish_reason': self.finish_reason}], 'usage': {'total_tokens': 3}}).encode()
         captured = {}
         def fake_req(url, data=None, headers=None, method=None):
             captured['body'] = json.loads(data.decode())
             return object()
+        response = Resp()
         with tempfile.TemporaryDirectory() as d, \
-             mock.patch.dict('os.environ', {'SUBQ_API_KEY': 'synthetic'}), \
-             mock.patch.object(la.urllib.request, 'Request', side_effect=fake_req), \
-             mock.patch.object(la.urllib.request, 'urlopen', return_value=Resp()):
-            data, usage = la.call_subq(Path(d), [{'role': 'user', 'content': 'x'}], 'synthetic', {'type': 'object'})
+             mock.patch.dict('os.environ', {'OPENROUTER_API_KEY': 'synthetic'}), \
+             mock.patch.object(_gemini.urllib.request, 'Request', side_effect=fake_req), \
+             mock.patch.object(_gemini.urllib.request, 'urlopen', return_value=response):
+            data, usage = la.call_gemini(Path(d), [{'role': 'user', 'content': 'x'}], 'synthetic', {'type': 'object'})
+            response.finish_reason = 'length'
+            with self.assertRaisesRegex(RuntimeError, 'did not finish'):
+                la.call_gemini(Path(d), [{'role': 'user', 'content': 'x'}], 'synthetic', {'type': 'object'})
+            failed, = Path(d).glob('synthetic.failed-*.usage.json')
+            self.assertEqual(json.loads(failed.read_text())['total_tokens'], 3)
         self.assertEqual(data, {'questions': []})
         self.assertEqual(usage['total_tokens'], 3)
         self.assertTrue(captured['body']['response_format']['json_schema']['strict'])
@@ -56,6 +67,32 @@ class LlmAuthorTests(unittest.TestCase):
         data = {'questions': [easy_question()]}
         errors = la.validate_generation(data, self.args(), la.check_tool())
         self.assertEqual(errors, [])
+
+    def test_generation_defaults_only_figureless_diagram_reason(self):
+        q = easy_question()
+        q['diagram_reason'] = ' '
+        data = la.normalize_generation({'questions': [q]})
+        self.assertEqual(data['questions'][0]['diagram_reason'], 'No student-facing diagram needed.')
+        self.assertEqual(la.validate_generation(data, self.args(), la.check_tool()), [])
+        q['diagram_candidate'] = True
+        data = la.normalize_generation({'questions': [q]})
+        self.assertIn('Q1: missing diagram reason or imperative alignment',
+                      la.validate_generation(data, self.args(), la.check_tool()))
+
+    def test_generation_prompt_requires_batch_unique_signals_and_computational_checks(self):
+        args = self.args()
+        args.question_description_length = 'small'
+        prompt = la.generation_messages('', args)[0]['content']
+        self.assertIn('only once across the entire batch', prompt)
+        self.assertIn('`7 * 4 == 28`, not `28 == 28`', prompt)
+
+    def test_draft_prompts_ask_for_distinct_stem_templates_in_both_languages(self):
+        args = self.args()
+        args.question_description_length = 'small'
+        english = la.generation_messages('', args)[0]['content']
+        sinhala = la.translation_messages({'questions': []}, '', 6)[0]['content']
+        self.assertIn('Compare stems across the whole batch, ignoring names and numbers', english)
+        self.assertIn('Compare the Sinhala stems across the batch', sinhala)
 
     def test_short_hard_draft_has_no_blocking_description_floor(self):
         q = easy_question()
@@ -150,6 +187,19 @@ class LlmAuthorTests(unittest.TestCase):
         errors = la.validate_generation({'questions': [q]}, self.args(), la.check_tool())
         self.assertTrue(any('evaluates false' in x for x in errors))
 
+    def test_translation_prompt_uses_matched_grade_terms_and_exact_number_notation(self):
+        q = {'stem': r'Use the place value of the digits in the length $2\,524\text{ m}$.',
+             'parts': [{'text': 'Name the plane figure.'}],
+             'self_audit': 'Ignore the square root in this author note.'}
+        system = la.translation_messages({'questions': [q]}, '', 6)[0]['content']
+        terms = json.loads(system.split('# MATCHED GRADE DICTIONARY TERMS\n\n')[1])
+        self.assertEqual(terms['place value'], {'si': 'ස්ථානීය අගය'})
+        self.assertIn('තල රූප', terms['plane figure']['alt'])
+        self.assertNotIn('square root', terms)
+        self.assertNotIn('place value', la.translation_terms({'questions': [q]}, 7))
+        self.assertIn(r'Copy `$2\,524\text{ m}$` verbatim', system)
+        self.assertIn('not Markdown bullets or numbered lists', system)
+
     def test_merge_translation_requires_matching_shape(self):
         en = {'questions': [easy_question()]}
         tr = {'questions': [{'n': 1, 'stem_si': 'සිංහල', 'parts': [], 'approach_si': 'පියවර', 'final_si': 'පිළිතුර වේ'}]}
@@ -175,10 +225,10 @@ class LlmAuthorTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'Q1.a approach_si: empty Sinhala translation'):
             la.merge_translation(en, tr)
 
-    def test_apply_corrected_accepts_gemini_corrected_questions_array(self):
+    def test_merge_accepts_gemini_translation_array(self):
         en = {'questions': [easy_question()]}
         rows = [{'n': 1, 'stem_si': 'නිවැරදි සිංහල', 'parts': [], 'approach_si': 'පියවර', 'final_si': 'පිළිතුර වේ'}]
-        merged = la.apply_corrected(en, rows)
+        merged = la.merge_translation(en, {'questions': rows})
         self.assertEqual(merged['questions'][0]['stem_si'], 'නිවැරදි සිංහල')
 
     def test_content_doc_strips_internal_metadata(self):
@@ -211,64 +261,69 @@ class LlmAuthorTests(unittest.TestCase):
         parsed = la.parse_args(args)
         self.assertEqual((parsed.external_llms, parsed.question_description_length, parsed.batch_difficulty),
                          ('no', 'small', 'easy'))
-        with mock.patch.object(la, 'call_subq') as subq, mock.patch.object(la, 'call_gemini') as gemini:
+        with mock.patch.object(la, 'call_gemini') as gemini:
             self.assertEqual(la.main(args), 2)
             self.assertEqual(la.main(args + ['--external-llms', 'No']), 2)
-        subq.assert_not_called()
         gemini.assert_not_called()
 
     def test_main_end_to_end_with_mocked_external_apis(self):
         gen = {'questions': [easy_question()]}
         tr_rows = [{'n': 1, 'stem_si': 'සිංහල', 'parts': [], 'approach_si': 'පියවර', 'final_si': 'පිළිතුර වේ'}]
-        audit = {'issues': [], 'english_stem_warnings': [], 'corrected_questions': copy.deepcopy(tr_rows)}
-        calls = {'subq': 0}
-        def fake_subq(run, messages, name, schema, *args, **kwargs):
-            calls['subq'] += 1
-            return (gen if calls['subq'] == 1 else {'questions': tr_rows}), {'total_tokens': 10, 'cost': 0}
         def fake_gemini(run, messages, name, schema, *args, **kwargs):
-            return audit, {'total_tokens': 5, 'cost': 0}
+            draft = gen if name == 'llm_generation_1' else {'questions': tr_rows}
+            return draft, {'total_tokens': 10, 'cost': 0}
         with tempfile.TemporaryDirectory() as d, \
-             mock.patch.object(la, 'call_subq', side_effect=fake_subq), \
              mock.patch.object(la, 'call_gemini', side_effect=fake_gemini), \
              mock.patch.object(la, 'term_gate', return_value=(0, 'OK')), \
              mock.patch.object(la, 'content_gate', return_value=(0, 'OK')):
             (Path(d) / 'llm-context.md').write_text('synthetic context', encoding='utf-8')
-            rc = la.main(['--run', d, '--grade', '11', '--external-llms', 'Yes', '--lesson-id', '00000000-0000-4000-8000-000000000001',
+            args = ['--run', d, '--grade', '11', '--external-llms', 'Yes', '--lesson-id', '00000000-0000-4000-8000-000000000001',
                           '--count', '1', '--difficulty-mix', 'easy=1,medium=0,hard=0', '--batch-difficulty', 'easy',
-                          '--question-description-length', 'Large'])
+                          '--question-description-length', 'Large']
+            rc = la.main(args)
             content = (Path(d) / 'content.yaml').read_text(encoding='utf-8')
             usage = json.loads((Path(d) / 'llm-usage.json').read_text())
+            self.assertEqual(la.main(args + ['--reuse-generation']), 0)
+            after = json.loads((Path(d) / 'llm-usage.json').read_text())['gemini']
+            self.assertEqual(after, usage['gemini'] + [usage['gemini'][-1]])
         self.assertEqual(rc, 0)
         self.assertIn('signal_key: s1-test-signal', content)
         self.assertNotIn('imperative_alignment', content)
-        self.assertEqual(len(usage['subq']), 2)
-        self.assertEqual(len(usage['gemini']), 1)
+        self.assertEqual([row['stage'] for row in usage['gemini']], ['generation', 'initial_translation'])
 
-    def test_main_automatically_regenerates_after_upstream_warning(self):
+    def test_usage_sums_author_planner_and_nested_critics_without_double_counting(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            actor, critic = root / 'actor', root / 'critic'
+            actor.mkdir()
+            critic.mkdir()
+            row = dict(total_tokens=10, cost=0.05)
+            (actor / 'llm-usage.json').write_text(json.dumps({'gemini': [row, row]}))
+            (actor / 'plan-candidates.usage.json').write_text(json.dumps(row))
+            (critic / 'plan.usage.json').write_text(json.dumps(row))
+            (critic / 'failed.usage.json').write_text(json.dumps(row))
+            (critic / 'batch.usage.json').write_text(
+                json.dumps(dict(total_tokens=20, cost=0.10, calls=[row, row])))
+            out = StringIO()
+            with redirect_stdout(out):
+                self.assertEqual(usage_tool.main([d]), 0)
+            self.assertIn('gemini: 7 call(s) · 70 token(s) · $0.3500', out.getvalue())
+            self.assertIn('critic/batch chunk 2', out.getvalue())
+
+    def test_main_stops_on_local_draft_gate_failure_without_another_api_call(self):
         gen = {'questions': [easy_question()]}
-        tr_rows = [{'n': 1, 'stem_si': 'සිංහල', 'parts': [], 'approach_si': 'පියවර', 'final_si': 'පිළිතුර වේ'}]
-        audits = [
-            {'issues': [], 'english_stem_warnings': ['synthetic upstream warning'], 'corrected_questions': copy.deepcopy(tr_rows)},
-            {'issues': [], 'english_stem_warnings': [], 'corrected_questions': copy.deepcopy(tr_rows)},
-        ]
-        calls = {'subq': 0, 'gemini': 0}
-        def fake_subq(run, messages, name, schema, *args, **kwargs):
-            calls['subq'] += 1
-            return (gen if calls['subq'] in (1, 3) else {'questions': tr_rows}), {'total_tokens': 1, 'cost': 0}
-        def fake_gemini(run, messages, name, schema, *args, **kwargs):
-            audit = audits[calls['gemini']]; calls['gemini'] += 1
-            return audit, {'total_tokens': 1, 'cost': 0}
+        tr = {'questions': [{'n': 1, 'stem_si': 'සිංහල', 'parts': [], 'approach_si': 'පියවර',
+                             'final_si': 'පිළිතුර වේ'}]}
         with tempfile.TemporaryDirectory() as d, \
-             mock.patch.object(la, 'call_subq', side_effect=fake_subq), \
-             mock.patch.object(la, 'call_gemini', side_effect=fake_gemini), \
-             mock.patch.object(la, 'term_gate', return_value=(0, 'OK')), \
+             mock.patch.object(la, 'call_gemini', side_effect=[(gen, {}), (tr, {})]) as api, \
+             mock.patch.object(la, 'term_gate', return_value=(1, 'synthetic gate failure')), \
              mock.patch.object(la, 'content_gate', return_value=(0, 'OK')):
             (Path(d) / 'llm-context.md').write_text('synthetic context', encoding='utf-8')
             rc = la.main(['--run', d, '--grade', '11', '--external-llms', 'yes', '--lesson-id', '00000000-0000-4000-8000-000000000001',
                           '--count', '1', '--difficulty-mix', 'easy=1,medium=0,hard=0', '--batch-difficulty', 'easy'])
-        self.assertEqual(rc, 0)
-        self.assertEqual(calls['subq'], 4)
-        self.assertEqual(calls['gemini'], 2)
+            self.assertIn('synthetic gate failure', (Path(d) / 'llm-term-gate.log').read_text())
+        self.assertEqual(rc, 4)
+        self.assertEqual(api.call_count, 2)
 
 
 class LlmContextTests(unittest.TestCase):

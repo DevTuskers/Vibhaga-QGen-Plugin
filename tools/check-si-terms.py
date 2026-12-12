@@ -64,6 +64,18 @@ def en_pattern(term: str) -> re.Pattern:
     return re.compile(r"(?<![A-Za-z])(?<!non-)" + re.escape(term) + r"(?![A-Za-z])", re.I)
 
 
+def matched_english_terms(text, terms):
+    plain = strip_markup(text)
+    spans = {term: hits for term in terms
+             if (hits := [m.span() for m in en_pattern(term).finditer(plain)])}
+    for term, hits in spans.items():
+        # A match inside a longer term is a use of the compound, even if it isn't taught at this grade.
+        if any(not any(len(other) > len(term) and os <= start <= end <= oe
+                       for other, ohs in spans.items() for os, oe in ohs)
+               for start, end in hits):
+            yield term
+
+
 def redundant_gloss_patterns(dictionary):
     for stem, glosses in (dictionary.get("redundant_glosses") or {}).items():
         english = "|".join(re.escape(gloss) for gloss in glosses)
@@ -158,23 +170,8 @@ def main(argv=None) -> int:
                     f"— use '{info.get('use')}'")
         if not en_text:
             continue
-        en_plain = strip_markup(en_text)
         terms = dictionary.get("terms") or {}
-        spans = {t: [m.span() for m in en_pattern(t).finditer(en_plain)]
-                 for t in terms}
-        spans = {t: s for t, s in spans.items() if s}
-        for term, hits in spans.items():
-            # a term matched only inside a longer dictionary term's match is a
-            # use of the compound, not the shorter word — whether the compound
-            # is taught at this grade or not ("north" inside "north-east";
-            # "square" inside "square root")
-            hits = [h for h in hits
-                    if not any(len(other) > len(term) and
-                               os <= h[0] <= h[1] <= oe
-                               for other, ohs in spans.items()
-                               for os, oe in ohs)]
-            if not hits:
-                continue
+        for term in matched_english_terms(en_text, terms):
             entry = terms[term]
             grades = entry.get("grades") or {}
             wanted = {g: v for g, v in grades.items()

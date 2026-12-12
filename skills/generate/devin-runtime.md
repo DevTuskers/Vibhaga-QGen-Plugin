@@ -1,11 +1,23 @@
 # Devin cloud critique runtime
 
-Devin cloud only; other hosts follow [Independent critics](../../AGENTS.md#generation-rules).
+Start one Devin parent in **Normal** mode (or Lite when comfortable) for several grade runs.
+Keep a separate run directory, ledger and playground session per grade. The parent handles
+signals, tools, gates and proofs; it does not need a Fusion child per grade.
+Pilot one grade in Normal and record Devin usage separately from provider tokens/cost before
+scaling. The ordinary path is one fresh Gemini [plan](SKILL.md#plan-stage-critics) call and one
+[batch](SKILL.md#batch-critique-and-fixes) review round (one call per 12-question chunk),
+regardless of opt-in API drafting.
+Bind `OPENROUTER_API_KEY` in the calling shell, not in the admin env file.
+
+Use the shared-VM workflow below for the full agent fallback in multi-lesson runs or when
+explicitly chosen, and for the existing diagram critic when figures exist. For diagram-only use `stage: "batch"`,
+`figures: true`, and a chunk with `critics: ["diagram"]` and `reports.diagram`; do not
+spawn content or gloss agents alongside the API batch call.
 
 Owner ruling (2026-11-25):
 > when Devin uses that plugin in a cloud session, I need it to use the shared_vm. I.e all the sub-agents should run in the parents machines. Also there it should use dynamic workflows.
 
-Run each critique round with `run_workflow` on [critique-workflow.py](critique-workflow.py)
+Run diagram or fallback agent rounds with `run_workflow` on [critique-workflow.py](critique-workflow.py)
 in this checkout. Every agent call uses `vm_mode="shared"`; omit mode so it inherits the
 parent's mode. No `devin_session_create`, tar/attachments, or per-critic `qgen-setup`.
 Critics reuse the parent's `wt/` and `/dev/shm/qgen-admin.env`; give paths, never secrets.
@@ -38,12 +50,12 @@ Common keys: `stage` (`plan` or `batch`), `round` (integer starting at 1), `plug
 
 For new generation runs resolve inputs before setup per [Run inputs](SKILL.md#run-inputs),
 then set `run_inputs` to the absolute path to the input-only `run-inputs.md` in both
-plan and batch configs. It is passed by path only to the content and plan critics, not as author notes.
+plan and batch configs. It is passed by path to the plan, accessibility and content critics, not as author notes.
 
 | Stage | Required | Optional |
 | --- | --- | --- |
 | `plan` | `plan` object with `items`, `similar`, `dedup`, `signals` (paths) and `cards` (list of scope-card paths); `reports`: `{"plan": "<path>", "accessibility": "<path>"}` | `plan.notes` path; `previous`: `{"plan": {"report": "<path>"}}` and/or `{"accessibility": {"report": "<path>"}}` |
-| `batch` | `batch_id`, `corpus`, `db_env`, `vc`, `figures` (boolean), `chunks` (list of objects below) | `admin` and `web` together for non-sibling checkouts |
+| `batch` | `batch_id`, `corpus`, `db_env`, `vc`, `figures` (boolean), `chunks` (list of objects below) | `admin` and `web` together for non-sibling checkouts; `gloss: true` for the full agent fallback |
 
 When `reports.accessibility` is set, the plan round also spawns the
 [`qgen-accessibility-critic`](../../agents/qgen-accessibility-critic.md) alongside the plan critic;
@@ -51,8 +63,8 @@ run it every plan round before authoring. Plans allow up to two rounds by defaul
 owner approval for a replacement-only third round, set `owner_approved_plan_round_3: true` in that
 round's config and supply only the new candidates. The parent starts each round as a new workflow.
 
-A typical batch has a single chunk. For each chunk set `reports.content` to its report file
-path, plus `reports.diagram` when `figures` is true. For a split batch provide `questions` as
+A typical batch has a single chunk. Set a report path for each selected critic. The full agent fallback uses
+`reports.content`, `reports.gloss` and, only when `figures` is true, `reports.diagram`. For a split batch provide `questions` as
 `[first, last]` (inclusive, ≤12 questions) for each chunk. On re-runs supply the same chunk's
 prior critic outputs in `previous.content` and, when applicable, `previous.diagram` (each
 `{"report": "<path>", "rows": "<rows dir or hashes.txt>" }`). Carry unchanged chunks per
@@ -63,9 +75,8 @@ chunk and round: for example, `wt/<topic>/critic/r1/content/r1.md` and
 `wt/<topic>/critic/r1/diagram/diagram-r1.md`. This isolates their SQL row caches and preserves
 previous-round evidence.
 
-A plan round starts one `Mode: plan` critic and, when `reports.accessibility` is configured, the
-accessibility critic in parallel. A batch round starts content and diagram critics
-concurrently when figures exist, otherwise only content. The workflow logs verdict/counts
+In the full fallback, always set `reports.accessibility` for plan and `gloss: true` for batch.
+The workflow runs the selected agents concurrently and logs verdict/counts
 and report paths (plus REPLACE keys for plan rounds). Read the actual reports before deciding
 what to keep or fix. An agent error or missing/incomplete report is not SATISFIED; report it,
 and never substitute a separate-VM child.

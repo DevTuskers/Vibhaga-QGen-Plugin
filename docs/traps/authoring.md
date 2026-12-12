@@ -296,8 +296,8 @@ terminology still needed the deterministic dictionary feedback loop, and one lon
 passed everything until the rendered student preview clipped it.
 
 **The check:** treat external LLM output as an untrusted draft. Compile only writer-safe context;
-never inject a full lesson file. Validate formation and answer checks before translation, feed
-terminology-gate failures back verbatim, stop on upstream English-stem warnings, then run the same
+never inject a full lesson file. Validate formation and answer checks before translation, fix
+terminology and English-stem failures as the lead, then run the same
 `build` gates, independent critics, rendered visual checks, flagged publish and SQL proofs as a
 hand-authored batch. Internal model metadata stays out of `content.yaml`; provenance and usage stay
 in run artifacts.

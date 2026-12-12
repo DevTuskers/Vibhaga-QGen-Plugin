@@ -170,13 +170,76 @@ def render_lesson(key: str, number: int, card: dict, rows: list[dict], plan, sim
     return lines
 
 
+def merge_similarity(paths):
+    pools = [json.loads(Path(path).read_text(encoding="utf-8")) for path in paths]
+    first = pools.pop(0)
+    settings = ("model", "k", "pool_size", "pool_unembedded")
+    for pool in pools:
+        if any(first.get(k) != pool.get(k) for k in settings):
+            die("similarity shards use different pool settings; compare the same complete pool")
+        first["results"].extend(pool["results"])
+    return first
+
+
+def filter_plan(plan, similar, lessons):
+    """Use the existing numbers-masked (e) fingerprint, never the embedding score as a verdict."""
+    lint = load_module("precritic_for_plan_dedup", HERE / "precritic-lint.py")
+    if not isinstance(plan, list) or not plan:
+        die("--filter-plan requires a nonempty plan-items list")
+    keys = [item["key"] for item in plan]
+    results = {row["key"]: row for row in similar["results"]}
+    if len(keys) != len(set(keys)) or len(results) != len(similar["results"]) or set(keys) != results.keys():
+        die("plan and similarity must cover exactly the same unique keys")
+    if similar.get("pool_unembedded"):
+        die("similarity pool is missing vectors; refresh before filtering")
+
+    def tokens(stem, parts):
+        return lint.mask_tokens(" ".join([stem or "", *(p for p in parts if isinstance(p, str))]).lower())
+
+    sources = {}
+    for key, _, card, rows in lessons:
+        gen = card.get("generated") or {}
+        sources[key] = [
+            (f"{key} {group} {n}", tokens(text, []))
+            for group, texts in (
+                ("worked example", [w.get("excerpt") for w in gen.get("worked_examples") or []]),
+                ("exercise", [t for ex in gen.get("exercises") or [] for t in ex.get("items") or []]),
+                ("activity", [a.get("excerpt") for a in gen.get("activities") or []]),
+            )
+            for n, text in enumerate(texts, 1) if isinstance(text, str)
+        ]
+        sources[key].extend((str(row["question_id"]), tokens(row.get("stem_english"),
+                             [p.get("text_english") for p in row.get("parts") or []])) for row in rows)
+
+    kept, rejected, accepted = [], {}, []
+    for item in plan:
+        key = item["key"]
+        probes = tokens(item["stem"], item.get("parts") or [])
+        tags = item.get("lessons") or list(sources)
+        if not set(tags) <= sources.keys():
+            die(f"{key}: unknown lesson tags")
+        neighbours = [(n["question_id"], tokens(n["stem"], n["parts"]))
+                      for n in results[key]["neighbours"]]
+        eligible = [*accepted, *neighbours, *(p for tag in tags for p in sources[tag])]
+        score, match = max(((lint.jaccard(probes, t), label) for label, t in eligible),
+                           default=(0, ""))
+        if score >= 0.6:
+            rejected[key] = {"closest": match, "jaccard": round(score, 4)}
+        else:
+            kept.append(item)
+            accepted.append((key, probes))
+    return kept, {**similar, "results": [results[item["key"]] for item in kept]}, rejected
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--grade", type=int, required=True)
     ap.add_argument("--card", action="append", default=[], required=True, metavar="KEY=NN")
     ap.add_argument("--lesson-id", action="append", default=[], metavar="KEY=UUID")
     ap.add_argument("--plan")
-    ap.add_argument("--similar")
+    ap.add_argument("--similar", action="append", default=[])
+    ap.add_argument("--filter-plan", type=Path, metavar="DIR",
+                    help="emit surviving plan-items.yaml, similar-plan.json and plan-filter.json")
     ap.add_argument("--db-env")
     ap.add_argument("--corpus")
     ap.add_argument("--out", required=True)
@@ -192,10 +255,12 @@ def main(argv=None) -> int:
     plan = None
     if args.plan:
         plan = scope_cards.import_yaml().safe_load(Path(args.plan).read_text(encoding="utf-8"))
-    similar = json.loads(Path(args.similar).read_text(encoding="utf-8")) if args.similar else None
+    similar = merge_similarity(args.similar) if args.similar else None
+    if args.filter_plan and (plan is None or similar is None):
+        ap.error("--filter-plan requires --plan and --similar")
     url = critic_read.resolve_db_url(args.db_env)
     pg = critic_read.pg_env_from_url(url)
-    out = [f"# Dedup sheet · grade {args.grade}", ""]
+    lessons = []
     for spec in args.card:
         key, number = spec.split("=", 1)
         n = int(number)
@@ -205,7 +270,22 @@ def main(argv=None) -> int:
         if not re.fullmatch(r"[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}",
                             str(lesson_id)):
             die(f"lesson id for {key} is not a UUID")
-        out.extend(render_lesson(key, n, card, live_rows(pg, str(lesson_id), subprocess.run), plan, similar))
+        lessons.append((key, n, card, live_rows(pg, str(lesson_id), subprocess.run)))
+    if args.filter_plan:
+        plan, similar, rejected = filter_plan(plan, similar, lessons)
+        args.filter_plan.mkdir(parents=True, exist_ok=True)
+        (args.filter_plan / "plan-items.yaml").write_text(
+            scope_cards.import_yaml().safe_dump(plan, allow_unicode=True, sort_keys=False), encoding="utf-8")
+        (args.filter_plan / "similar-plan.json").write_text(
+            json.dumps(similar, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        (args.filter_plan / "plan-filter.json").write_text(
+            json.dumps(rejected, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        print(f"dedup-sheet: kept {len(plan)} candidate(s); dropped {len(rejected)} high-overlap candidate(s)")
+        if not plan:
+            die("no candidates survived; report the shortfall instead of starting a critic round")
+    out = [f"# Dedup sheet · grade {args.grade}", ""]
+    for key, n, card, rows in lessons:
+        out.extend(render_lesson(key, n, card, rows, plan, similar))
         out.append("")
     target = Path(args.out)
     target.parent.mkdir(parents=True, exist_ok=True)

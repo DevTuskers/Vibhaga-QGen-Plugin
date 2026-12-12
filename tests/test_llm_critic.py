@@ -1,0 +1,214 @@
+import importlib.util
+import json
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+import yaml
+
+TOOLS = Path(__file__).resolve().parents[1] / 'tools'
+sys.path.insert(0, str(TOOLS))
+
+
+def load(name):
+    spec = importlib.util.spec_from_file_location(name, TOOLS / f'{name}.py')
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+critic = load('llm-critic')
+draft = load('llm-plan')
+dedup = load('dedup-sheet')
+
+
+class LlmCriticTests(unittest.TestCase):
+    def test_plan_budget_scales_for_25_candidates_and_accepts_override(self):
+        keys = [f'Q{n}' for n in range(1, 26)]
+        result = dict(items=[dict(key=k, plan='OK', accessibility='OK', copy_band_signal='Different chain',
+                                  accessibility_check='All facts stated') for k in keys],
+                      required_unchecked=[], notes=[])
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            request = root / 'run-inputs.md'
+            request.write_text('synthetic')
+            args = ['plan', '--run-inputs', str(request)]
+            for flag in ('plan', 'similar', 'dedup', 'signals', 'card'):
+                args += [f'--{flag}', str(request)]
+            with patch.object(critic, 'plan_inputs', return_value=({}, keys)), \
+                 patch.object(critic, 'call_gemini', return_value=(result, {})) as api:
+                self.assertEqual(critic.main(args + ['--report', str(root / 'scaled.md')]), 0)
+                self.assertEqual(critic.main(args + ['--report', str(root / 'override.md'),
+                                                      '--max-tokens', '36000']), 0)
+            self.assertEqual([call.kwargs['max_tokens'] for call in api.call_args_list], [30000, 36000])
+
+    def test_one_plan_call_checks_both_profiles_and_counts_each_replaced_line_once(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            paths = dict(plan='- key: Q1\n  lessons: [L02, L03]\n  band: medium\n'
+                              '- key: Q2\n  lessons: [L03]\n  band: easy',
+                         similar='{"results":[{"key":"Q1"},{"key":"Q2"}]}',
+                         dedup='copy evidence', signals='kept signals', card='scope evidence',
+                         **{'run-inputs': 'resolved inputs only'})
+            args = ['plan', '--report', str(root / 'plan.md')]
+            for flag, data in paths.items():
+                file = root / flag
+                file.write_text(data)
+                args += [f'--{flag}', str(file)]
+            (root / 'notes.md').write_text('do not send this')
+            result = {'items': [
+                dict(key='Q1', plan='OK', copy_band_signal='Different chain',
+                     accessibility='REPLACE', accessibility_check='Explain setting'),
+                dict(key='Q2', plan='OK', copy_band_signal='Different quantity sought',
+                     accessibility='OK', accessibility_check='All facts stated'),
+            ], 'required_unchecked': [], 'notes': []}
+            with patch.object(critic, 'call_gemini', return_value=(result, {'total_tokens': 20})) as api:
+                self.assertEqual(critic.main(args), 0)
+            api.assert_called_once()
+            system, user = api.call_args.args[1]
+            self.assertIn('qgen-accessibility-critic', system['content'])
+            self.assertIn('scope evidence', user['content'])
+            self.assertNotIn('do not send this', user['content'])
+            plan = yaml.safe_load(json.loads(user['content'])['artifacts']['plan-items.yaml'])
+            self.assertEqual([(row['lessons'], row['band']) for row in plan],
+                             [(['L02', 'L03'], 'medium'), (['L03'], 'easy')])
+            report = (root / 'plan.md').read_text()
+            self.assertIn('Q1 · OK', report)
+            self.assertIn('| Q1 | REPLACE |', report)
+            self.assertEqual(json.loads((root / 'plan.json').read_text())['majors'], 1)
+            self.assertEqual(json.loads((root / 'plan.usage.json').read_text())['total_tokens'], 20)
+
+    def test_batch_counts_gloss_with_content_and_never_approves_failed_markup(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            request = root / 'run-inputs.md'
+            request.write_text('resolved inputs only')
+            args = ['batch', '--run-inputs', str(request), '--rows', str(root), '--report', str(root / 'batch.md')]
+            inputs = {'q4a.json': '{"grade": 6}', 'hashes.txt': 'Q1 synthetic'}
+            result = dict(questions=[dict(key='Q1', ratings='a:R')], findings=[
+                dict(key='Q1', severity='MINOR', audit='gloss', fit='INACCURATE_GLOSS',
+                     evidence='synthetic stored text', fix='Use lowercase'),
+            ], required_unchecked=[], could_not_check=[], strengths=[])
+            with patch.object(critic, 'batch_inputs', return_value=(inputs, ['Q1'], 1)), \
+                 patch.object(critic, 'call_gemini', return_value=(result, {})) as api:
+                self.assertEqual(critic.main(args), 0)
+            api.assert_called_once()
+            self.assertIn('qgen-term-gloss-critic', api.call_args.args[1][0]['content'])
+            report = (root / 'batch.md').read_text()
+            self.assertIn('Technical Terms & English Gloss Audit Report', report)
+            self.assertIn('Stored markdown gate failed', report)
+            verdict = json.loads((root / 'batch.json').read_text())
+            self.assertEqual((verdict['verdict'], verdict['minors']), ('NOT SATISFIED', 1))
+
+    def test_refuses_incomplete_or_duplicate_coverage(self):
+        with self.assertRaisesRegex(ValueError, 'exactly once'):
+            critic.checked_rows([{'key': 'Q1'}, {'key': 'Q1'}], ['Q1', 'Q2'])
+        with self.assertRaises(ValueError):
+            critic.validate({'questions': []}, critic.BATCH)
+
+    def test_large_batch_reviews_chunks_and_merges_findings_and_usage(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            cards = root / 'maths/grade-06/scope-cards'
+            cards.mkdir(parents=True)
+            (cards / '02-synthetic.yaml').write_text('synthetic scope')
+            keys = [f'Q{n}' for n in range(1, 14)]
+            q4b = '\n'.join(json.dumps({'question_number': n}) for n in range(1, 14))
+            files = {'q4a.json': json.dumps(dict(grade=6, session_lessons=[{'sort_order': 20}])),
+                     'q4b.jsonl': q4b, 'q4c.jsonl': '', 'q4e.jsonl': '', 'figures.txt': '',
+                     'brief.txt': 'synthetic scope', 'fields.json': '[]',
+                     'hashes.txt': '\n'.join(f'{key} synthetic' for key in keys),
+                     'run-inputs.md': 'resolved inputs'}
+            for name, data in files.items():
+                (root / name).write_text(data)
+
+            def review(run, messages, name, schema, **kwargs):
+                user = json.loads(messages[1]['content'])
+                chunk = user['expected_keys']
+                self.assertEqual(user['artifacts']['q4b.jsonl'], q4b)
+                self.assertEqual(set(user['artifacts']), set(files) - {'fields.json', 'figures.txt'} |
+                                 {'scope-card-1.yaml', 'relevant-si-maths-terms.json', 'markdown-gate'})
+                severity = 'MINOR' if chunk[0] == 'Q1' else 'MAJOR'
+                finding = dict(key=chunk[0], severity=severity, audit='gloss', fit='Synthetic',
+                               evidence='synthetic stored text', fix='Use lowercase')
+                return (dict(questions=[dict(key=k, ratings='a:R') for k in chunk], findings=[finding],
+                             required_unchecked=[], could_not_check=[], strengths=[]),
+                        dict(prompt_tokens=12, completion_tokens=3, total_tokens=15, cost=0.01))
+
+            args = ['batch', '--rows', d, '--corpus', d, '--run-inputs', str(root / 'run-inputs.md'),
+                    '--report', str(root / 'batch.md')]
+            with patch.object(critic, 'call_gemini', side_effect=review) as api, \
+                 patch.object(critic, 'relevant_terms', return_value={}), \
+                 patch.object(critic.subprocess, 'run',
+                              return_value=critic.subprocess.CompletedProcess([], 0, '', '')):
+                self.assertEqual(critic.main(args), 0)
+            calls = [call.args for call in api.call_args_list]
+            self.assertEqual([json.loads(call[1][1]['content'])['expected_keys'] for call in calls],
+                             [keys[:12], keys[12:]])
+            self.assertEqual(len({call[2] for call in calls}), 2)
+            verdict = json.loads((root / 'batch.json').read_text())
+            self.assertEqual((verdict['verdict'], verdict['majors'], verdict['minors']),
+                             ('NOT SATISFIED', 1, 1))
+            self.assertIn('Questions Audited: 13', (root / 'batch.md').read_text())
+            usage = json.loads((root / 'batch.usage.json').read_text())
+            self.assertEqual((usage['total_tokens'], usage['cost'], len(usage['calls'])), (30, 0.02, 2))
+
+    def test_term_context_keeps_in_scope_renderings_without_whole_dictionary(self):
+        terms = critic.relevant_terms('Find the square root.', 10)
+        self.assertIn('square root', terms['terms'])
+        self.assertNotIn('sources', next(iter(terms['terms']['square root'].values())))
+        self.assertLess(len(terms['terms']), 20)
+
+
+class PlanPoolTests(unittest.TestCase):
+    def test_candidate_draft_has_25_for_ten_and_splits_at_similarity_api_limit(self):
+        with tempfile.TemporaryDirectory() as d:
+            run = Path(d)
+            (run / 'run-inputs.md').write_text('resolved medium')
+            (run / 'signals.md').write_text(
+                '| S1 | synthetic | A school garden | https://example.test/read | fit | yes | yes |\n')
+            item = dict(stem='A garden has rows.', parts=['Find the total.'], signal='S1',
+                        lessons=['2.2 Synthetic section'], band='medium', section='2.2', levels='M',
+                        task_chain='multiply then compare', students='familiar place',
+                        teachers='dependent steps', figure='none')
+            scope = draft.scope_tools()
+            args = ['--run', d, '--grade', '6', '--card', 'L02=02', '--difficulty-mix',
+                    'medium=10', '--external-llms', 'yes']
+            with patch.object(draft, 'scope_tools', return_value=scope), \
+                 patch.object(scope, 'brief', return_value='writer safe scope') as brief, \
+                 patch.object(draft, 'call_gemini', return_value=({'items': [item] * 25}, {})) as api:
+                self.assertEqual(draft.main(args), 0)
+            api.assert_called_once()
+            schema = api.call_args.args[3]['properties']['items']['items']['properties']
+            self.assertEqual(schema['lessons']['items']['enum'], ['L02'])
+            self.assertIn('Reserve candidates may reuse signals', api.call_args.args[1][0]['content'])
+            brief.assert_called_once_with('02', 6)
+            first, last = (yaml.safe_load((run / f'plan-candidates-{n}.yaml').read_text()) for n in (1, 2))
+            self.assertEqual((len(first), len(last), last[-1]['key']), (20, 5, 'Q25'))
+            self.assertTrue(all(row['lessons'] == ['L02'] for row in first + last))
+            with self.assertRaisesRegex(ValueError, 'unknown or missing lesson'):
+                draft.checked_candidates({'items': [item]}, {'medium': 1}, {'L02', 'L03'}, {'S1'})
+
+    def test_rejects_mechanical_copies_but_does_not_use_neighbour_score_as_verdict(self):
+        def item(n, stem):
+            return dict(key=f'Q{n}', stem=stem, lessons=['L02'], parts=[])
+
+        plan = [item(1, 'There are 5 flowers in each garden row.'),
+                item(2, 'There are 9 flowers in each garden row.'),
+                item(3, 'Find the width of this 7 metre rectangle.'),
+                item(4, 'Round the attendance at a sports match.'),
+                item(5, 'Compare distances to the market at sunset.')]
+        neighbours = {'Q4': [dict(question_id='near', score=0.51,
+                                  stem='Round the attendance at a sports match.', parts=[])],
+                      'Q5': [dict(question_id='unrelated', score=0.99,
+                                  stem='Select the greatest prime factor.', parts=[])]}
+        similar = {'pool_unembedded': 0, 'results': [
+            dict(key=row['key'], neighbours=neighbours.get(row['key'], [])) for row in plan]}
+        card = {'generated': {'exercises': [{'items': ['Find the width of this 4 metre rectangle.']}]}}
+        kept, filtered, rejected = dedup.filter_plan(plan, similar, [('L02', 2, card, [])])
+        self.assertEqual([row['key'] for row in kept], ['Q1', 'Q5'])
+        self.assertEqual([row['key'] for row in filtered['results']], ['Q1', 'Q5'])
+        self.assertEqual({key: hit['closest'] for key, hit in rejected.items()},
+                         {'Q2': 'Q1', 'Q3': 'L02 exercise 1', 'Q4': 'near'})
