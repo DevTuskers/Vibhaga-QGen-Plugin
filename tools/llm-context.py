@@ -74,7 +74,7 @@ def slugify(text, words=5):
     toks=[x for x in toks if x not in stop and len(x)>1]
     return '-'.join(toks[:words]) or 'signal'
 
-def signal_key_map(signals_text):
+def signal_key_map(signals_text, *, include_fact=False):
     rows=[]; urls={}
     for line in signals_text.splitlines():
         if not line.startswith('|') or '---' in line or 'S#' in line: continue
@@ -88,6 +88,8 @@ def signal_key_map(signals_text):
             url=urls.get(ref.group(0),'') if ref else ''
         urls[sid]=url
         rows.append({'signal_id':sid,'signal_source_url':url,'signal_key':sid.lower()+'-'+slugify(fact)})
+        if include_fact:
+            rows[-1]['fact'] = fact
     return rows
 
 def parse_mix(spec):
@@ -101,9 +103,10 @@ def parse_mix(spec):
     return out
 
 def parse_cards(spec):
-    # S4/S9 style: L01=01,L02=02. Multi-lesson is passed through, though this
-    # v1 context compiler expects equal card ids and writer section choices.
-    return [x.split('=',1)[1] for x in spec.split(',')]
+    bindings = [re.fullmatch(r'([A-Za-z0-9_-]+)=(\d+)', x) for x in spec.split(',')]
+    if not all(bindings):
+        raise SystemExit('--card must use KEY=NN bindings')
+    return [m.groups() for m in bindings]
 
 def sha(text):
     return hashlib.sha256(text.encode('utf-8')).hexdigest()
@@ -112,7 +115,7 @@ def build(args):
     cards=parse_cards(args.cards)
     if len(cards)!=1:
         raise SystemExit('llm-context v1 supports one lesson card per external draft batch')
-    card=cards[0]
+    lesson_key, card=cards[0]
     b=brief(card,args.grade)
     sections=args.sections.split(',') if args.sections else default_sections(b)
     if not sections:
@@ -139,7 +142,7 @@ def build(args):
     if count != sum(mix.values()):
         raise SystemExit('--count must equal the sum of --difficulty-mix')
     task={
-        'grade': args.grade, 'card': card, 'lesson_id': args.lesson_id,
+        'grade': args.grade, 'card': card, 'lesson_key': lesson_key, 'lesson_id': args.lesson_id,
         'count': count, 'difficulty_mix': mix, 'medium': args.medium,
         'question_description_length': getattr(args,'question_description_length','small'),
         'sections': sections, 'task': args.task or 'Generate original practice questions anchored to the approved plan.',
@@ -177,7 +180,7 @@ def build(args):
     translation_path.write_text(translation_context,encoding='utf-8')
     manifest={
         'schema_version': 1,
-        'grade': args.grade, 'card': card, 'lesson_id': args.lesson_id,
+        'grade': args.grade, 'card': card, 'lesson_key': lesson_key, 'lesson_id': args.lesson_id,
         'medium': args.medium, 'sections': sections, 'difficulty_mix': mix,
         'count': count, 'bytes': len(full.encode('utf-8')), 'sha256': sha(full),
         'rule_excerpts': [{'path':r,'start':s} for r,s,_ in SECTIONS],

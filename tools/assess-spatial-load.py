@@ -242,6 +242,69 @@ VISUAL_TASK_CUES = (
     re.compile(r"\b(?:patterns?|sequences?)\b", re.I),
 )
 VISUAL_SHAPE = re.compile(r"\b(?:circles?|circular|shapes?|rims?|ovals?|paper|dis[ck]s?)\b", re.I)
+CONFIGURATION = re.compile(
+    r"\b(?:vertically opposite angles?|adjacent angles?|angles? (?:about|around|at) a point|"
+    r"angles? on (?:a|the) straight line|intersecting (?:lines|rays)|circle theorems?|"
+    r"composite solids?)\b", re.I)
+SUPPLIED_VISUAL = re.compile(r"\b(?:in|on|from|using) the (?:graph|diagram|figure|drawing|coordinate grid)\b", re.I)
+DRAW_VERB = r"(?:draw|sketch|construct|plot)"
+DRAW_TASK = re.compile(rf"^\s*{DRAW_VERB}\b", re.I)
+DRAW_REFERENCE = re.compile(
+    rf"\b(?:(?:{DRAW_VERB}|of|to|between|on|through|along|from)\s+(?:the|these|those)\s+|"
+    r"(?:given|existing)\s+)(?:(?:given|existing|intersecting|parallel|perpendicular|straight)\s+)*"
+    r"(?:lines?|rays?|segments?|angles?(?!\s+bisectors?\b)|circles?|triangles?|polygons?)\b", re.I)
+GEOMETRY_REFERENCE = re.compile(
+    r"\b(?:angles?|lines?|rays?|intersections?|vertices|vertex|solids?|faces?)\b|∠|\\angle\b", re.I)
+SYMBOL_BASE = r"(?:[A-Z]{2,3}|[A-Za-zΑ-Ωα-ω]|\\[a-zA-Z]+)"
+SYMBOL = rf"(?:{SYMBOL_BASE}|\{{\s*{SYMBOL_BASE}\s*\}})(?:\s*_\s*(?:\w|\{{\s*\w+\s*\}}))?"
+GIVEN_SYMBOL = re.compile(rf"(?<![\w\\]){SYMBOL}(?!\w|\s*_)")
+UNKNOWN_REQUEST = re.compile(
+    r"\s*(?i:(?:find|determine|calculate|evaluate|give|state|what is)\s+(?:the value of\s+)?|solve for\s+)"
+    rf"\$?\s*(?P<symbol>{SYMBOL})"
+    r"\s*\$?\s*(?i:and\s+(?:explain|justify)\b.*)?")
+GIVEN_RELATION = re.compile(r"=|\b(?:let|represents?|denotes?|satisfies|defined as)\b", re.I)
+PROMPT_BOUNDARY = re.compile(r"[!?;\n]+|(?<!\d)\.|\.(?!\d)|,\s*(?=(?:then|and)\b)|\s+then\s+", re.I)
+
+
+def supplied_configuration(text):
+    return any(DRAW_REFERENCE.search(clause) if DRAW_TASK.match(clause)
+               else CONFIGURATION.search(clause) for clause in PROMPT_BOUNDARY.split(text))
+
+
+def normalize_symbol(symbol):
+    return re.sub(r"[\s{}]", "", symbol)
+
+
+def uses_setup_configuration(text, setup):
+    if DRAW_TASK.match(text) or not supplied_configuration(setup):
+        return False
+    if GEOMETRY_REFERENCE.search(text):
+        return True
+    tasks = PROMPT_BOUNDARY.split(text)
+    independent_givens = [
+        clause for clause in (*PROMPT_BOUNDARY.split(setup), *tasks)
+        if GIVEN_RELATION.search(clause) and not (
+            GEOMETRY_REFERENCE.search(clause) or supplied_configuration(clause))
+    ]
+    for task in tasks:
+        if request := UNKNOWN_REQUEST.fullmatch(task):
+            symbol = normalize_symbol(request["symbol"])
+            if not any(normalize_symbol(given) == symbol
+                       for clause in independent_givens for given in GIVEN_SYMBOL.findall(clause)):
+                return True
+    return False
+
+
+def required_figure_reason(text, grade, *, setup=""):
+    prompt = "\n".join((setup, text)) if setup else text
+    if SUPPLIED_VISUAL.search(prompt) or supplied_configuration(text) or uses_setup_configuration(text, setup):
+        return "the task depends on a geometric configuration or visual given"
+    result = assess_question_text(prompt, grade)
+    if result["status"] == "FAIL" and (
+        result["components"]["E_entities"] or result["components"]["T_transformations"] >= 2
+    ):
+        return f"spatial load exceeds the grade benchmark for Grade {grade} ({result['benchmark']})"
+    return ""
 
 
 def preview_findings(question, trail, grade):
@@ -252,8 +315,17 @@ def preview_findings(question, trail, grade):
         return
     if any(assess_question_text(text, grade)["status"] == "FAIL" for text in (en, si)):
         yield "FAIL", "spatial load exceeds the grade benchmark; attach a question/part VDD or simplify the givens"
+    elif not all(has_prompt_table(text) for text in (en, si)):
+        yield "FAIL", "spatial task needs a question/part VDD or student-visible tabular givens; visual_note alone is not evidence"
     elif not isinstance(question.get("visual_note"), str) or not question["visual_note"].strip():
-        yield "FAIL", "spatial task needs a question/part VDD or an explicit visual_note for preview review"
+        yield "FAIL", "record in visual_note how the student-visible table supplies the spatial givens"
+
+
+def has_prompt_table(text):
+    lines = text.splitlines()
+    return any("|" in header and re.fullmatch(r"\s*\|?\s*:?-+:?\s*(?:\|\s*:?-+:?\s*)+\|?\s*", divider)
+               and all(cell.strip() for cell in row.strip().strip("|").split("|")) and "|" in row.strip().strip("|")
+               for header, divider, row in zip(lines, lines[1:], lines[2:]))
 
 
 def assess_staged_doc(staged_path: Path, grade: Optional[int] = None) -> List[Dict[str, Any]]:

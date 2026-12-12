@@ -127,9 +127,9 @@ def check_bilingual(en, si, where, si_key):
 
 Q_KEYS = {"n", "lessons", "stem", "stem_si", "figure", "figure_refs", "figure_asks", "approach", "approach_si", "final",
           "final_si", "parts", "check", "level", "difficulty",
-          "mechanic", "visual_note", *SIGNAL_FIELDS}
+          "mechanic", "visual_note", "requires_figure", *SIGNAL_FIELDS}
 P_KEYS = {"label", "text", "text_si", "figure", "figure_refs", "figure_asks", "approach", "approach_si", "final", "final_si",
-          "parts", "check", "level"}
+          "parts", "check", "level", "requires_figure"}
 TOP_KEYS = {"id_seed", "difficulty", "lessons", "figures", "figure_features", "questions", "batch_difficulties"}
 DIFFICULTIES = {"easy", "medium", "hard"}
 
@@ -237,7 +237,14 @@ def check_meta(node, where):
         die(f"{where}: check must be a string expression (got {chk!r})")
 
 
-def build_part(node, base_id, sort_order, depth, figures, base, where):
+def check_prompt_figure(node, where, ancestor_figure=False):
+    visible = ancestor_figure or bool(node.get("figure"))
+    if node.get("requires_figure") and not visible:
+        die(f"{where}: attach the required question/part VDD here or on an ancestor before building")
+    return visible
+
+
+def build_part(node, base_id, sort_order, depth, figures, base, where, ancestor_figure=False):
     if not isinstance(node, dict):
         die(f"{where}: a part must be a mapping")
     unknown = set(node) - P_KEYS
@@ -258,6 +265,7 @@ def build_part(node, base_id, sort_order, depth, figures, base, where):
     children = node.get("parts") or []
     if not isinstance(children, list):
         die(f"{where}: 'parts' must be a list")
+    visible = check_prompt_figure(node, where, ancestor_figure)
     check_sibling_labels(children, where)
     has_answer = answer_pair(node, where, required=not children)
     part_base = f"{base_id}/{label}"
@@ -276,7 +284,8 @@ def build_part(node, base_id, sort_order, depth, figures, base, where):
                              "final_answer_latex": node["final"],
                              "final_answer_latex_sinhala": node["final_si"]}
     out["sub_questions"] = [
-        build_part(child, part_base, i, depth + 1, figures, base, f"{where}.{child.get('label', i) if isinstance(child, dict) else i}")
+        build_part(child, part_base, i, depth + 1, figures, base,
+                   f"{where}.{child.get('label', i) if isinstance(child, dict) else i}", visible)
         for i, child in enumerate(children)
     ]
     return out
@@ -315,6 +324,7 @@ def build_question(node, index, figures, lessons, base, seed, default_difficulty
     children = node.get("parts") or []
     if not isinstance(children, list):
         die(f"{where} (q{n}): 'parts' must be a list")
+    visible = check_prompt_figure(node, f"{where} (q{n})")
     check_sibling_labels(children, f"{where} (q{n})")
     if children and (node.get("approach") is not None or node.get("final") is not None
                      or node.get("approach_si") is not None or node.get("final_si") is not None):
@@ -347,7 +357,8 @@ def build_question(node, index, figures, lessons, base, seed, default_difficulty
         out["answers"] = []
     if children:
         out["sub_questions"] = [
-            build_part(child, seed_q, i, 1, figures, base, f"{where} (q{n}).{child.get('label', i) if isinstance(child, dict) else i}")
+            build_part(child, seed_q, i, 1, figures, base,
+                       f"{where} (q{n}).{child.get('label', i) if isinstance(child, dict) else i}", visible)
             for i, child in enumerate(children)
         ]
     out["ingestion_metadata"] = {"needs_human_review": True}
