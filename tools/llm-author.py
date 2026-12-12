@@ -1,24 +1,19 @@
 #!/usr/bin/env python3
 """External-LLM draft authoring for vibhaga-qgen.
 
-SubQ drafts the English batch and initial Sinhala. Gemini performs a Sri Lankan
-O/L linguistic audit/repair. The output is an untrusted content.yaml draft that
-must still pass the ordinary qgen gates, independent critics, visual checks,
+Gemini drafts English and Sinhala. The output is an untrusted content.yaml draft
+that must still pass the ordinary qgen gates, independent critics, visual checks,
 and flagged-only publish proofs.
 """
-import argparse, copy, importlib.util, json, os, re, subprocess, sys, time, urllib.error, urllib.request, uuid
+import argparse, copy, importlib.util, json, re, subprocess, sys, time, uuid
 from pathlib import Path
 
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
+from _gemini import call_gemini, save_json
 from stem_quality import DESCRIPTION_RANGES, description_target
-
-SUBQ_API = 'https://api.subq.ai/v1/chat/completions'
-SUBQ_MODEL = 'subq-savant-1.4'
-OPENROUTER_API = 'https://openrouter.ai/api/v1/chat/completions'
-GEMINI_MODEL = 'google/gemini-3.8-flash'
 
 PART = {
     'type':'object','additionalProperties':False,
@@ -58,71 +53,6 @@ TRANSLATION_SCHEMA = {
         'properties':{'n':{'type':'integer'},'stem_si':{'type':'string'},'parts':{'type':'array','items':TR_PART},'approach_si':{'type':'string'},'final_si':{'type':'string'}},
     }}},
 }
-AUDIT_SCHEMA = {
-    'type':'object','additionalProperties':False,
-    'required':['issues','english_stem_warnings','corrected_questions'],
-    'properties':{
-        'issues':{'type':'array','items':{
-            'type':'object','additionalProperties':False,
-            'required':['question','issue_category','current_sinhala','suggested_natural_textbook_sinhala','explanation'],
-            'properties':{
-                'question':{'type':'string'},'issue_category':{'type':'string'},
-                'current_sinhala':{'type':'string'},'suggested_natural_textbook_sinhala':{'type':'string'},
-                'explanation':{'type':'string'},
-            }}},
-        'english_stem_warnings':{'type':'array','items':{'type':'string'}},
-        'corrected_questions':TRANSLATION_SCHEMA['properties']['questions'],
-    },
-}
-
-def save_json(path,obj):
-    path.write_text(json.dumps(obj,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
-
-def usage_of(payload):
-    u=payload.get('usage') or {}
-    return {'prompt_tokens':u.get('prompt_tokens',0),'completion_tokens':u.get('completion_tokens',0),'total_tokens':u.get('total_tokens',0),'cost':payload.get('cost') or u.get('cost')}
-
-def post_json(url,key,body,timeout=600):
-    req=urllib.request.Request(url,data=json.dumps(body).encode(),headers={
-        'Authorization':'Bearer '+key,'Content-Type':'application/json',
-    },method='POST')
-    try:
-        with urllib.request.urlopen(req,timeout=timeout) as r: return json.load(r)
-    except urllib.error.HTTPError as e:
-        raise RuntimeError(f'HTTP {e.code}: {e.read().decode("utf-8","replace")[:2000]}')
-
-def call_subq(run,messages,schema_name,schema,max_tokens=50000,reasoning='max'):
-    key=os.environ.get('SUBQ_API_KEY')
-    if not key: raise SystemExit('SUBQ_API_KEY is not in the environment')
-    payload=post_json(SUBQ_API,key,{
-        'model':SUBQ_MODEL,'messages':messages,'reasoning_effort':reasoning,'max_tokens':max_tokens,
-        'response_format':{'type':'json_schema','json_schema':{'name':schema_name,'strict':True,'schema':schema}},
-    })
-    save_json(run/f'{schema_name}-subq-response.json',payload)
-    choice=payload['choices'][0]
-    if choice.get('finish_reason')=='length': raise RuntimeError('SubQ response truncated at max_tokens')
-    text=choice['message'].get('content')
-    if not text: raise RuntimeError('SubQ returned no content')
-    return json.loads(text),usage_of(payload)
-
-def call_gemini(run,messages,schema_name,schema,max_tokens=50000,temperature=0.1):
-    key=os.environ.get('OPENROUTER_API_KEY')
-    if not key: raise SystemExit('OPENROUTER_API_KEY is not in the environment')
-    req=urllib.request.Request(OPENROUTER_API,data=json.dumps({
-        'model':GEMINI_MODEL,'messages':messages,'max_tokens':max_tokens,'temperature':temperature,
-        'response_format':{'type':'json_schema','json_schema':{'name':schema_name,'strict':True,'schema':schema}},
-    }).encode(),headers={
-        'Authorization':'Bearer '+key,'Content-Type':'application/json',
-        'HTTP-Referer':'https://app.devin.ai/','X-Title':'Vibhaga external LLM authoring',
-    },method='POST')
-    try:
-        with urllib.request.urlopen(req,timeout=300) as r: payload=json.load(r)
-    except urllib.error.HTTPError as e:
-        raise RuntimeError(f'OpenRouter HTTP {e.code}: {e.read().decode("utf-8","replace")[:2000]}')
-    save_json(run/f'{schema_name}-openrouter-response.json',payload)
-    choice=payload['choices'][0]
-    if choice.get('finish_reason')=='length': raise RuntimeError('Gemini response truncated')
-    return json.loads(choice['message']['content']),usage_of(payload)
 
 def normalize(x):
     if isinstance(x,dict):
@@ -251,7 +181,7 @@ def validate_generation(data,args,checker,signal_map=None):
     return errors
 
 def generation_messages(context,args,feedback=None):
-    system='''You are SubQ acting as a controlled draft writer inside vibhaga-qgen. The context bundle below is authoritative. Follow every qgen rule, especially scope-card exclusions, signal anchoring, accessible Sri Lankan contexts, bilingual-ready markdown, leaf-level checks, difficulty shape, exact mathematical logic, layout, and do-not-copy constraints.
+    system='''You are Gemini acting as a controlled draft writer inside vibhaga-qgen. The context bundle below is authoritative. Follow every qgen rule, especially scope-card exclusions, signal anchoring, accessible Sri Lankan contexts, bilingual-ready markdown, leaf-level checks, difficulty shape, exact mathematical logic, layout, and do-not-copy constraints.
 
 You are drafting only; Devin will mechanically validate and independently criticise the result. Your output must be correct on the first pass. Use only writer-safe lesson sections supplied in the context. Do not use or mimic worked examples, exercises, activities, existing/live question chains, or facts not stated in the stem.
 
@@ -297,34 +227,6 @@ Return strict schema JSON only.'''
     system += '\n\n# QGEN TRANSLATION CONTEXT\n\n' + translation_context
     return [{'role':'system','content':system},{'role':'user','content':'Translate this batch:\n```json\n'+json.dumps(english,ensure_ascii=False)+'\n```'}]
 
-def translation_payload(content):
-    out=[]
-    for q in content['questions']:
-        row={'n':q['n'],'stem_en':q['stem'],'stem_si':q.get('stem_si',''),'parts':[],'approach_en':q.get('approach',''),'approach_si':q.get('approach_si',''),'final_en':q.get('final',''),'final_si':q.get('final_si','')}
-        for p in q.get('parts') or []:
-            row['parts'].append({'label':p['label'],'text_en':p['text'],'text_si':p.get('text_si',''),'approach_en':p['approach'],'approach_si':p.get('approach_si',''),'final_en':p['final'],'final_si':p.get('final_si','')})
-        out.append(row)
-    return out
-
-def audit_messages(content,translation_context,feedback=None):
-    system='''You are Gemini acting as a dedicated Sinhala textbook linguistic critic for Sri Lankan G.C.E. O/L mathematics. Audit English source against Sinhala draft, then correct all Sinhala.
-
-Audit for: critical omissions; grammar/case/postposition errors; noun/adjective mismatches; physical/spatial mistranslations; translationese and blind prepositional calques; awkward third-person constructions; cross-lingual semantic errors such as ස්ථිර for exact; question–answer predicate symmetry; adjacent root-word repetition; and Sri Lankan O/L textbook connectors.
-
-Required style examples:
-- “single surd in simplest form” → සරලම තනි කරණියක් ලෙස
-- exact mathematical value/type → නිවැරදි / තථ්‍ය, never ස්ථිර
-- ලවයත් හරයත්, not ලවය සහ හරය යන දෙකම
-- prefer එම අගය over conversational ලැබෙන පිළිතුර
-- stiff colon splices become natural connectors such as “සූත්‍රය භාවිතයෙන් පහත පරිදි සුළු කළ හැකිය:”
-- mathematical centre is මැද/මද්‍ය/කේන්ද්‍රය, never මධ්‍යස්ථානය
-
-Before correcting, cross-check the English source. If the English stem is ambiguous, logically inconsistent, or missing an explicit imperative restatement, or the English approach lacks the opening rule or its reason, report it in english_stem_warnings instead of masking it. Also report missing exact-chain or formula/geometry bridges. Empty array if none.
-
-Corrected output rules: preserve every mathematical value, variable, KaTeX fragment, unit and part label exactly; units stay English symbols; never put Sinhala in \text{}; keep every paragraph short; return corrected_questions for every row even if unchanged. Use natural concise Sinhala in final_si when words are needed; preserve a maths-only final when it already answers the question.'''+('\n\n# QGEN TRANSLATION CONTEXT\n\n'+translation_context)
-    if feedback:
-        system+='\n\nMECHANICAL CORPUS-TERM GATE FEEDBACK — FIX EVERY VIOLATION EXACTLY:\n```text\n'+feedback[:12000]+'\n```'
-    return [{'role':'system','content':system},{'role':'user','content':'Audit and correct this bilingual batch:\n```json\n'+json.dumps(translation_payload(content),ensure_ascii=False)+'\n```'}]
 
 def merge_translation(english,tr):
     def required(value,field):
@@ -351,8 +253,6 @@ def merge_translation(english,tr):
             q['final_si']=required(t['final_si'],f"Q{q['n']} final_si")
     return out
 
-def apply_corrected(content,corrected_questions):
-    return merge_translation(content,{'questions':corrected_questions})
 
 def repair_terms(content):
     repl=[
@@ -390,16 +290,6 @@ def repair_terms(content):
     rec(content,[])
     return changes
 
-def write_audit(run,audit):
-    def cell(x): return str(x).replace('|','\\|').replace('\n','<br>')
-    lines=['# Gemini Sinhala linguistic audit','','| Question | Issue Category | Current Sinhala | Suggested Natural Textbook Sinhala | Explanation |','|---|---|---|---|---|']
-    if audit['issues']:
-        for x in audit['issues']:
-            lines.append('| '+' | '.join(cell(x[k]) for k in ['question','issue_category','current_sinhala','suggested_natural_textbook_sinhala','explanation'])+' |')
-    else: lines.append('| — | No issues found | — | — | — |')
-    lines.extend(['','## Upstream English stem warnings',''])
-    lines.extend(('- '+cell(x) for x in audit.get('english_stem_warnings') or []) or ['None.'])
-    (run/'llm-gemini-audit.md').write_text('\n'.join(lines)+'\n',encoding='utf-8')
 
 def content_doc(content,args):
     qs=[]
@@ -445,13 +335,14 @@ def parse_mix(spec):
         k,v=part.strip().split('=',1); out[k.strip().lower()]=int(v)
     return out
 
-def generate_validated(run,context,args,checker,usage,initial_feedback=None,stage='generation'):
-    feedback=initial_feedback or []
+def generate_validated(run,context,args,checker,usage):
+    feedback=[]
     gen_path=run/'llm-generation.json'
     for attempt in range(1,args.max_generation_attempts+1):
-        print(f'{stage} attempt {attempt}',flush=True)
-        cand,u=call_subq(run,generation_messages(context,args,feedback),'llm_generation',GEN_SCHEMA,reasoning=args.subq_reasoning)
-        usage['subq'].append({'stage':stage,'attempt':attempt,**u})
+        print(f'generation attempt {attempt}',flush=True)
+        cand,u=call_gemini(run,generation_messages(context,args,feedback),f'llm_generation_{attempt}',GEN_SCHEMA)
+        usage['gemini'].append({'stage':'generation','attempt':attempt,**u})
+        save_json(run/'llm-usage.json',usage)
         cand=normalize(cand)
         save_json(gen_path,cand)
         errors=validate_generation(cand,args,checker,signal_map_from_context(context))
@@ -474,10 +365,7 @@ def parse_args(argv=None):
     ap.add_argument('--id-seed')
     ap.add_argument('--reuse-generation',action='store_true')
     ap.add_argument('--reuse-translation',action='store_true')
-    ap.add_argument('--reuse-audit',action='store_true',help='reuse llm-gemini-audit.json when iterating tooling; never for a fresh content batch')
-    ap.add_argument('--max-generation-attempts',type=int,default=2)
-    ap.add_argument('--subq-reasoning',default='high',choices=['low','medium','high','max'],help='SubQ reasoning effort for English generation; translation stays high')
-    ap.add_argument('--max-upstream-regenerations',type=int,default=1,help='automatic English+Sinhala regeneration rounds after Gemini upstream stem warnings')
+    ap.add_argument('--max-generation-attempts',type=int,choices=(1,2),default=2)
     return ap.parse_args(argv)
 
 def main(argv=None):
@@ -493,7 +381,7 @@ def main(argv=None):
     translation_context=(translation_context_path.read_text(encoding='utf-8') if translation_context_path.exists() else '')
     translation_context+=f'\nPreserve the selected {args.question_description_length.title()} description profile in natural Sinhala, with equivalent detail, plain wording and no filler. Do not change mathematical difficulty.'
     checker=check_tool()
-    usage={'subq':[],'gemini':[]}
+    usage={'gemini':[]}
     gen_path=run/'llm-generation.json'
     if args.reuse_generation and gen_path.exists():
         english=normalize(json.loads(gen_path.read_text(encoding='utf-8')))
@@ -514,69 +402,15 @@ def main(argv=None):
     if args.reuse_translation and tr_path.exists():
         tr=json.loads(tr_path.read_text(encoding='utf-8'))
     else:
-        tr,u=call_subq(run,translation_messages(english,translation_context),'llm_initial_sinhala',TRANSLATION_SCHEMA,reasoning='high')
-        usage['subq'].append({'stage':'initial_translation',**u})
+        tr,u=call_gemini(run,translation_messages(english,translation_context),'llm_initial_sinhala',TRANSLATION_SCHEMA)
+        usage['gemini'].append({'stage':'initial_translation',**u})
+        save_json(run/'llm-usage.json',usage)
         save_json(tr_path,tr)
     content=merge_translation(english,tr)
-    repair_terms(content)
-
-    audit_path=run/'llm-gemini-audit.json'
-    if args.reuse_audit and audit_path.exists():
-        audit=json.loads(audit_path.read_text(encoding='utf-8'))
-        write_audit(run,audit)
-    else:
-        audit,u=call_gemini(run,audit_messages(content,translation_context),'llm_gemini_audit',AUDIT_SCHEMA)
-        usage['gemini'].append({'stage':'linguistic_audit',**u})
-        write_audit(run,audit)
-        save_json(audit_path,audit)
-    upstream_round=0
-    while audit.get('english_stem_warnings') and upstream_round < args.max_upstream_regenerations:
-        warnings=audit['english_stem_warnings']
-        save_json(run/'llm-english-stem-warnings.json',warnings)
-        upstream_round+=1
-        print(f'Gemini found upstream English stem warnings; automatic regeneration round {upstream_round}:')
-        print('\n'.join('- '+x for x in warnings))
-        regen_feedback=['Gemini upstream English warning — eliminate this root cause in the English source: '+x for x in warnings]
-        english,errors=generate_validated(run,context,args,checker,usage,regen_feedback,'upstream_regeneration')
-        if english is None:
-            print('upstream regeneration validation failed:',*errors,sep='\n- ')
-            return 2
-        errors=validate_generation(english,args,checker,signal_map_from_context(context))
-        (run/'llm-generation-validation.log').write_text(('PASS: 0 generation validation errors\n' if not errors else '\n'.join(errors)+'\n'),encoding='utf-8')
-        if errors:
-            print('upstream regeneration validation failed:',*errors,sep='\n- ')
-            return 2
-        diagram=[{'n':q['n'],'diagram_candidate':q['diagram_candidate'],'diagram_reason':q['diagram_reason']} for q in english['questions']]
-        save_json(run/'llm-diagram-candidates.json',diagram)
-        tr,u=call_subq(run,translation_messages(english,translation_context),'llm_initial_sinhala',TRANSLATION_SCHEMA,reasoning='high')
-        usage['subq'].append({'stage':'upstream_initial_translation','round':upstream_round,**u})
-        save_json(tr_path,tr)
-        content=merge_translation(english,tr)
-        repair_terms(content)
-        audit,u=call_gemini(run,audit_messages(content,translation_context),'llm_gemini_audit',AUDIT_SCHEMA)
-        usage['gemini'].append({'stage':'upstream_linguistic_audit','round':upstream_round,**u})
-        write_audit(run,audit)
-        save_json(run/'llm-gemini-audit.json',audit)
-    if audit.get('english_stem_warnings'):
-        save_json(run/'llm-english-stem-warnings.json',audit['english_stem_warnings'])
-        print('Gemini still reports upstream English stem warnings after automatic regeneration:')
-        print('\n'.join('- '+x for x in audit['english_stem_warnings']))
-        return 3
-    content=apply_corrected(content,audit['corrected_questions'])
     repair_terms(content)
     write_content(run,content_doc(content,args))
     code,out=draft_quality_gate(run,args.grade)
     (run/'llm-term-gate.log').write_text(out+'\n',encoding='utf-8')
-    for attempt in range(1,3):
-        if code==0: break
-        print(f'terminology repair pass {attempt}',flush=True)
-        audit2,u=call_gemini(run,audit_messages(content,translation_context,out),'llm_gemini_term_repair',AUDIT_SCHEMA)
-        usage['gemini'].append({'stage':'terminology_repair','attempt':attempt,**u})
-        content=apply_corrected(content,audit2['corrected_questions'])
-        repair_terms(content)
-        write_content(run,content_doc(content,args))
-        code,out=draft_quality_gate(run,args.grade)
-        (run/'llm-term-gate.log').write_text(out+'\n',encoding='utf-8')
     save_json(run/'llm-final-bilingual.json',content)
     smoke,smokeout=staged_smoke(run)
     (run/'llm-staged-smoke.log').write_text(smokeout+'\n',encoding='utf-8')
@@ -585,7 +419,7 @@ def main(argv=None):
         print('content.yaml failed build-staged smoke validation; see llm-staged-smoke.log')
         return 5
     if code!=0:
-        print('terminology/content gate still failing after Gemini repairs; see llm-term-gate.log')
+        print('terminology/content gate failed; correct locally before continuing, see llm-term-gate.log')
         return 4
     print('llm-author: ok — content.yaml written; ordinary qgen gates/critics still required')
     return 0

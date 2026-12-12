@@ -56,13 +56,13 @@ Used by the org `lesson-short-notes` skill. `WORK` holds `en.md`, `si.md`, `diag
 
 ## External-LLM draft authoring
 
-SubQ/Gemini can draft `content.yaml` inside the generate flow, but only as
-untrusted draft writers. `skills/external-llm-authoring` is the contract:
-writer-safe context compilation, strict-schema generation, Sinhala critic
-repair, terminology feedback, structural smoke validation, then the ordinary
-gates, independent critics, visual checks and flagged-only publish path. API
-keys stay in the calling shell environment; `tools/qgen-setup.py --external-llm`
-checks their presence without writing them to the admin env file.
+Gemini via OpenRouter can draft `content.yaml` only after plan approval and with
+`EXTERNAL_LLMS=Yes`. [External-LLM authoring](skills/external-llm-authoring/SKILL.md) uses
+writer-safe context, strict-schema English and Sinhala drafting, and mechanical validation.
+[Generate](skills/generate/SKILL.md) runs separate combined plan/accessibility and
+content/gloss reviews by default; it preserves the visual checks and flagged-only SQL-proof
+publish path. The provider key stays in the calling shell; `tools/qgen-setup.py --external-llm`
+checks it without writing it to the admin env file.
 
 ## Offline tests
 

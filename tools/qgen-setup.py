@@ -16,8 +16,8 @@ Keys (env var → env-file line; first non-empty source wins):
   VIBHAGA_ADMIN_AUTH_DB_URL     env (optional — Q3 falls back to DATABASE_URL)
   DATABASE_URL                  env (bind the Vibhaga-DB repo secret)
 Then: export VIBHAGA_ADMIN_ENV=<out> for every later command.
-`--external-llm` additionally verifies SUBQ_API_KEY and OPENROUTER_API_KEY are present in
-the shell environment for external draft authoring; they are never written to the env file.
+`--external-llm` additionally verifies OPENROUTER_API_KEY is present in the shell
+for Gemini calls; it is never written to the env file.
 Exit: 0 ready · 2 something required is missing (named).
 """
 from __future__ import annotations
@@ -31,7 +31,7 @@ REQUIRED = ["NEXT_PUBLIC_API_BASE_URL", "NEXT_PUBLIC_SUPABASE_URL", "NEXT_PUBLIC
             "VIBHAGA_ADMIN_EMAIL", "VIBHAGA_ADMIN_PASSWORD", "CF_ACCESS_CLIENT_ID", "CF_ACCESS_CLIENT_SECRET",
             "DATABASE_URL"]
 OPTIONAL = ["VIBHAGA_ADMIN_AUTH_DB_URL"]
-EXTERNAL_LLM_KEYS = ["SUBQ_API_KEY", "OPENROUTER_API_KEY"]
+EXTERNAL_LLM_KEYS = ["OPENROUTER_API_KEY"]
 
 
 def read_dotenv(p: Path) -> dict[str, str]:
@@ -111,7 +111,7 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="qgen-setup.py", description=__doc__.splitlines()[0])
     ap.add_argument("--out", default="/dev/shm/qgen-admin.env")
     ap.add_argument("--check-only", action="store_true", help="do not write the env file")
-    ap.add_argument("--external-llm", action="store_true", help="verify SUBQ_API_KEY and OPENROUTER_API_KEY for external draft authoring (never writes them to the admin env file)")
+    ap.add_argument("--external-llm", action="store_true", help="verify OPENROUTER_API_KEY for Gemini calls (never writes it to the admin env file)")
     a = ap.parse_args(argv)
     vals, missing = collect()
     for k in REQUIRED + OPTIONAL:

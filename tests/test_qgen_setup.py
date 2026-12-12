@@ -40,7 +40,7 @@ class QgenSetupTests(unittest.TestCase):
     def test_external_llm_keys_are_checked_but_not_written(self):
         with tempfile.TemporaryDirectory() as d:
             out = Path(d) / "x.env"
-            env = {**FULL, "VIBHAGA_ADMIN": "/nonexistent", "SUBQ_API_KEY": "synthetic-subq", "OPENROUTER_API_KEY": "synthetic-openrouter"}
+            env = {**FULL, "VIBHAGA_ADMIN": "/nonexistent", "OPENROUTER_API_KEY": "synthetic-openrouter"}
             with mock.patch.dict(os.environ, env, clear=True), \
                  mock.patch.object(qs, "preflight", return_value=[]), \
                  mock.patch("builtins.print") as pr:
@@ -50,7 +50,7 @@ class QgenSetupTests(unittest.TestCase):
             self.assertNotIn("SUBQ_API_KEY", written)
             self.assertNotIn("OPENROUTER_API_KEY", written)
             printed = " ".join(str(c) for c in pr.call_args_list)
-            self.assertIn("SUBQ_API_KEY", printed)
+            self.assertIn("OPENROUTER_API_KEY", printed)
             self.assertNotIn("synthetic-subq", printed)
             self.assertNotIn("synthetic-openrouter", printed)
 

@@ -16,7 +16,9 @@ def main(argv=None):
         print(f'{provider}: {len(rows)} call(s) · {tokens} token(s)' + (f' · ${cost:.4f}' if cost else ''))
         for row in rows:
             label=row.get('stage','call')+(f" attempt {row['attempt']}" if row.get('attempt') else '')
-            print(f'  {label}: {row.get("total_tokens",0)} token(s)')
+            print(f'  {label}: {row.get("total_tokens")} token(s) · input {row.get("prompt_tokens")}'
+                  f' · output {row.get("completion_tokens")}'
+                  + (f' · ${row["cost"]:.6f}' if row.get("cost") is not None else ' · cost not reported'))
     print('total: '+str(sum(x['total_tokens'] for x in totals.values()))+' token(s)' + (f" · ${sum(x['cost'] for x in totals.values()):.4f}" if any(x['cost'] for x in totals.values()) else ''))
     return 0
 

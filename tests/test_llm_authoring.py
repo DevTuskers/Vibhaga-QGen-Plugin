@@ -1,4 +1,4 @@
-import copy, importlib.util, json, tempfile, unittest
+import importlib.util, json, tempfile, unittest
 from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
@@ -11,6 +11,7 @@ def load(name, path):
     return mod
 
 la = load('llm_author', HERE.parent / 'tools' / 'llm-author.py')
+import _gemini
 lc = load('llm_context', HERE.parent / 'tools' / 'llm-context.py')
 
 
@@ -33,7 +34,7 @@ class LlmAuthorTests(unittest.TestCase):
     def args(self):
         return SimpleNamespace(count=1, difficulty_mix='easy=1,medium=0,hard=0')
 
-    def test_subq_client_uses_strict_schema_and_parses_mocked_json(self):
+    def test_gemini_client_uses_strict_schema_and_parses_mocked_json(self):
         class Resp:
             def __enter__(self): return self
             def __exit__(self, *args): return False
@@ -44,10 +45,10 @@ class LlmAuthorTests(unittest.TestCase):
             captured['body'] = json.loads(data.decode())
             return object()
         with tempfile.TemporaryDirectory() as d, \
-             mock.patch.dict('os.environ', {'SUBQ_API_KEY': 'synthetic'}), \
-             mock.patch.object(la.urllib.request, 'Request', side_effect=fake_req), \
-             mock.patch.object(la.urllib.request, 'urlopen', return_value=Resp()):
-            data, usage = la.call_subq(Path(d), [{'role': 'user', 'content': 'x'}], 'synthetic', {'type': 'object'})
+             mock.patch.dict('os.environ', {'OPENROUTER_API_KEY': 'synthetic'}), \
+             mock.patch.object(_gemini.urllib.request, 'Request', side_effect=fake_req), \
+             mock.patch.object(_gemini.urllib.request, 'urlopen', return_value=Resp()):
+            data, usage = la.call_gemini(Path(d), [{'role': 'user', 'content': 'x'}], 'synthetic', {'type': 'object'})
         self.assertEqual(data, {'questions': []})
         self.assertEqual(usage['total_tokens'], 3)
         self.assertTrue(captured['body']['response_format']['json_schema']['strict'])
@@ -175,10 +176,10 @@ class LlmAuthorTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'Q1.a approach_si: empty Sinhala translation'):
             la.merge_translation(en, tr)
 
-    def test_apply_corrected_accepts_gemini_corrected_questions_array(self):
+    def test_merge_accepts_gemini_translation_array(self):
         en = {'questions': [easy_question()]}
         rows = [{'n': 1, 'stem_si': 'නිවැරදි සිංහල', 'parts': [], 'approach_si': 'පියවර', 'final_si': 'පිළිතුර වේ'}]
-        merged = la.apply_corrected(en, rows)
+        merged = la.merge_translation(en, {'questions': rows})
         self.assertEqual(merged['questions'][0]['stem_si'], 'නිවැරදි සිංහල')
 
     def test_content_doc_strips_internal_metadata(self):
@@ -211,24 +212,18 @@ class LlmAuthorTests(unittest.TestCase):
         parsed = la.parse_args(args)
         self.assertEqual((parsed.external_llms, parsed.question_description_length, parsed.batch_difficulty),
                          ('no', 'small', 'easy'))
-        with mock.patch.object(la, 'call_subq') as subq, mock.patch.object(la, 'call_gemini') as gemini:
+        with mock.patch.object(la, 'call_gemini') as gemini:
             self.assertEqual(la.main(args), 2)
             self.assertEqual(la.main(args + ['--external-llms', 'No']), 2)
-        subq.assert_not_called()
         gemini.assert_not_called()
 
     def test_main_end_to_end_with_mocked_external_apis(self):
         gen = {'questions': [easy_question()]}
         tr_rows = [{'n': 1, 'stem_si': 'සිංහල', 'parts': [], 'approach_si': 'පියවර', 'final_si': 'පිළිතුර වේ'}]
-        audit = {'issues': [], 'english_stem_warnings': [], 'corrected_questions': copy.deepcopy(tr_rows)}
-        calls = {'subq': 0}
-        def fake_subq(run, messages, name, schema, *args, **kwargs):
-            calls['subq'] += 1
-            return (gen if calls['subq'] == 1 else {'questions': tr_rows}), {'total_tokens': 10, 'cost': 0}
         def fake_gemini(run, messages, name, schema, *args, **kwargs):
-            return audit, {'total_tokens': 5, 'cost': 0}
+            draft = gen if name == 'llm_generation_1' else {'questions': tr_rows}
+            return draft, {'total_tokens': 10, 'cost': 0}
         with tempfile.TemporaryDirectory() as d, \
-             mock.patch.object(la, 'call_subq', side_effect=fake_subq), \
              mock.patch.object(la, 'call_gemini', side_effect=fake_gemini), \
              mock.patch.object(la, 'term_gate', return_value=(0, 'OK')), \
              mock.patch.object(la, 'content_gate', return_value=(0, 'OK')):
@@ -241,34 +236,22 @@ class LlmAuthorTests(unittest.TestCase):
         self.assertEqual(rc, 0)
         self.assertIn('signal_key: s1-test-signal', content)
         self.assertNotIn('imperative_alignment', content)
-        self.assertEqual(len(usage['subq']), 2)
-        self.assertEqual(len(usage['gemini']), 1)
+        self.assertEqual([row['stage'] for row in usage['gemini']], ['generation', 'initial_translation'])
 
-    def test_main_automatically_regenerates_after_upstream_warning(self):
+    def test_main_stops_on_local_draft_gate_failure_without_another_api_call(self):
         gen = {'questions': [easy_question()]}
-        tr_rows = [{'n': 1, 'stem_si': 'සිංහල', 'parts': [], 'approach_si': 'පියවර', 'final_si': 'පිළිතුර වේ'}]
-        audits = [
-            {'issues': [], 'english_stem_warnings': ['synthetic upstream warning'], 'corrected_questions': copy.deepcopy(tr_rows)},
-            {'issues': [], 'english_stem_warnings': [], 'corrected_questions': copy.deepcopy(tr_rows)},
-        ]
-        calls = {'subq': 0, 'gemini': 0}
-        def fake_subq(run, messages, name, schema, *args, **kwargs):
-            calls['subq'] += 1
-            return (gen if calls['subq'] in (1, 3) else {'questions': tr_rows}), {'total_tokens': 1, 'cost': 0}
-        def fake_gemini(run, messages, name, schema, *args, **kwargs):
-            audit = audits[calls['gemini']]; calls['gemini'] += 1
-            return audit, {'total_tokens': 1, 'cost': 0}
+        tr = {'questions': [{'n': 1, 'stem_si': 'සිංහල', 'parts': [], 'approach_si': 'පියවර',
+                             'final_si': 'පිළිතුර වේ'}]}
         with tempfile.TemporaryDirectory() as d, \
-             mock.patch.object(la, 'call_subq', side_effect=fake_subq), \
-             mock.patch.object(la, 'call_gemini', side_effect=fake_gemini), \
-             mock.patch.object(la, 'term_gate', return_value=(0, 'OK')), \
+             mock.patch.object(la, 'call_gemini', side_effect=[(gen, {}), (tr, {})]) as api, \
+             mock.patch.object(la, 'term_gate', return_value=(1, 'synthetic gate failure')), \
              mock.patch.object(la, 'content_gate', return_value=(0, 'OK')):
             (Path(d) / 'llm-context.md').write_text('synthetic context', encoding='utf-8')
             rc = la.main(['--run', d, '--grade', '11', '--external-llms', 'yes', '--lesson-id', '00000000-0000-4000-8000-000000000001',
                           '--count', '1', '--difficulty-mix', 'easy=1,medium=0,hard=0', '--batch-difficulty', 'easy'])
-        self.assertEqual(rc, 0)
-        self.assertEqual(calls['subq'], 4)
-        self.assertEqual(calls['gemini'], 2)
+            self.assertIn('synthetic gate failure', (Path(d) / 'llm-term-gate.log').read_text())
+        self.assertEqual(rc, 4)
+        self.assertEqual(api.call_count, 2)
 
 
 class LlmContextTests(unittest.TestCase):

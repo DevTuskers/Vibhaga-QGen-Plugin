@@ -14,26 +14,22 @@ Open an S4–S8 skill only when a step needs a rule you do not know (a figure or
 No figures unless a question needs one. Never re-read a skill or corpus file already read; allow one
 `build` + one `ship` per fix round.
 
-1. Resolve [run inputs](#run-inputs) before setup; stop and ask if grade/exam is missing. Then `python3 tools/qgen-setup.py` → `export VIBHAGA_ADMIN_ENV=/dev/shm/qgen-admin.env` (one command; prints names only).
+1. Resolve [run inputs](#run-inputs) before setup; stop and ask if grade/exam is missing. Bind
+   `OPENROUTER_API_KEY` for the lean critic path. Run `python3 tools/qgen-setup.py --external-llm`
+   → `export VIBHAGA_ADMIN_ENV=/dev/shm/qgen-admin.env` (prints names only).
 2. Follow [coverage and lesson selection](#coverage-and-lesson-selection). For each chosen lesson,
    the writer reads `python3 tools/scope-cards.py brief <NN> --grade <g> --writer` and only the sections it plans
    to use via `python3 tools/scope-cards.py lesson <NN> --grade <g> --section <N.M>`. The writer never opens a lesson
    file directly and never reads card `worked_examples`, `exercises` or `activities`. Apply the [Room left and stop
    rule](#room-left-and-stop-rule).
 2b. **Creative signals** — [gather signals before sketching](#creative-signals-and-plan).
-3. Sketch the requested N lines plus reserves, then run similarity and build the critic-only sheet
-   ([plan format and commands](#creative-signals-and-plan)).
-   See [T143–T154](../../docs/TRAPS.md). Tips: Hard Q stems may leave R only as part (a) and must end on an H
-   leaf; `number_line` takes only non-negative endpoints and needs every drawn number (incl. step `1`) written in
-   the stem — write `$0, 1, 2, \ldots, 8$`; a maths-only `approach_si` identical to English fails Q2b
-   (`part_approach_no_sinhala`; `build-staged.py` now refuses it) — always add a Sinhala sentence to the approach. Easy pictograph parts are ONE read (one row, or a given count → its row); reading two rows and adding is M. A "Is X correct? Show your working" part is H — in a Medium batch ask the computation instead ("how many more …", "find the wrong entry").
-3b. **Plan critics** — follow [Plan-stage critics](#plan-stage-critics): the plan critic and the
-   [`qgen-accessibility-critic`](../../agents/qgen-accessibility-critic.md) review the same plan
-   round (rural-student accessibility — AGENTS rule 12). Select N candidates that are OK under
-   **both** and meet the requested lesson/band mix before rewriting. At most two rounds, the
-   second only for replacements. Never author unreviewed lines.
+3. Sketch and filter a reserve pool using the [plan commands](#creative-signals-and-plan).
+   With `EXTERNAL_LLMS=Yes`, Gemini drafts about 2.5×N signal-anchored candidates; with No, sketch locally.
+3b. Run [one combined plan and accessibility round](#plan-stage-critics). Select N lines OK under both
+   that meet the requested lesson/band mix. If short, report it before authoring or creating a session.
 4. Write `$A/content.yaml` (bilingual, readable layout, required `difficulty: easy|medium|hard` from the resolved input; `check:` on every leaf). Follow the [description profile](../creative-signals/SKILL.md#8-question-description-length); build blocks repeated stems and warns on length.
-   **External-LLM drafting option:** only for `EXTERNAL_LLMS=Yes`, use [`external-llm-authoring`](../external-llm-authoring/SKILL.md) after steps 1–3b approve the plan. For No, the lead authors without SubQ or Gemini. External output remains an untrusted draft; all later gates, critics and publish proofs are unchanged.
+   **External drafting:** only for `EXTERNAL_LLMS=Yes`, use [Gemini drafting](../external-llm-authoring/SKILL.md)
+   after plan approval. For No, author locally. External drafting does not bypass the critics or any gates.
    Write the English stem first, then write `stem_si` in the lesson's natural textbook Sinhala, not word for word.
    Follow [Writing natural Sinhala](../author-question-text/SKILL.md#writing-natural-sinhala) in every `*_si` field:
    look up each maths term for the grade in [the dictionary](../../terms/si-maths-terms.yaml) and put the English
@@ -57,8 +53,8 @@ No figures unless a question needs one. Never re-read a skill or corpus file alr
    for a full manual string. Then `run-gates.py ship …` (takes ~5 min for 10 questions; run in the background, not
    under a short timeout) → `sql-proof.py q2 <sid> --expected <N> --staged $A/staged.json --ids-file $A/ids.json` (`q2: ok`, `q2b: ok`, `q2c: ok`) →
    `embeddings-refresh --grade <g> --subject Mathematics`.
-7. Run the [batch self-check and critics](#batch-critique-and-fixes). Start the two critics together when
-   figures exist; at most three batch rounds, with unchanged chunks carried forward.
+7. Run the [batch self-check and one combined content/gloss round](#batch-critique-and-fixes).
+   Run a separate diagram critic only when figures exist. Apply MINORs without another API round.
 8. Coverage after, logbook line, report in plain English.
 
 ### Run inputs
@@ -72,7 +68,7 @@ values case-insensitively; ask for clarification instead of silently defaulting 
 | `LESSON_NO` | Use the supplied lesson number(s). Otherwise use [coverage](#coverage-and-lesson-selection) and choose in-scope lessons with room left and a suitable card. |
 | `QUESTION_DESCRIPTION_LENGTH` | Small (default), Medium or Large. Controls stem length and wording only, in both languages. |
 | `DIFFICULTY` | Easy (default), Medium or Hard. Drives planning, mathematical R/M/H checks, `content.yaml` and the session's difficulty tag independently of the stem profile. |
-| `EXTERNAL_LLMS` | Yes or No (default); also recognize `EXTERNA_LLMS`. No bypasses external authoring; Yes permits it only after normal plan approval. |
+| `EXTERNAL_LLMS` | Yes or No (default); also recognize `EXTERNA_LLMS`. No bypasses external drafting; Yes permits Gemini candidate sketches after signals, and bilingual drafting only after normal plan approval. |
 
 After lesson selection, record all five resolved values in a **Resolved inputs** table in
 `$A/RUN.md` (columns: input, resolved value, source — supplied/defaulted). Copy only that table
@@ -159,12 +155,12 @@ Optional generation history: [docs/MIGRATION.md](../../docs/migration/archive/hi
 | Step | Owner | Why |
 |---|---|---|
 | 1 scope statement · 2 dedup judgment · 3 plan | **lead** | judgment: what the lesson teaches, what counts as a copy |
-| 3b plan copy check · rural-accessibility check | **qgen-critic** · **qgen-accessibility-critic** | independent judgment on paths only; the critic is not told what you doubt |
+| 3b plan copy check · rural-accessibility check | **combined API critic** | independent judgment on paths only; the critic is not told what you doubt |
 | 4 `content.yaml` — stems, parts, answers, figure specs (which template, which stem numbers) | **lead** | the content *is* the product; external LLMs may draft only inside [`external-llm-authoring`](../external-llm-authoring/SKILL.md), after plan approval, and their output remains unreviewed until the lead and normal critics/gates accept it |
 | 5–6 `run-gates.py build` · 7 session create · 8–11 `run-gates.py ship` · 12 pre-critic lint FAILs | mechanical (delegable: give exact commands and the run dir; ask for exit codes + the quoted lines) | each is one command whose exit code is the verdict |
 | 6b the contact sheet look | **lead** | gates authoring; independent rendered-pixel judgment belongs to the diagram critic |
 | 13 diagram critique (batches with figures) | **qgen-diagram-critic** | independent description-match and mathematical-tidiness judgment from PNGs, not metrics alone |
-| 13 Sinhala technical gloss audit | **qgen-term-gloss-critic** | audit Sinhala text for missed English technical terms in parentheses; enforce strict anti-bloat boundary against curriculum maths terms |
+| 13 content and Sinhala technical gloss | **combined API critic** | one call from published SQL rows using both independent profiles |
 | 13 critic spawn, finding triage, R/M/H comparison · 14 fix decisions · 15 logbook line | **lead** | independence and judgment; the critic is not told what you doubt |
 
 ### Run layout (set once)
@@ -222,9 +218,14 @@ same two checkout paths in the critic's spawn prompt.
    without anything on `not_taught`, is school-appropriate and has a source you read. Write `$A/signals.md`
    (creative-signals §5). A batch spans ≥ 3 categories and ≥ 3 Sri Lankan signals.
 3. **Plan — one line per candidate** in `notes.md`, before any authoring, each anchored to one kept signal.
-   Record the target lesson coverage and band split. Sketch N primary lines plus max(2, ceil(N/4))
-   reserves in priority order. Tag every candidate with its lessons and difficulty band:
+   Record the target lesson coverage and band split. Tag every candidate with its lessons and difficulty band:
    `Q<n> · lessons: <keys> · band: <easy | medium | hard> · <skill / section> · <R/M/H per part> · signal: S<k> · students: <why it is interesting> · teachers: <what it adds> · closest: <question_id> (<score>) — differs because <task, not numbers> · figure: <template | hand-draw | none>`
+   With `EXTERNAL_LLMS=Yes` for a grade run, draft the unreviewed pool in one call:
+   `python3 tools/llm-plan.py --run "$A" --grade <g> --card <key>=<NN> --difficulty-mix easy=<a>,medium=<b>,hard=<c> --external-llms yes`.
+   Repeat `--card` for every bound lesson. The tool uses only kept signals, resolved inputs and
+   writer-safe briefs. It rounds up per band; ten Medium gives 25 candidates. With No, sketch N
+   primaries plus reserves yourself. In either case compare the abstract chains within the pool and
+   remove obvious repeats before critique.
    Name the exact builder in the plan (see the [lesson routing index](../figure-templates/catalogue.md#lesson-routing)).
    Use `finish()` only after writing why no listed builder can represent the givens without showing the answer.
    For each figure, record a givens table in `notes.md`:
@@ -240,8 +241,9 @@ same two checkout paths in the critic's spawn prompt.
    `$A/plan-items.yaml` (a list; one-sentence stem + one line per part is enough) and run
    `python3 $T similar --grade <g> --subject Mathematics --items $A/plan-items.yaml --out $A/similar-plan.json`
    (`--exam <slug>` for an exam pool). It prints the 5 nearest published questions per item with a score, flags a
-   `WARN` if any pool row has no vector yet (run `embeddings-refresh` for the pool, then re-run). Read each
-   neighbour's stem and parts (`questions show <id>` for the full row) and fill `closest:` with the top one; when a
+   `WARN` if any pool row has no vector yet (run `embeddings-refresh` for the pool, then re-run). The plan critic
+   reviews all candidate neighbours; the lead reviews the selected lines' neighbours and fills `closest:`
+   with the top one (`questions show <id>` for the full row). When a
    neighbour asks for the **same sequence of tasks** (e.g. "find the bearing · reverse it · walk back") with a new
    story or new numbers, change the plan, not the wording. A low similarity score is **not** a pass. Re-run
    `similar --items $A/content.yaml` once the spec is written.
@@ -251,7 +253,14 @@ same two checkout paths in the critic's spawn prompt.
    derivable (a pure shape to name) is dropped or put to the owner, never given an invented claim.
    The writer may read `similar-plan.json` neighbour rows only after sketching. Build
    `tools/dedup-sheet.py --grade <g> --card <key>=<NN> --plan $A/plan-items.yaml --similar $A/similar-plan.json
-   --out $A/dedup-sheet.md` for the plan critic; the writer does not read this full-text sheet.
+   --out $A/dedup-sheet.md` for a hand-written plan.
+   For the API pool, run `similar` on each emitted `plan-candidates-1.yaml`, `plan-candidates-2.yaml`, etc.
+   (20 candidates max per request) and save separate JSON files. Pass the full `--plan "$A/plan-candidates.yaml"`,
+   repeat `--similar` for the JSON shards, and add `--filter-plan "$A"` to the dedup command.
+   This drops high-overlap candidates using the existing numbers-masked fingerprint against candidate,
+   card, live-row and neighbour text. It writes survivor `plan-items.yaml`, `similar-plan.json` and the
+   requested sheet, plus `plan-filter.json`. Embedding scores still only rank. Check the surviving
+   coverage and band counts before paying for critique. The writer never opens the full-text dedup sheet.
    - **An H part is not just a longer chain** (owner ruling 2026-10-04, plan OD-8). If every step is a move the
      lesson's worked examples show in that order — "find the 9th term" by continuing the steps, "list the
      factors and pick the most" — it is M, and the critic will rate it so. Give each H part one real trigger:
@@ -260,33 +269,20 @@ same two checkout paths in the critic's spawn prompt.
      (`H: reverse`, `H: decide`, `H: justify`, `H: new context`).
 ### Plan-stage critics
 
-3b. **Plan critic (one fresh-context `qgen-critic` per round; [Devin runtime](devin-runtime.md)).**
-   Use this paths-only prompt:
+3b. **One combined plan and accessibility call (default).**
+   ```sh
+   python3 tools/llm-critic.py plan --plan "$A/plan-items.yaml" --similar "$A/similar-plan.json" \
+     --dedup "$A/dedup-sheet.md" --signals "$A/signals.md" --run-inputs "$A/run-inputs.md" \
+     --card "<scope-card path>" --report "wt/<topic>/critic/plan-r1.md"
    ```
-   Mode: plan
-   Critique the plan per your profile. Paths: plan-items <plan-items.yaml>; similar-plan <similar-plan.json>; dedup-sheet <dedup-sheet.md>; signals <signals.md>; run inputs <run-inputs.md>; cards <JSON list of card paths>; write the report to <wt/<topic>/critic/plan-rN.md>. [Previous report: <path>.]
-   ```
-   It checks each line's signal. The sighted critic compares each plan line's task chain
-   (sequence of operations, not numbers or story) with every card worked example, exercise and activity and every
-   live row. It answers per line `OK` or `REPLACE — <abstract task-chain reason>`; a matching chain must be replaced.
-   The reason states the chain without quoting source text. Round 1 judges all candidates including reserves.
-   After each round, choose any N currently OK lines from primaries and reserves that meet the target lesson
-   coverage and band split. Prefer primaries, but swap out an OK primary when needed to meet the mix.
-   If no such selection exists after round 1, rewrite REPLACE lines from the abstract reasons and re-run
-   `similar` and the dedup sheet for the replacements only. If a replacement uses a new eligible lesson,
-   include its card and source signals. Round 2 judges only those replacements against the same copy check.
-   Create the session only once the selection meets both count and mix. If no such selection exists after
-   round 2, report the shortfall to the owner rather than change the mix, author an unjudged line or run a third round.
-   **Accessibility critic (one fresh-context [`qgen-accessibility-critic`](../../agents/qgen-accessibility-critic.md)
-   per round, run alongside the plan critic).** Use this paths-only prompt:
-   ```
-   Mode: plan
-   Critique the plan's accessibility per your profile. Paths: signals <signals.md>; plan-items <plan-items.yaml>; notes <notes.md>; run inputs <run-inputs.md>; cards <JSON list of card paths>; write the report to <wt/<topic>/critic/plan-access-rN.md>. [Previous report: <path>.]
-   ```
-   It answers per line `OK` or `REPLACE` against AGENTS rule 12: the setting must be picturable by a
-   rural Sri Lankan student without outside knowledge, every needed fact must be stated in the stem,
-   and the difficulty must be mathematical. Only lines OK under **both** critics may be selected;
-   rewrite or drop REPLACE lines on the same two-round budget.
+   Repeat `--card` for every bound lesson. The script reads only these purpose-built artifacts and
+   calls both profiles in a new context, never actor notes or hints (T25). Read both per-line sections
+   and **Could not check**. REPLACE on either axis disqualifies that line; unresolved required checks
+   disqualify the round. NOT SATISFIED on rejected reserves alone does not prevent selecting N lines OK
+   under both checks. Keep the requested coverage and band mix and record the selected lines and closest
+   task-chain evidence in `notes.md`; give the writer only abstract copy reasons. If fewer than N qualify,
+   report the shortfall. Do not author unjudged lines, create a session, or silently buy another round.
+   For an explicitly chosen workflow fallback see [Devin runtime](devin-runtime.md).
 4. **Author `content.yaml`** (`id_seed`, `lessons:` key map, `figures:` key map, `questions:`
    with `n`, `lessons`, `stem`, `figure`, `parts[label, text, figure, approach, final]`; `build-staged.py` docstring):
    - **Stem** — [`author-question-text`](../author-question-text/SKILL.md) §1a + §3: `$…$`/`$$…$$`, never Sinhala
@@ -425,54 +421,28 @@ same two checkout paths in the critic's spawn prompt.
     sees the batch. For a reasoning part, ask for the result and justification without giving away the method.
     `--existing` may WARN a new question against a row from another session — expected: a resemblance
     across sessions is advisory; judge it, do not auto-fail it.
-13. **Critique — a fresh-context `qgen-critic`** ([profile](../../agents/qgen-critic.md);
-    [Devin runtime](devin-runtime.md)). Spawn it with **paths only**, in exactly this shape
-    (bracketed clauses are optional):
+13. **One combined content and Sinhala technical-gloss call (default, 1–12 questions).**
+    Gather fresh Q4 evidence read-only, then run:
+    ```sh
+    python3 tools/critic-read.py "<sid>" --out "wt/<topic>/critic/r1/rows" --corpus "<corpus checkout>"
+    python3 tools/llm-critic.py batch --rows "wt/<topic>/critic/r1/rows" \
+      --run-inputs "$A/run-inputs.md" --report "wt/<topic>/critic/r1/batch.md"
     ```
-    Critique playground batch <sid> per your profile. Paths: plugin <plugin checkout>; corpus <corpus checkout>;
-    content-DB env <Vibhaga-DB/.env>; visual-check output <wt/<topic>/vc>; run inputs <run-inputs.md>; write the report to
-    <wt/<topic>/critic/rN/content/rN.md>. [VIBHAGA_ADMIN=<Admin checkout> VIBHAGA_WEB=<Web checkout>.]
-    [Chunk: questions <n..m>.] [Previous report: <path>.] [Previous rows: <path>.]
-    ```
-    Never `content.yaml`, claim sets, staged docs, notes or a hint about which items you doubt (**T25**). **One
-    critic for the whole batch** (≤ 12 questions — profile §7). Supply Admin/Web paths if the checkouts
-    are not siblings (e.g. in a worktree) and pass the corpus path through to `critic-read.py`. Give each
-    critic its own report directory in each round so row
-    outputs cannot collide. The content critic is
-    **image-blind**: its could-not-check list names the figure look, owned independently by the diagram critic below.
-    Compare its R/M/H with your plan line: a gap of more than one level on a part is a
-    MINOR. `critic-read.py` also writes `brief.txt` beside the rows — the session's own scope pack — so the critic
-    opens the lesson Markdown only at the sections a finding needs, never whole.
-    Start a fresh-context [`qgen-diagram-critic`](../../agents/qgen-diagram-critic.md) alongside the content critic
-    when the host supports concurrency; their inputs are independent. Skip it for figureless batches.
-    One diagram critic per batch (≤12 questions), paths only, with this prompt:
-    ```
-    Critique the diagrams of playground batch <sid> per your profile. Paths: plugin <checkout>; content-DB env <Vibhaga-DB/.env>; visual-check output <wt/<topic>/vc>; write the report to <wt/<topic>/critic/rN/diagram/diagram-rN.md>. [Chunk: questions <n..m>.] [Previous report: <path>.] [Previous rows: <path>.]
-    ```
-    On re-runs add only the previous critic report and rows/hashes paths, never actor files or hints (T25).
-    Start a fresh-context [`qgen-term-gloss-critic`](../../agents/qgen-term-gloss-critic.md) to audit Sinhala technical
-    terms and parenthetical English glosses:
-    ```
-    Audit Sinhala technical terms and English glosses for playground batch <sid> per your profile. Paths: plugin <checkout>; content-DB env <Vibhaga-DB/.env>; write the report to <wt/<topic>/critic/rN/gloss/gloss-rN.md>. [Chunk: questions <n..m>.] [Previous report: <path>.]
-    ```
-    The gloss critic checks that every complex/unfamiliar technical, scientific, infrastructure, apparatus, and IT term has its
-    standard English equivalent in parentheses right next to the Sinhala term, while enforcing zero bloat (core curriculum maths
-    terms from `terms/si-maths-terms.yaml` and everyday conversational words must never be glossed).
-14. **Fix and re-critique, at most three batch rounds** (five total including plan rounds). After round 3,
-    stop and report open BLOCKERs, MAJORs or unresolved required checks as owner notes, not SATISFIED.
-    SATISFIED requires all applicable critics at 0 BLOCKER and 0 MAJOR
-    (diagram critic not applicable for figureless batches), with no unresolved required checks. Fix every BLOCKER/MAJOR; fix a
-    MINOR only when it is a one-line edit, otherwise write it down as an owner note (with the reason) — a MINOR
-    alone never buys another critic round (lean runs, owner ruling 2026-10-20). A fix is: edit `content.yaml` (same `id_seed`, `n`, labels) → `run-gates.py build` → 6b (only
-    for a figure that changed) → `run-gates.py ship` (`doc put`; `--session-check` only if a figure or stem changed)
-    → Q2 each time; Q3 runs itself after every write, or by MCP after the **last** republish on a `q3: PENDING`
-    laptop. Then `python3 tools/critic-read.py hashes <sid>` prints `Q<n> <sha256>` per question — diff it against
-    the previous round's hashes and re-spawn a **fresh** critic, with `Previous report: <path>`, only for chunks
-    holding ≥1 changed question; a chunk with no changes carries its verdict (record that in the ledger — profile
-    §6: CARRIED / FIXED / OPEN / REGRESSED by hash). Diagram fixes use this same edit → build → ship loop;
-    re-run visual-check mode 1 into `wt/<topic>/vc` so the fresh diagram critic sees current PNGs, not stale renders.
-    Re-run the diagram critic with `critic-read.py --previous`; carry per figure only when both the question and
-    PNG hashes match (diagram profile §6). Never ask the same critic twice. **Sinhala-fluency MINORs are must-fix: apply the critic's rewrite.**
+    Set `DATABASE_URL` or pass `--db-env` to the first command. For a non-default corpus use the same
+    `--corpus` on both commands. For non-sibling Admin/Web checkouts pass `--admin` and `--web` or set their
+    env vars. For figures pass `--visual wt/<topic>/vc/report.json`; content is image-blind. Start the
+    unchanged [diagram critic](../../agents/qgen-diagram-critic.md) separately for those batches only
+    ([Devin runtime](devin-runtime.md)). Never send `content.yaml`, staged docs, claims, notes or author hints.
+    Read the Markdown report, companion JSON (`verdict`, `blockers`, `majors`, `minors`, `report_path`)
+    and per-call usage JSON. Compare independent R/M/H with the plan. Missing or incomplete is not SATISFIED.
+    Do not silently switch to a workflow or start a second call when the API fails.
+14. **Fix locally; one combined batch round by default.** Apply MINORs, including Sinhala fluency
+    rewrites, without another API round. Fix actionable BLOCKERs/MAJORs with the same build, ship
+    (with required owner authorization for destructive replacement), and Q2/Q3. Preserve `id_seed`,
+    `n` and labels. Record what changed and stored row hashes after republish. A pre-fix report is
+    not a post-fix verdict: disclose repaired-but-not-independently-rechecked findings and report unresolved
+    findings or checks as owner notes. For changed figures repeat the render and diagram checks with current
+    PNGs; unchanged figure handling stays under the diagram profile. Never lower review flags.
 15. **Logbook line** — one dated entry in the plan logbook (private Docs repo): session id, N questions / parts /
     figures, the publish and Q2/Q3 lines, the coverage before → after diff (§5 item 5), critic rounds and verdicts,
     owner questions, effort. Add an ID-free line to
@@ -487,7 +457,7 @@ same two checkout paths in the critic's spawn prompt.
 - [ ] 2 coverage-before.json saved · lessons picked (None/Thin + card) __ ; dedup: existing.json rows = __ ; stems compared: __
 - [ ] 2b signals.md: __ kept of __ · __ searches · __ categories · __ Sri Lankan
 - [ ] 3 plan: N lines, each with signal + students/teachers rubric, rubric checked, rule 3 checked · similar-plan.json saved, every line names its closest row
-- [ ] 3b plan critic + accessibility critic both OK on the selected N · reports saved under critic/
+- [ ] 3b both combined plan audits OK on the selected N · report and usage saved under critic/
 - [ ] 4 content.yaml + second-method results per leaf in notes.md
 - [ ] 5 run-gates build exit 0 — gates.json: audit + vdd-check per figure (hand-drawn too), staged.json, ids.json = N ids, check-answers, markdown-gate 0 BLOCKED, layout 0 FAIL, mode 1, lint
 - [ ] FRICTION.md lines: __
@@ -496,10 +466,10 @@ same two checkout paths in the critic's spawn prompt.
 - [ ] 8–11 run-gates ship exit 0: validate clean · doc get matches staged · --session no CLIPPED · signatures_at_risk 0
       · publish k/n + read-back + t77 + provenance quoted in notes.md · q2: ok · q3: ok (auto) or PENDING → MCP noted
 - [ ] 12 precritic-lint: 0 FAIL · every WARN read
-- [ ] 13 critic r1 spawned with paths only · verdict ____
+- [ ] 13 content/gloss critic called with SQL-pack paths only · verdict and usage ____
 - [ ] 13 diagram critic diagram-r1 spawned alongside content critic if supported, paths only · verdict ____ (or figureless: skipped)
-- [ ] 14 rounds (max 3): both critics SATISFIED or open findings reported to owner · fresh PNGs after diagram fixes · hashes diffed · unchanged chunks CARRIED in ledger
-      · every finding FIXED or an owner note · Q2 + Q3 ok after the last republish
+- [ ] 14 one combined batch round by default · MINOR rewrites applied · unrechecked/open findings disclosed
+      · fresh PNGs after diagram fixes · hashes recorded · Q2 + Q3 ok after the last republish
 - [ ] 15 logbook line written · ID-free line added to MIGRATION.md
 ```
 
@@ -549,7 +519,7 @@ For an Easy question, "new" means one of these: a context the lesson does not us
 ### Room left and stop rule
 
 - **Room left, not just row count.** Have the plan critic check the dedup sheet, not the writer. If the live rows already use every card section task and every `difficulty_hooks` entry at the target band, the lesson is **full**. Skip it and take the next thin lesson.
-- **Stop rule.** At most two [plan rounds](#plan-stage-critics). Discard still-REPLACE candidates and select from the OK pool as above.
+- **Stop rule.** One [combined plan round](#plan-stage-critics) by default. Discard REPLACE candidates and select from the OK pool as above.
   After two copy MAJORs on one slot (plan or batch), stop rewriting it. Use an eligible alternative from a different
   lesson only when it preserves that mix (`playground-publish.py session update <sid> --lessons …` adds a lesson
   after session creation), or drop the question and report the shortfall to the owner. This never allows a third plan round.
@@ -581,8 +551,8 @@ For an Easy question, "new" means one of these: a context the lesson does not us
    student `GET /v1/questions` is supporting evidence only (§1).
 7. `sql-proof.py q3` prints `q3: ok` on the merged project for the actor — an admin identity that
    exists there.
-8. The last fresh `qgen-critic`, and, for figures, `qgen-diagram-critic`, and `qgen-term-gloss-critic` reported SATISFIED; every BLOCKER, MAJOR and MINOR on the way is FIXED (republished
-   flagged) or recorded as an owner question.
+8. Report the actual combined and applicable diagram verdicts. Every finding is fixed (republished
+   flagged when authorized) or recorded as an owner question. Disclose fixes not independently rechecked.
 9. The ledger (session id, question ids) is in the run's logbook entry.
 
 ## 6. Keep this skill alive
