@@ -90,7 +90,7 @@ HYPOTHETICAL = re.compile(r'\b(?:suppose|assume|imagine|hypothetical(?:ly)?|for 
 
 def numbers(text):
     text = re.sub(r'(?<=\d)[, ](?=\d{3}\b)', '', text).replace('−', '-')
-    return {Decimal(value) for value in re.findall(r'(?<![\w.])[+-]?\d+(?:\.\d+)?', text)}
+    return {Decimal(value) for value in re.findall(r'(?<![\w.])[+-]?(?:\d+(?:\.\d+)?|\.\d+)', text)}
 
 
 def pool_issues(items, facts, grade=None):

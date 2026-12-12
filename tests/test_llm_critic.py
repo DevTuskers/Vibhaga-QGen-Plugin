@@ -242,6 +242,16 @@ class PlanPoolTests(unittest.TestCase):
         item['stem'] = 'There are 18.0 beds.'
         self.assertEqual(draft.pool_issues([item], {'S1': fact}), [])
 
+    def test_signal_grounding_counts_decimals_without_a_leading_zero(self):
+        fact = 'There are 18 metres of tape.'
+        item = dict(key='Q1', signal='S1', signal_fact=fact, framing='factual',
+                    task_chain='compare', stem=fact, parts=['Use .6 metres of tape.'])
+        self.assertEqual(draft.pool_issues([item], {'S1': fact}),
+                         ['Q1: invented quantities must be framed as hypothetical'])
+        fact = item['signal_fact'] = item['stem'] = 'There are 18 metres of tape and 0.60 metres of string.'
+        item['parts'] = ['Use .6 metres of string.']
+        self.assertEqual(draft.pool_issues([item], {'S1': fact}), [])
+
     def test_standalone_drawing_plan_needs_no_supplied_figure(self):
         fact = 'A school is making signs.'
         item = dict(key='Q1', signal='S1', signal_fact=fact, framing='factual',
