@@ -74,7 +74,7 @@ def slugify(text, words=5):
     toks=[x for x in toks if x not in stop and len(x)>1]
     return '-'.join(toks[:words]) or 'signal'
 
-def signal_key_map(signals_text):
+def signal_key_map(signals_text, *, include_fact=False):
     rows=[]; urls={}
     for line in signals_text.splitlines():
         if not line.startswith('|') or '---' in line or 'S#' in line: continue
@@ -88,6 +88,8 @@ def signal_key_map(signals_text):
             url=urls.get(ref.group(0),'') if ref else ''
         urls[sid]=url
         rows.append({'signal_id':sid,'signal_source_url':url,'signal_key':sid.lower()+'-'+slugify(fact)})
+        if include_fact:
+            rows[-1]['fact'] = fact
     return rows
 
 def parse_mix(spec):

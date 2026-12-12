@@ -168,22 +168,32 @@ class PlanPoolTests(unittest.TestCase):
             run = Path(d)
             (run / 'run-inputs.md').write_text('resolved medium')
             (run / 'signals.md').write_text(
-                '| S1 | synthetic | A school garden | https://example.test/read | fit | yes | yes |\n')
-            item = dict(stem='A garden has rows.', parts=['Find the total.'], signal='S1',
+                '| S1 | synthetic | A school garden has 18 beds | https://example.test/read | fit | yes | yes |\n')
+            item = dict(stem='A school garden has 18 beds.', parts=['Find the total.'], signal='S1',
                         lessons=['2.2 Synthetic section'], band='medium', section='2.2', levels='M',
                         task_chain='multiply then compare', students='familiar place',
-                        teachers='dependent steps', figure='none')
+                        teachers='dependent steps', figure='none', signal_fact='18 beds', framing='factual')
+            diverse = [dict(item, task_chain=chain) for chain in
+                       ('multiply compare', 'divide classify', 'subtract estimate',
+                        'add justify', 'order select') for _ in range(5)]
             scope = draft.scope_tools()
             args = ['--run', d, '--grade', '6', '--card', 'L02=02', '--difficulty-mix',
                     'medium=10', '--external-llms', 'yes']
             with patch.object(draft, 'scope_tools', return_value=scope), \
                  patch.object(scope, 'brief', return_value='writer safe scope') as brief, \
-                 patch.object(draft, 'call_gemini', return_value=({'items': [item] * 29}, {})) as api:
+                 patch.object(draft, 'call_gemini',
+                              side_effect=[({'items': [dict(item, stem='A garden has 12 beds.')] * 29}, {}),
+                                           ({'items': diverse + [item] * 4}, {})]) as api:
                 self.assertEqual(draft.main(args), 0)
-            api.assert_called_once()
+            self.assertEqual(api.call_count, 2)
             schema = api.call_args.args[3]['properties']['items']['items']['properties']
             self.assertEqual(schema['lessons']['items']['enum'], ['L02'])
+            self.assertEqual(schema['signal']['enum'], ['S1'])
             self.assertIn('Reserve candidates may reuse signals', api.call_args.args[1][0]['content'])
+            repair = json.loads(api.call_args.args[1][1]['content'])['repair']
+            self.assertTrue(any('distinct mathematical task chains' in msg for msg in repair))
+            self.assertTrue(any('use a quantity' in msg for msg in repair))
+            self.assertTrue(any('framed as hypothetical' in msg for msg in repair))
             brief.assert_called_once_with('02', 6)
             first, last = (yaml.safe_load((run / f'plan-candidates-{n}.yaml').read_text()) for n in (1, 2))
             self.assertEqual((len(first), len(last), last[-1]['key']), (20, 5, 'Q25'))
@@ -192,6 +202,14 @@ class PlanPoolTests(unittest.TestCase):
                 draft.checked_candidates({'items': [item] * 29}, {'easy': 1, 'medium': 25}, {'L02'}, {'S1'})
             with self.assertRaisesRegex(ValueError, 'unknown or missing lesson'):
                 draft.checked_candidates({'items': [item]}, {'medium': 1}, {'L02', 'L03'}, {'S1'})
+
+    def test_hypothetical_task_must_signpost_invented_quantities(self):
+        fact = 'There are 18 beds.'
+        item = dict(key='Q1', signal='S1', signal_fact='18 beds', framing='hypothetical',
+                    task_chain='multiply compare', stem='There are 18 beds with 3 shoots each.', parts=[])
+        self.assertIn('mark the hypothetical assumptions', draft.pool_issues([item], {'S1': fact})[0])
+        item['stem'] = 'Suppose each of the 18 beds has 3 shoots.'
+        self.assertEqual(draft.pool_issues([item], {'S1': fact}), [])
 
     def test_rejects_mechanical_copies_but_does_not_use_neighbour_score_as_verdict(self):
         def item(n, stem):
