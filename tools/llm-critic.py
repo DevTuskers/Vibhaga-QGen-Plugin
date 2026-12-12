@@ -292,11 +292,14 @@ def main(argv=None):
     for field in ('plan', 'similar', 'dedup', 'signals'):
         plan.add_argument('--' + field, required=True, type=Path)
     plan.add_argument('--card', action='append', required=True, type=Path)
+    plan.add_argument('--max-tokens', type=int, help='override the plan review output token budget')
     batch.add_argument('--rows', required=True, type=Path)
     for flag in ('visual', 'admin', 'web'):
         batch.add_argument('--' + flag, type=Path)
     batch.add_argument('--corpus', help='checkout used by critic-read (default: VIBHAGA_CORPUS or sibling)')
     args = parser.parse_args(argv)
+    if args.stage == 'plan' and args.max_tokens is not None and args.max_tokens < 1:
+        parser.error('--max-tokens must be positive')
     target = args.report.resolve()
     artifact = target.with_suffix('.json')
     if target.suffix != '.md' or target.exists() or artifact.exists():
@@ -312,8 +315,9 @@ def main(argv=None):
         inputs['run-inputs.md'] = read(args.run_inputs)
         target.parent.mkdir(parents=True, exist_ok=True)
         if args.stage == 'plan':
+            max_tokens = args.max_tokens or min(50000, max(16000, 1200 * len(keys)))
             result, usage = call_gemini(target.parent, messages('plan', inputs, keys), name, PLAN,
-                                        max_tokens=16000)
+                                        max_tokens=max_tokens)
             validate(result, PLAN)
             lines, verdict = plan_report(result, keys, target)
             if result['required_unchecked']:

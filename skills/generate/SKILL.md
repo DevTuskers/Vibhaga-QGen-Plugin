@@ -296,7 +296,9 @@ same two checkout paths in the critic's spawn prompt.
      --card "<scope-card path>" --report "wt/<topic>/critic/plan-r1.md"
    ```
    Repeat `--card` for every bound lesson. The script reads only these purpose-built artifacts and
-   calls both profiles in a new context, never actor notes or hints (T25). Read both per-line sections
+   calls both profiles in a new context, never actor notes or hints (T25). The plan output budget scales
+   with candidate count (16,000–50,000 tokens); use `--max-tokens` for an explicit override.
+   Read both per-line sections
    and **Could not check**. REPLACE on either axis disqualifies that line; unresolved required checks
    disqualify the round. NOT SATISFIED on rejected reserves alone does not prevent selecting N lines OK
    under both checks. Keep the requested coverage and band mix. When selecting for external drafting,

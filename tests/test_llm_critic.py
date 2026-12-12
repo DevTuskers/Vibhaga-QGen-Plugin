@@ -25,6 +25,25 @@ dedup = load('dedup-sheet')
 
 
 class LlmCriticTests(unittest.TestCase):
+    def test_plan_budget_scales_for_25_candidates_and_accepts_override(self):
+        keys = [f'Q{n}' for n in range(1, 26)]
+        result = dict(items=[dict(key=k, plan='OK', accessibility='OK', copy_band_signal='Different chain',
+                                  accessibility_check='All facts stated') for k in keys],
+                      required_unchecked=[], notes=[])
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            request = root / 'run-inputs.md'
+            request.write_text('synthetic')
+            args = ['plan', '--run-inputs', str(request)]
+            for flag in ('plan', 'similar', 'dedup', 'signals', 'card'):
+                args += [f'--{flag}', str(request)]
+            with patch.object(critic, 'plan_inputs', return_value=({}, keys)), \
+                 patch.object(critic, 'call_gemini', return_value=(result, {})) as api:
+                self.assertEqual(critic.main(args + ['--report', str(root / 'scaled.md')]), 0)
+                self.assertEqual(critic.main(args + ['--report', str(root / 'override.md'),
+                                                      '--max-tokens', '36000']), 0)
+            self.assertEqual([call.kwargs['max_tokens'] for call in api.call_args_list], [30000, 36000])
+
     def test_one_plan_call_checks_both_profiles_and_counts_each_replaced_line_once(self):
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
