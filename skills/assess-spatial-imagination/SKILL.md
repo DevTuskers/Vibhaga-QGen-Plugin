@@ -124,8 +124,9 @@ Avoid domain jargon overload. If using a real-world scenario (e.g. cricket pitch
 The generation build checks circle/shape positions, folds, rim-shape comparisons and visual patterns
 in stems and part prompts. If the description exceeds the grade benchmark, attach a prompt VDD or
 simplify the givens; an answer diagram does not make the prompt solvable. For a text-only problem
-below the threshold, record the specific text or table evidence in the question's private
-`visual_note` so the critic can confirm the student preview is unambiguous.
+below the threshold, include the spatial givens in a student-visible table in both languages and
+record how it supplies them in the question's private `visual_note`. A note alone cannot replace
+the givens. The critic still checks that the table is sufficient and unambiguous.
 The lean plan and draft tools also check for common geometric configurations and references to
 supplied graphs or diagrams. These checks supplement the per-question decision; a low CDS score
 does not excuse a missing visual given.

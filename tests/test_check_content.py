@@ -68,6 +68,9 @@ class CheckContentTests(unittest.TestCase):
         doc = {"questions": [q]}
         self.assertIn("visual_note", " ".join(audit.findings(doc, 6)))
         q["visual_note"] = "A table gives every mark's region."
+        self.assertIn("visual_note alone is not evidence", " ".join(audit.findings(doc, 6)))
+        q["stem"] += "\n\n| Mark | Region |\n| --- | --- |\n| P | Inside |"
+        q["stem_si"] += "\n\n| සලකුණ | පෙදෙස |\n| --- | --- |\n| P | ඇතුළත |"
         self.assertEqual(list(audit.findings(doc, 6)), [])
         q["stem"] = "A circle, triangle and rectangle overlap. Fold the paper left and align their edges."
         self.assertIn("exceeds the grade benchmark", " ".join(audit.findings(doc, 6)))

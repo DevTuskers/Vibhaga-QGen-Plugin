@@ -267,8 +267,17 @@ def preview_findings(question, trail, grade):
         return
     if any(assess_question_text(text, grade)["status"] == "FAIL" for text in (en, si)):
         yield "FAIL", "spatial load exceeds the grade benchmark; attach a question/part VDD or simplify the givens"
+    elif not all(has_prompt_table(text) for text in (en, si)):
+        yield "FAIL", "spatial task needs a question/part VDD or student-visible tabular givens; visual_note alone is not evidence"
     elif not isinstance(question.get("visual_note"), str) or not question["visual_note"].strip():
-        yield "FAIL", "spatial task needs a question/part VDD or an explicit visual_note for preview review"
+        yield "FAIL", "record in visual_note how the student-visible table supplies the spatial givens"
+
+
+def has_prompt_table(text):
+    lines = text.splitlines()
+    return any("|" in header and re.fullmatch(r"\s*\|?\s*:?-+:?\s*(?:\|\s*:?-+:?\s*)+\|?\s*", divider)
+               and all(cell.strip() for cell in row.strip().strip("|").split("|")) and "|" in row.strip().strip("|")
+               for header, divider, row in zip(lines, lines[1:], lines[2:]))
 
 
 def assess_staged_doc(staged_path: Path, grade: Optional[int] = None) -> List[Dict[str, Any]]:
