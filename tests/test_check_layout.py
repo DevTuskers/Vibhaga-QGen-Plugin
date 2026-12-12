@@ -235,6 +235,14 @@ class CheckLayoutTest(unittest.TestCase):
         ])
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
+    def test_list_item_can_state_the_opening_rule(self):
+        result = self.run_fields([
+            self.field("a:one:approach", "- Use equal groups because every bag holds the same number.\n"
+                       "- $4$ bags"),
+            self.field("sa:two:approach_sinhala", "1. මලු සියල්ලට ම එක ම ගණන බැගින් දමමු."),
+        ])
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
     def test_bare_working_cannot_open_an_approach(self):
         result = self.run_fields([
             self.field("a:one:approach", "$4 \\times 7 = 28$\n\nThe rule comes too late."),

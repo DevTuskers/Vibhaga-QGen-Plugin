@@ -131,7 +131,8 @@ def thresholds(kind: str) -> tuple[int, int, bool]:
 
 
 def has_opening_prose(paragraph: str) -> bool:
-    prose, _ = prose_for_paragraph(paragraph.split("\n", 1)[0])
+    first_line = LIST_ITEM.sub("", paragraph.split("\n", 1)[0], count=1)
+    prose, _ = prose_for_paragraph(first_line)
     prose = re.sub(r"(?<!\\)\$(?:\\.|[^$\\])*\$|`+.*?`+", "", prose)
     return any(char.isalpha() for char in prose)
 
