@@ -50,6 +50,9 @@ Usage (from anywhere; credentials + URLs are read at run time from Vibhaga-Admin
   playground-publish.py questions list [--lesson-id UUID[,UUID]] [--status draft|published] [--needs-human-review true|false]
                             [--grade N] [--exam S] [--subject S] [--medium M] [--batch-id UUID] [--q TEXT] [--limit N] [--all] [--out F]
   playground-publish.py questions show <question_id> [--out F]
+  playground-publish.py comments open --out F [--cursor C] [--limit N]
+  playground-publish.py comments reply <question_id> <comment_id> --text TEXT
+  playground-publish.py comments resolve <comment_id> [--reply TEXT]
   playground-publish.py coverage --grade N|--exam SLUG [--subject S] [--status published|draft|all] [--needs-human-review true|false]
                             [--medium M] [--thin N] [--pairs] [--out F]    # read-only: per-lesson counts, thinnest first
   playground-publish.py similar --grade N|--exam SLUG [--subject S] (--items content.yaml|plan.yaml | --text STEM ...)
@@ -105,9 +108,9 @@ FROM questions q WHERE q.question_id::text IN (__IDS__);"""
 class PlaygroundApi(_pub.Api):
     """The playground plane: same password grant + transport as publish.py's Api, one method per route."""
 
-    def _pg(self, method, path, body=None, ok=(200,)):
+    def _pg(self, method, path, body=None, ok=(200,), *, retry_network=True):
         st, js = self._json(method, f"{self.base}{path}", self._auth(), body, scope="admin")
-        if st == 0:
+        if st == 0 and retry_network:
             time.sleep(2)
             st, js = self._json(method, f"{self.base}{path}", self._auth(), body, scope="admin")
         if st not in ok:
@@ -136,6 +139,23 @@ class PlaygroundApi(_pub.Api):
 
     def patch_session(self, sid: str, patch: dict) -> dict:
         return checked_session(self._pg("PATCH", f"/v1/admin/playground/sessions/{sid}", patch))
+
+    def open_comments(self, limit: int, cursor: str | None) -> dict:
+        params = {"limit": limit}
+        if cursor:
+            params["cursor"] = cursor
+        return self._pg("GET", f"/v1/admin/playground/comments/open?{urllib.parse.urlencode(params)}")
+
+    def reply_comment(self, question_id: str, comment_id: str, body: str) -> dict:
+        return self._pg("POST", f"/v1/admin/questions/{question_id}/comments",
+                        {"author": "Devin", "author_kind": "devin", "parent_comment_id": comment_id, "body": body},
+                        ok=(201,), retry_network=False)
+
+    def resolve_comment(self, comment_id: str, reply: str | None) -> dict:
+        body = {"author_kind": "devin"}
+        if reply is not None:
+            body["reply"] = reply
+        return self._pg("POST", f"/v1/admin/questions/comments/{comment_id}/resolve", body)
 
     def get_doc(self, sid: str) -> dict:
         """The PlaygroundDoc. ready:false (empty questions/stats placeholders) is NOT an error here —
@@ -1089,6 +1109,51 @@ def cmd_question_show(api: PlaygroundApi, qid: str, out_path: Path | None, log=p
     return 0
 
 
+def checked_comment(comment) -> dict:
+    if not isinstance(comment, dict) or not all(_auth.valid_uuid(comment.get(key)) for key in ("comment_id", "question_id")) \
+            or not isinstance(comment.get("body"), str):
+        raise Refuse("malformed comment response (body withheld)", 5)
+    return comment
+
+
+def cmd_comments_open(api: PlaygroundApi, out_path: Path, limit: int, cursor: str | None, log=print) -> int:
+    if not 1 <= limit <= 100:
+        raise Refuse("--limit must be between 1 and 100", 2)
+    api.fresh_token("comments-open")
+    page = api.open_comments(limit, cursor)
+    rows, next_cursor = page.get("data"), page.get("next_cursor")
+    if not isinstance(rows, list) or (next_cursor is not None and not isinstance(next_cursor, str)):
+        raise Refuse("malformed open comments page (body withheld)", 5)
+    for row in rows:
+        if not isinstance(row, dict) or not _auth.valid_uuid(row.get("session_id")) \
+                or not isinstance(row.get("session_name"), str) or not _auth.valid_uuid(row.get("question_id")) \
+                or not isinstance(row.get("thread"), list):
+            raise Refuse("malformed open comment item (body withheld)", 5)
+        checked_comment(row.get("comment"))
+        for comment in row["thread"]:
+            checked_comment(comment)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    out_path.write_text(_pub.dump(page), encoding="utf-8")
+    log(f"open comments: {len(rows)} · {'more pages' if next_cursor else 'last page'} → {out_path}")
+    return 0
+
+
+def cmd_comments_reply(api: PlaygroundApi, question_id: str, comment_id: str, body: str, log=print) -> int:
+    api.fresh_token("comments-reply")
+    reply = checked_comment(api.reply_comment(question_id, comment_id, body))
+    log(f"reply posted: {reply['comment_id']}")
+    return 0
+
+
+def cmd_comments_resolve(api: PlaygroundApi, comment_id: str, reply: str | None, log=print) -> int:
+    api.fresh_token("comments-resolve")
+    root = checked_comment(api.resolve_comment(comment_id, reply))
+    if root["comment_id"] != comment_id or not root.get("resolved_at"):
+        raise Refuse("resolution was not confirmed (body withheld)", 5)
+    log(f"comment resolved: {comment_id} ({root.get('resolved_by_kind', 'unknown')})")
+    return 0
+
+
 # ----------------------------------------------------------------------------------------------- runners (injectable for tests)
 def t77_runner(env_path: Path | None, log=print):
     return _pub.t77_subprocess(env_path, log=log)
@@ -1330,6 +1395,12 @@ def main(argv=None) -> int:
     ql.add_argument("--subject"); ql.add_argument("--medium", choices=MEDIUMS); ql.add_argument("--batch-id"); ql.add_argument("--q"); ql.add_argument("--limit", type=int)
     ql.add_argument("--all", action="store_true", dest="fetch_all"); ql.add_argument("--out")
     qs = qsub.add_parser("show", parents=[common]); qs.add_argument("question_id"); qs.add_argument("--out")
+    comments = sub.add_parser("comments"); csub = comments.add_subparsers(dest="sub")
+    co = csub.add_parser("open", parents=[common]); co.add_argument("--out", required=True)
+    co.add_argument("--cursor"); co.add_argument("--limit", type=int, default=20)
+    cr = csub.add_parser("reply", parents=[common]); cr.add_argument("question_id"); cr.add_argument("comment_id")
+    cr.add_argument("--text", required=True)
+    cq = csub.add_parser("resolve", parents=[common]); cq.add_argument("comment_id"); cq.add_argument("--reply")
     cv = sub.add_parser("coverage", parents=[common]); cv.add_argument("--grade", type=int); cv.add_argument("--exam"); cv.add_argument("--subject")
     cv.add_argument("--status", choices=["published", "draft", "all"]); cv.add_argument("--needs-human-review", choices=["true", "false"])
     cv.add_argument("--medium", choices=MEDIUMS); cv.add_argument("--band", choices=[*DIFFICULTIES, "none"])
@@ -1346,10 +1417,11 @@ def main(argv=None) -> int:
     try:
         if a.cmd in ("clear-review", "unflag-review"):
             raise Refuse("refused: lowering a review flag is a human act (decision 0014 PD-1 guard-rail 4 / PD-2, 0009) — use 'Go live' / 'Remove flag' on the Admin /generate page", 3)
-        if a.cmd in ("session", "doc", "questions") and not getattr(a, "sub", None):
+        if a.cmd in ("session", "doc", "questions", "comments") and not getattr(a, "sub", None):
             return 2
         # every id is validated AND lowered BEFORE the env file is read or any network call
-        for attr, what in (("sid", "session id"), ("question_id", "question id"), ("batch_id", "--batch-id")):
+        for attr, what in (("sid", "session id"), ("question_id", "question id"), ("batch_id", "--batch-id"),
+                           ("comment_id", "comment id")):
             v = getattr(a, attr, None)
             if v is not None: setattr(a, attr, need_uuid(v, what))
         if getattr(a, "lesson_id", None): a.lesson_id = ",".join(parse_uuid_list(a.lesson_id, "--lesson-id"))
@@ -1364,6 +1436,7 @@ def main(argv=None) -> int:
         # print no hint at all; writes get the auto-Q3 or the PENDING line).
         write = (a.cmd == "session" and a.sub in ("create", "archive", "update")) or \
                 (a.cmd == "doc" and a.sub == "put") or \
+                (a.cmd == "comments" and a.sub in ("reply", "resolve")) or \
                 a.cmd in ("publish", "unpublish", "flag-review")
         created: dict = {}
 
@@ -1385,6 +1458,10 @@ def main(argv=None) -> int:
                 return run_publish(api, a.sid, Path(a.staged), a.scope, Path(a.ids_file), Path(a.ledger), a.accept_signatures, a.dry_run, t77_runner(env_path), provenance_sql_runner(env_path))
             if a.cmd == "unpublish": return cmd_unpublish(api, a.sid, Path(a.ids_file), Path(a.ledger))
             if a.cmd == "flag-review": return cmd_flag_review(api, a.sid, Path(a.ids_file), Path(a.ledger))
+            if a.cmd == "comments":
+                if a.sub == "open": return cmd_comments_open(api, Path(a.out), a.limit, a.cursor)
+                if a.sub == "reply": return cmd_comments_reply(api, a.question_id, a.comment_id, a.text)
+                if a.sub == "resolve": return cmd_comments_resolve(api, a.comment_id, a.reply)
             if a.cmd == "lessons": return cmd_lessons(api, a.grade, a.exam, a.subject)
             if a.cmd == "questions":
                 if a.sub == "list":

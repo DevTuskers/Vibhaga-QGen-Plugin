@@ -79,6 +79,50 @@ class PlaygroundTests(unittest.TestCase):
     def api(self, fake):
         return tool.PlaygroundApi(FAKE_ENV, transport=fake, log=self.logs.append)
 
+    def test_comments_commands_use_admin_transport_and_devin_attribution(self):
+        root = {"comment_id": ID2, "question_id": ID1, "body": "Please check the answer."}
+        page = {"data": [{"session_id": SID, "session_name": "Batch", "question_id": ID1,
+                          "comment": root, "thread": []}], "next_cursor": "next"}
+        routes = {
+            ("GET", "/v1/admin/playground/comments/open?limit=2&cursor=a%2Bb"): (200, page),
+            ("POST", f"/v1/admin/questions/{ID1}/comments"): (201, {**root, "comment_id": ID3}),
+            ("POST", f"/v1/admin/questions/comments/{ID2}/resolve"):
+                (200, {**root, "resolved_by_kind": "devin", "resolved_at": "2026-12-13T00:00:00Z"}),
+        }
+        fake = self.fake()
+        requests = []
+
+        def transport(method, url, headers, body):
+            parsed = tool.urllib.parse.urlparse(url)
+            if parsed.path.startswith("/auth/v1/"):
+                return fake(method, url, headers, body)
+            self.assertTrue(headers["authorization"].startswith("Bearer tok"))
+            path = parsed.path + ("?" + parsed.query if parsed.query else "")
+            requests.append(json.loads(body) if body else None)
+            status, response = routes[method, path]
+            return status, json.dumps(response).encode()
+
+        env_file = self.root / "env.local"
+        env_file.write_text("\n".join(f"{k}={v}" for k, v in tool._pub.FAKE_ENV.items()))
+        out = self.root / "comments.json"
+        for args in (["open", "--out", str(out), "--limit", "2", "--cursor", "a+b"],
+                     ["reply", ID1, ID2, "--text", "Which part?"],
+                     ["resolve", ID2, "--reply", "Checked and corrected."]):
+            api = self.api(transport)
+            argv = ["x", "comments", *args, "--env", str(env_file)]
+            with mock.patch.object(tool, "PlaygroundApi", return_value=api), \
+                 mock.patch.object(tool.sqlp, "find_auth_url", return_value=(None, "offline")) as proof, \
+                 mock.patch("sys.argv", argv), contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(tool.main(), 0)
+            self.assertEqual(proof.call_count, int(args[0] != "open"))
+        self.assertEqual(json.loads(out.read_text()), page)
+        self.assertEqual(requests, [
+            None,
+            {"author": "Devin", "author_kind": "devin", "parent_comment_id": ID2, "body": "Which part?"},
+            {"author_kind": "devin", "reply": "Checked and corrected."},
+        ])
+        self.assertEqual((fake.grants, fake.logouts), (3, 3))
+
     def call(self, fn, *args, write=True, **kwargs):
         self.logs.clear()
         api = self.api(self.fake_obj)
