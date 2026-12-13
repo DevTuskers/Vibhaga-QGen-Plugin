@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """sql-proof.py — the generate flow's two queries.sql proofs as ONE command (W7).
 
-    sql-proof.py q2 <session_id> --expected N --staged staged.json --ids-file ids.json [--db-env FILE] [--out FILE.json]
+    sql-proof.py q2 <session_id> --expected N --staged staged.json --ids-file ids.json [--selected-only] [--db-env FILE] [--out FILE.json]
     sql-proof.py q3 --actor <uuid> [--auth-env FILE] [--out FILE.json]
 
 q2 runs queries.sql Q2 (publish), Q2b (bilingual completeness) and Q2c (signal provenance)
-on the CONTENT database; q3 runs Q3 — the admin
+on the CONTENT database. --selected-only restricts Q2 and Q2b to the IDs in --ids-file;
+Q2c already checks staged signals only for those IDs. q3 runs Q3 — the admin
 sign-out revocation proof — on the SAME database: the Admin Auth project is merged into the content
 project, so `public.question_batches` no longer marks a wrong target and Q3 proves the actor is an
 admin via its `actor_is_admin` column instead (a student uid is not revocation evidence for an
@@ -336,9 +337,10 @@ def main(argv: list[str] | None = None) -> int:
     q2 = sub.add_parser("q2", help="post-publish proof for a playground session (content DB)")
     q2.add_argument("session_id", help="the question_batches uuid")
     q2.add_argument("--expected", type=int, required=True,
-                    help="how many questions the batch must hold (positive int)")
+                    help="how many questions the proof must check (positive int)")
     q2.add_argument("--staged", type=Path, required=True, help="staged.json with expected question signals")
     q2.add_argument("--ids-file", type=Path, required=True, help="ids.json used for this publish")
+    q2.add_argument("--selected-only", action="store_true", help="check only the questions in --ids-file, not the whole session")
     q2.add_argument("--db-env", help="a dotenv file to read DATABASE_URL from (wins over the env var)")
     q2.add_argument("--out", help="write the counts JSON to this path")
     q3 = sub.add_parser("q3", help="auth revocation proof for an actor (merged content project)")
@@ -354,20 +356,25 @@ def main(argv: list[str] | None = None) -> int:
             die(f"session_id {a.session_id!r} is not a uuid")
         if not isinstance(a.expected, int) or a.expected < 1:
             die("--expected must be a positive integer (how many questions you published)")
-        signals = staged_signals(a.staged, read_publish_ids(a.ids_file))
+        ids = read_publish_ids(a.ids_file)
+        if a.selected_only and a.expected != len(ids):
+            die("--expected must equal the number of question IDs in --ids-file with --selected-only")
+        signals = staged_signals(a.staged, ids)
         block = slice_proof(sql_text, "Q2")
         block_b = slice_proof(sql_text, "Q2b")
         block_c = slice_proof(sql_text, "Q2c")
         pg = cr.pg_env_from_url(cr.resolve_db_url(a.db_env))
-        row = run_proof(pg, block, [("batch_id", a.session_id), ("expected", str(a.expected))], "q2")
+        batch = [("batch_id", a.session_id)]
+        selection = [*batch, ("question_ids", "{" + (",".join(sorted(ids)) if a.selected_only else "") + "}")]
+        row = run_proof(pg, block, [*selection, ("expected", str(a.expected))], "q2")
         counts = {k: v for k, v in row.items() if k != "ok"}
         bad = failing_q2(counts, a.expected)
         rc = report("q2", row, bad)
-        row_b = run_proof(pg, block_b, [("batch_id", a.session_id)], "q2b")
+        row_b = run_proof(pg, block_b, selection, "q2b")
         counts_b = {k: v for k, v in row_b.items() if k != "ok"}
         bad_b = failing_q2b(counts_b)
         rc_b = report("q2b", row_b, bad_b)
-        row_c = run_proof(pg, block_c, [("batch_id", a.session_id)], "q2c", expected_signals=signals)
+        row_c = run_proof(pg, block_c, batch, "q2c", expected_signals=signals)
         counts_c = {k: v for k, v in row_c.items() if k != "ok"}
         rc_c = report("q2c", row_c, [f"signal_mismatches={show(counts_c.get('signal_mismatches'))}"])
         rc = rc or rc_b or rc_c

@@ -67,9 +67,9 @@ ORDER BY q.source_paper_id NULLS FIRST, q.source_batch_id, q.question_number, q.
 -- ============================================================================================
 -- Q2 — Post-publish proof for a playground session                  DATABASE: content
 -- Variables: batch_id (uuid — the session id), expected (int — how many questions you published,
--- from your ledger).
+-- from your ledger), question_ids (uuid[] — '{}' for the whole session, or the exact edited set).
 -- One row. `ok` is true only when ALL of these hold:
---   * the session row exists and `questions` equals :expected (a count of 0 never passes, and a
+--   * the session row exists and the checked `questions` count equals :expected (0 never passes, and a
 --     partial landing never passes);
 --   * every question is flagged (needs_human_review), status 'published', paperless
 --     (source_paper_id IS NULL), and has the session's grade/exam/subject/medium;
@@ -82,7 +82,8 @@ ORDER BY q.source_paper_id NULLS FIRST, q.source_batch_id, q.question_number, q.
 -- ============================================================================================
 
 WITH b  AS (SELECT * FROM question_batches WHERE batch_id = :'batch_id'::uuid),
-     q  AS (SELECT q.* FROM questions q WHERE q.source_batch_id = :'batch_id'::uuid),
+     q  AS (SELECT q.* FROM questions q WHERE q.source_batch_id = :'batch_id'::uuid
+              AND (:'question_ids'::uuid[] = '{}' OR q.question_id = ANY (:'question_ids'::uuid[]))),
      sq AS (SELECT s.* FROM sub_questions s JOIN q USING (question_id)),
      a  AS (SELECT a.* FROM answers a JOIN q USING (question_id)),
      sa AS (SELECT x.* FROM sub_answers x JOIN sq USING (sub_question_id)),
@@ -118,11 +119,12 @@ FROM r;
 
 -- ============================================================================================
 -- Q2b — Bilingual completeness for a playground session           DATABASE: content
--- Variables: batch_id (uuid — the session id).
+-- Variables: batch_id (uuid — the session id), question_ids (same scope as Q2).
 -- One row. `ok` is true only when every published string has both languages, where maths-only text
 -- may be shared: a part text or a final with no Sinhala side is allowed (it is stored once in
 -- `_english`, students of both media read it), but a stem and every approach need both sides.
-WITH q  AS (SELECT q.* FROM questions q WHERE q.source_batch_id = :'batch_id'::uuid),
+WITH q  AS (SELECT q.* FROM questions q WHERE q.source_batch_id = :'batch_id'::uuid
+              AND (:'question_ids'::uuid[] = '{}' OR q.question_id = ANY (:'question_ids'::uuid[]))),
      sq AS (SELECT s.* FROM sub_questions s JOIN q USING (question_id)),
      a  AS (SELECT a.* FROM answers a JOIN q USING (question_id)),
      sa AS (SELECT x.* FROM sub_answers x JOIN sq USING (sub_question_id)),
