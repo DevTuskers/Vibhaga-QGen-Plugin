@@ -83,6 +83,7 @@ class SliceTests(unittest.TestCase):
         self.assertTrue(stmt.endswith(";"))
         self.assertNotIn(";", stmt[:-1], "the slice must hold exactly one statement")
         self.assertIn(":'batch_id'", stmt)
+        self.assertIn("q.question_id = ANY (:'question_ids'::uuid[])", stmt)
         self.assertIn(":expected", stmt)
 
     def test_real_q2b_block_is_one_guarded_with_statement_and_q2_is_not_q2b(self):
@@ -94,6 +95,7 @@ class SliceTests(unittest.TestCase):
         self.assertTrue(stmt_b.upper().startswith("WITH"), stmt_b[:80])
         self.assertIn("stem_no_english", stmt_b)
         self.assertIn(":'batch_id'", stmt_b)
+        self.assertIn("q.question_id = ANY (:'question_ids'::uuid[])", stmt_b)
         self.assertTrue(stmt_b.endswith(";"))
         self.assertNotIn(";", stmt_b[:-1])
 
@@ -292,12 +294,26 @@ class EndToEnd(unittest.TestCase):
         self.assertEqual(rc, 0)
         argv = self.argv_log.read_text()
         self.assertIn(f"batch_id={SID}", argv)
+        self.assertEqual(argv.count("question_ids={}\n"), 2)
         self.assertIn("expected=4", argv)
         self.assertIn("ON_ERROR_STOP=1", argv)
         self.assertIn("-f\n-\n", argv)
         self.assertNotIn("postgres://", argv)
         self.assertNotIn("s3cret", argv)
         self.assertNotIn("db.invalid.test", argv)
+
+    def test_q2_selected_only_scopes_both_proofs_to_published_ids(self):
+        self.staged.write_text(json.dumps({"questions": [{"question_id": SID}, {"question_id": ACTOR}]}))
+        self.ids.write_text(json.dumps([ACTOR.upper()]))
+        vals = [1, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, "t"]
+        rc, out, err = self.run_main("q2", SID, "--expected", "1", "--selected-only",
+                                     extra={"FAKE_PSQL_OUT": out_line(Q2_COLS, vals)})
+        self.assertEqual(rc, 0, err)
+        self.assertIn("q2b: ok", out)
+        self.assertEqual(self.argv_log.read_text().count(f"question_ids={{{ACTOR}}}\n"), 2)
+        rc, _, err = self.run_main("q2", SID, "--expected", "2", "--selected-only")
+        self.assertEqual(rc, 2)
+        self.assertIn("--expected must equal the number of question IDs", err)
 
     def test_q2_runs_q2b_and_a_failing_q2b_flips_the_verdict(self):
         q2_vals = [1, 4, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, "t"]
