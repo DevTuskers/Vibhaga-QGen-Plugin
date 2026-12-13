@@ -11,7 +11,7 @@ from pathlib import Path
 
 import yaml
 
-from _gemini import call_gemini, save_json
+from _gemini import GeminiTruncated, call_gemini, save_json
 
 ROOT = Path(__file__).resolve().parents[1]
 STRING = {'type': 'string'}
@@ -32,6 +32,8 @@ PLAN = obj(items=array(obj(key=STRING, plan=DECISION, copy_band_signal=STRING,
            required_unchecked=array(STRING), notes=array(STRING))
 SEVERITIES = ('BLOCKER', 'MAJOR', 'MINOR')
 BATCH_CHUNK_SIZE = 12
+PLAN_CHUNK_SIZE = 10
+LARGE_DEDUP_BYTES = 48_000
 BATCH = obj(questions=array(obj(key=STRING, ratings=STRING)),
             findings=array(obj(key=STRING, severity={'type': 'string', 'enum': list(SEVERITIES)},
                                audit={'type': 'string', 'enum': ['content', 'gloss']},
@@ -57,8 +59,10 @@ def messages(stage, inputs, keys):
         'The caller writes the reports from your structured result. '
         'List any unresolved required check in required_unchecked (not optional visual-only checks). '
         'If scope or resolved inputs cannot be established, do not silently assume them. '
-        + ('For each key give both OK/REPLACE decisions, with the plan reason naming closest item, '
+        + ('Give both OK/REPLACE decisions only for expected_keys, with the plan reason naming closest item, '
            'abstract task-chain overlap, fit of the proposed lessons and band, and signal; '
+           'Check the explicit figure decision against the grade spatial benchmark; replace plans '
+           'that omit visual givens or scaffolding that a student needs. '
            'also compare candidates with one another. '
            'Never quote source items. '
            'The accessibility reason names the check and an actionable repair when needed. '
@@ -257,7 +261,7 @@ def batch_inputs(args):
     return inputs, keys, gate.returncode
 
 
-def batch_usage(calls):
+def combined_usage(calls):
     if len(calls) == 1:
         return calls[0]
     totals = {}
@@ -276,14 +280,51 @@ def review_batch(run, inputs, keys, name, usage_path):
         result, usage = call_gemini(run, messages('batch', inputs, chunk), call_name, BATCH,
                                     max_tokens=24000)
         calls.append(usage)
-        save_json(usage_path, batch_usage(calls))
+        save_json(usage_path, combined_usage(calls))
         validate(result, BATCH)
         rated = checked_rows(result['questions'], chunk)
         if any(f['key'] not in rated for f in result['findings']):
             raise ValueError('critic finding names a question outside its chunk')
         for field in merged:
             merged[field].extend(result[field])
-    return merged, batch_usage(calls)
+    return merged, combined_usage(calls)
+
+
+def review_plan(run, inputs, keys, name, usage_path, max_tokens=None):
+    merged = {field: [] for field in PLAN['properties']}
+    calls = []
+    size = PLAN_CHUNK_SIZE
+    dedup_bytes = len(inputs.get('dedup-sheet.md', '').encode('utf-8'))
+    if dedup_bytes >= LARGE_DEDUP_BYTES:
+        size = max(2, size // (1 + dedup_bytes // LARGE_DEDUP_BYTES))
+    attempt = 0
+
+    def review(chunk):
+        nonlocal attempt
+        attempt += 1
+        call_name = name if attempt == 1 else f'{name}_{attempt}'
+        budget = max_tokens or max(16000, 1600 * len(chunk))
+        try:
+            result, usage = call_gemini(run, messages('plan', inputs, chunk), call_name, PLAN,
+                                        max_tokens=budget, reasoning_effort='low')
+        except GeminiTruncated:
+            if len(chunk) == 1:
+                raise
+            mid = len(chunk) // 2
+            review(chunk[:mid])
+            review(chunk[mid:])
+            return
+        calls.append(usage)
+        save_json(usage_path, combined_usage(calls))
+        validate(result, PLAN)
+        checked_rows(result['items'], chunk)
+        merged['items'].extend(result['items'])
+        for field in ('required_unchecked', 'notes'):
+            merged[field].extend(note for note in result[field] if note not in merged[field])
+
+    for start in range(0, len(keys), size):
+        review(keys[start:start + size])
+    return merged, combined_usage(calls)
 
 
 def main(argv=None):
@@ -320,11 +361,8 @@ def main(argv=None):
         inputs['run-inputs.md'] = read(args.run_inputs)
         target.parent.mkdir(parents=True, exist_ok=True)
         if args.stage == 'plan':
-            max_tokens = args.max_tokens or min(50000, max(16000, 1200 * len(keys)))
-            result, usage = call_gemini(target.parent, messages('plan', inputs, keys), name, PLAN,
-                                        max_tokens=max_tokens)
-            save_json(target.with_suffix('.usage.json'), usage)
-            validate(result, PLAN)
+            result, usage = review_plan(target.parent, inputs, keys, name, target.with_suffix('.usage.json'),
+                                        args.max_tokens)
             lines, verdict = plan_report(result, keys, target)
             if result['required_unchecked']:
                 print('llm-critic: required plan checks unresolved', file=sys.stderr)

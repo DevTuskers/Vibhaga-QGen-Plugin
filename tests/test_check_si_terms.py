@@ -229,6 +229,31 @@ questions:
         self.assertTrue(mod.term_present("සරල රේඛාව", "සරල රේඛාවේ ලක්ෂ්‍ය"))
         self.assertFalse(mod.term_present("කවකටුව", "කෝදුවෙන් අඳින්න"))
 
+    def test_ambiguous_english_terms_require_mathematical_context(self):
+        terms = ["set", "net", "centre", "center"]
+        self.assertEqual(list(mod.matched_english_terms(
+            "Set aside the net distance figures from the service centres.", terms)), [])
+        for term, text in (
+            ("set", "List the elements of the set."),
+            ("net", "Draw a net of a cube."),
+            ("centre", "Find the centre of the circle."),
+            ("center", "Mark the center of rotation."),
+        ):
+            with self.subTest(term=term):
+                self.assertEqual(list(mod.matched_english_terms(text, terms)), [term])
+
+    def test_dictionary_verbs_and_compound_stems(self):
+        for term, phrase in (
+            ("සුළු කිරීම", "සුළු කරන්න"),
+            ("සුළු කිරීම", "සුළු කරමු"),
+            ("ප්‍රතිලෝමය", "ප්‍රතිලෝම වගු"),
+            ("ස්කන්ධය", "ස්කන්ධ භාගයක්"),
+        ):
+            with self.subTest(phrase=phrase):
+                self.assertTrue(mod.term_present(term, phrase))
+        self.assertFalse(mod.term_present("සුළු කිරීම", "සුළු අගය"))
+        self.assertFalse(mod.term_present("ස්කන්ධය", "ස්කන්ධ"))
+
     def test_iter_pairs_finds_si_and_sinhala_suffixes(self):
         doc = {"q": [{"n": 1, "stem": "en", "stem_si": "si1",
                       "question_text": "en2", "question_text_sinhala": "si2"}]}

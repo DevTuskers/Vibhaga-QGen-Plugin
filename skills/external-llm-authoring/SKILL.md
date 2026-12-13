@@ -18,7 +18,7 @@ independent critics, gates, or human review.
 - Never inject a full lesson file. The writer receives only `scope-cards.py brief ... --writer`, selected writer-safe `scope-cards.py lesson ... --section ...` output, approved plan/signals, dedup constraints, notes and qgen rule excerpts.
 - Never put real question/corpus/UUID content in this public repository. Live context artifacts stay in `wt/`; committed tests use synthetic fixtures.
 - `OPENROUTER_API_KEY` is an inherited environment secret only. Never write it to `content.yaml`, run artifacts committed to git, logs, or the admin env file. `qgen-setup.py --external-llm` checks presence by name only.
-- Diagram output is advisory metadata. A true positive is still routed through `assess-spatial-imagination`, `read-figure-claim-set`, `figure-templates`/`draw-and-verify-question-vdd`, and visual checks before it becomes a figure.
+- Compare every explicit diagram decision with the approved plan by signal ID and assess the written stem and parts against the grade's spatial benchmark. For required figures, retain `requires_figure: true` on each marked question or part in `content.yaml`. Attach the VDD there or on an ancestor that the student can see; sibling and answer figures do not count. Follow `figure-templates`/`draw-and-verify-question-vdd`, claim-set verification, visual-check and the independent diagram critic in the ordinary generate flow.
 
 ## Command sequence
 
@@ -28,7 +28,7 @@ From the plugin root, with `VIBHAGA_CORPUS` pointing at the corpus checkout, res
 python3 tools/qgen-setup.py --external-llm
 python3 tools/llm-context.py \
   --run /absolute/path/to/wt/<topic>/actor \
-  --grade <g> --card L01=<NN> --lesson-id <live-lesson-uuid> \
+  --grade <g> --card <key>=<NN> --lesson-id <live-lesson-uuid> \
   --count <N> --difficulty-mix easy=<a>,medium=<b>,hard=<c> \
   --question-description-length <small|medium|large> \
   --sections <N.M,N.M> \
@@ -50,11 +50,11 @@ python3 tools/llm-author.py \
 `llm-author.py` writes:
 
 - `llm-generation.json`, `llm-generation-attempt-<n>-validation.log` and `llm-generation-validation.log` — internal English draft and deterministic formation verdicts;
-- `llm-diagram-candidates.json` — advisory diagram decisions;
+- `llm-diagram-candidates.json` — explicit per-question diagram decisions and reasons, keyed by question number and signal;
 - `llm-initial-sinhala.json` — Gemini's Sinhala draft;
 - `llm-term-gate.log` — corpus terminology feedback;
 - `llm-final-bilingual.json` — internal merged draft;
-- `content.yaml` plus `llm-staged-smoke.log` — the handoff artifact and its structural build-staged smoke verdict;
+- `content.yaml` plus `llm-staged-smoke.log` — the handoff artifact and either its structural smoke verdict or the list of required figures pending authoring;
 - `llm-usage.json` — cumulative author token/cost accounting. Run `python3 tools/llm-usage.py wt/<topic>`
   against the common parent of the actor and critic directories to include plan, author and critic calls.
 

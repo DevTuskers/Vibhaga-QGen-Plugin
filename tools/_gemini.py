@@ -9,16 +9,21 @@ OPENROUTER_API = 'https://openrouter.ai/api/v1/chat/completions'
 GEMINI_MODEL = 'google/gemini-3.8-flash'
 
 
+class GeminiTruncated(RuntimeError):
+    pass
+
+
 def save_json(path, obj):
     path.write_text(json.dumps(obj, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
 
 
-def call_gemini(run, messages, schema_name, schema, max_tokens=50000, temperature=0.1):
+def call_gemini(run, messages, schema_name, schema, max_tokens=50000, temperature=0.1, reasoning_effort=None):
     key = os.environ.get('OPENROUTER_API_KEY')
     if not key:
         raise ValueError('OPENROUTER_API_KEY is not in the environment')
     req = urllib.request.Request(OPENROUTER_API, data=json.dumps({
         'model': GEMINI_MODEL, 'messages': messages, 'max_tokens': max_tokens, 'temperature': temperature,
+        **({'reasoning': {'effort': reasoning_effort}} if reasoning_effort else {}),
         'response_format': {'type': 'json_schema', 'json_schema': {
             'name': schema_name, 'strict': True, 'schema': schema,
         }},
@@ -37,6 +42,8 @@ def call_gemini(run, messages, schema_name, schema, max_tokens=50000, temperatur
              'cost': payload.get('cost', usage.get('cost'))}
     try:
         choices = payload.get('choices') or []
+        if choices and choices[0].get('finish_reason') == 'length':
+            raise GeminiTruncated('Gemini did not finish a complete response (length)')
         if not choices or choices[0].get('finish_reason') != 'stop':
             raise RuntimeError('Gemini did not finish a complete response')
         body = json.loads(choices[0]['message']['content'])

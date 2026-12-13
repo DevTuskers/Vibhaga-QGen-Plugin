@@ -61,13 +61,41 @@ def strip_markup(text: str) -> str:
 
 @functools.lru_cache(maxsize=None)
 def en_pattern(term: str) -> re.Pattern:
-    return re.compile(r"(?<![A-Za-z])(?<!non-)" + re.escape(term) + r"(?![A-Za-z])", re.I)
+    plural = "s?" if term in MATH_CONTEXT else ""
+    return re.compile(r"(?<![A-Za-z])(?<!non-)" + re.escape(term) + plural + r"(?![A-Za-z])", re.I)
+
+
+MATH_CONTEXT = {
+    "set": r"\b(?:venn|subset|union|intersection|elements?|members?|cardinality)\b|\{[^{}]+\}",
+    "net": r"\b(?:cubes?|cuboids?|prisms?|pyramids?|polyhedr\w*|solids?|unfold\w*|fold\w*|3[- ]?D)\b",
+    "centre": r"\b(?:circles?|chords?|radi(?:us|i)|diameters?|arcs?|rotation|symmetry|spheres?|dis[ck]s?|triangles?|angles?|coordinates?|origin)\b",
+}
+MATH_CONTEXT["center"] = MATH_CONTEXT["centre"]
+NON_MATH_USE = {
+    "set": (r"", r"\s+(?:aside|up|out|off|back|down|the|a|an|to)\b"),
+    "net": (r"", r"\s+(?:distance|change|weight|mass|income|profit|balance|gain|loss|force|amount|total)\b"),
+    "center": (r"\b(?:service|shopping|community|health|training|distribution|research|sports?)\s+$", r""),
+}
+NON_MATH_USE["centre"] = NON_MATH_USE["center"]
+
+
+def math_use(term, plain, match):
+    if term not in MATH_CONTEXT:
+        return True
+    before, after = plain[:match.start()], plain[match.end():]
+    left, right = NON_MATH_USE[term]
+    if (left and re.search(left, before, re.I)) or (right and re.match(right, after, re.I)):
+        return False
+    if term == "set" and re.match(r"\s+[A-Z](?![A-Za-z])", after):
+        return True
+    sentence = re.split(r"[.!?\n]", before)[-1] + " " + re.split(r"[.!?\n]", after)[0]
+    return bool(re.search(MATH_CONTEXT[term], sentence, re.I))
 
 
 def matched_english_terms(text, terms):
     plain = strip_markup(text)
     spans = {term: hits for term in terms
-             if (hits := [m.span() for m in en_pattern(term).finditer(plain)])}
+             if (hits := [m.span() for m in en_pattern(term).finditer(plain) if math_use(term, plain, m)])}
     for term, hits in spans.items():
         # A match inside a longer term is a use of the compound, even if it isn't taught at this grade.
         if any(not any(len(other) > len(term) and os <= start <= end <= oe
@@ -99,7 +127,12 @@ def term_present(si: str, text: str) -> bool:
     si = norm(si)
     if si in plain:
         return True
-    pat = r"\s+".join(re.escape(w) + r"[අ-෴]*" for w in si.split())
+    forms = {
+        "කිරීම": r"(?:කිරීම|කරන්න|කරමු|කර|කළ|කෙරේ)",
+        "ප්රතිලෝමය": r"(?:ප්රතිලෝමය|ප්රතිලෝම(?=\s+[අ-෴]))",
+        "ස්කන්ධය": r"(?:ස්කන්ධය|ස්කන්ධ(?=\s+[අ-෴]))",
+    }
+    pat = r"\s+".join(forms.get(w, re.escape(w)) + r"[අ-෴]*" for w in si.split())
     return re.search(pat, plain) is not None
 
 

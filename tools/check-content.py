@@ -33,7 +33,7 @@ EN_REFERENCES = {
 }
 SI_REFERENCES = {
     "tool": r"(?:මෙවලම|මෙවලම්|වස්තුව|වස්තු|උපකරණය|උපකරණ)",
-    "size": r"(?:වෘත්ත\s+ප්‍රමාණය|ප්‍රමාණය|ප්‍රමාණයේ|ප්‍රමාණ)",
+    "size": r"(?:වෘත්ත\s+)?(?:ප්‍රමාණය|ප්‍රමාණයේ|ප්‍රමාණ)",
     "circle": r"(?:වෘත්තය|වෘත්තයේ|වෘත්ත)",
 }
 LEGACY_DOTS = {"en": r"\bdots?\b", "si": r"(?<!\S)ති(?:ත|ත්)"}
@@ -69,6 +69,9 @@ def references(text, language):
     for kind, nouns in (EN_REFERENCES if language == "en" else SI_REFERENCES).items():
         if language == "en":
             pattern = rf"\b{nouns}\s+(?:no\.?\s*)?({NUMBER})\b"
+        elif kind == "size":
+            pattern = (rf"(?<!\S)(?:({NUMBER})\s*(?:වැනි|වන)\s*{nouns}(?![\w\u0d80-\u0dff])"
+                       rf"|(?:වෘත්ත\s+ප්‍රමාණය\s*|{nouns}\s+අංක\s*)({NUMBER})\b)")
         else:
             pattern = rf"(?<!\S)(?:({NUMBER})\s*(?:වැනි|වන)\s*{nouns}|{nouns}\s*(?:අංක\s*)?({NUMBER}))"
         refs[kind] = {int(next(value for value in match.groups() if value is not None))
@@ -76,13 +79,13 @@ def references(text, language):
     return {kind: labels for kind, labels in refs.items() if labels}
 
 
-def walk(node, path, trail=(), figure=False):
+def walk(node, path, trail=(), figure=False, draft=False):
     field = "text" if trail else "stem"
     trail = (*trail, (node.get(field) or "", node.get(field + "_si") or ""))
-    figure = figure or bool(node.get("figure"))
+    figure = figure or bool(node.get("figure")) or (draft and node.get("requires_figure"))
     yield node, path, field, trail, figure
     for part in node.get("parts") or []:
-        yield from walk(part, f"{path}.{part['label']}", trail, figure)
+        yield from walk(part, f"{path}.{part['label']}", trail, figure, draft)
 
 
 def small_arithmetic_only(nodes):
@@ -100,10 +103,10 @@ def small_arithmetic_only(nodes):
     return True
 
 
-def findings(doc, grade):
+def findings(doc, grade, draft=False):
     for q in doc["questions"]:
         path = f"Q{q['n']}"
-        nodes = list(walk(q, path))
+        nodes = list(walk(q, path, draft=draft))
         band = q.get("difficulty", doc.get("difficulty"))
         if band in ("medium", "hard") and small_arithmetic_only(nodes):
             yield f"FAIL {path}: only one small addition/subtraction per leaf; use Easy unless the task demands more"
@@ -133,6 +136,15 @@ def findings(doc, grade):
                             and re.search(OTHER_ITEMS[side], given, re.I)):
                         yield f"FAIL {location}.{field} ({side}): answer refers to dots but the question uses another object"
             if grade is not None and not has_figure:
+                if "visual_note" in q or node.get("requires_figure"):
+                    setup = trail if node.get("parts") else trail[:-1]
+                    task = ("", "") if node.get("parts") else trail[-1]
+                    reason = next((reason for i, text in enumerate(task)
+                                   if (reason := spatial.required_figure_reason(
+                                       text, grade, setup="\n\n".join(pair[i] for pair in setup)))), "")
+                    if reason:
+                        yield f"FAIL {location}: attach a question/part VDD because {reason}"
+                        continue
                 for severity, message in spatial.preview_findings(q, trail, grade):
                     yield f"{severity} {location}: {message}"
         if len(grouping) > 1:
@@ -145,9 +157,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("content", type=Path)
     parser.add_argument("--grade", type=int, choices=range(6, 12))
+    parser.add_argument("--draft", action="store_true", help="defer spatial checks only for pending required figures")
     args = parser.parse_args()
     doc = yaml.safe_load(args.content.read_text(encoding="utf-8"))
-    messages = list(findings(doc, args.grade))
+    messages = list(findings(doc, args.grade, draft=args.draft))
     for message in messages:
         print(message)
     failures = sum(message.startswith("FAIL") for message in messages)
