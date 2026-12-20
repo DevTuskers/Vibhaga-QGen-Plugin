@@ -443,24 +443,28 @@ const isVdd = (o) => o && typeof o === "object" && o.schema === "vibhaga.diagram
 const isStaged = (o) => o && typeof o === "object" && Array.isArray(o.questions);
 
 // The staged-doc walk is shared: mode 1 reads the doc from a positional input, --session from
-// --staged — either way each diagram_dsl becomes a figure whose claim set resolves by the
-// staged id (`Q<n>`, `Q<n>.<label>`, `Q<n>.ans<k>`) under --claims-dir.
-function collectFromStaged(figures, seen, staged, source, claimsDir) {
-  const push = (id, doc, _src, fileBase = null) =>
-    pushFigure(figures, seen, id, doc, source, fileBase, claimsDir);
+// --staged — figure claim sets resolve by the staged id under --claims-dir.
+function collectFromStaged(figures, seen, staged, source, claimsDir, variant = "both") {
+  const push = (id, doc) => pushFigure(figures, seen, id, doc, source, null, claimsDir);
+  const pushVariants = (id, node) => {
+    if (variant !== "sinhala" || !node?.diagram_dsl_sinhala) {
+      if (node?.diagram_dsl) push(id, node.diagram_dsl);
+    }
+    if (variant !== "english" && node?.diagram_dsl_sinhala) push(`${id}.si`, node.diagram_dsl_sinhala);
+  };
   const walkSubs = (list, prefix) => {
     for (const s of list ?? []) {
       if (!s || typeof s !== "object") continue;
       const id = `${prefix}.${s.label ?? "?"}`;
-      if (s.diagram_dsl) push(id, s.diagram_dsl);
+      pushVariants(id, s);
       // sub-answers: canonical `answers: []`, plus the legacy singular `sub_answer` folded first
       // (the same order Admin's normalizeStagedQuestions uses).
       const answers = [...(s.sub_answer ? [s.sub_answer] : []), ...(Array.isArray(s.answers) ? s.answers : [])];
-      answers.forEach((a, k) => { if (a?.diagram_dsl) push(`${id}.ans${k + 1}`, a.diagram_dsl); });
+      answers.forEach((a, k) => pushVariants(`${id}.ans${k + 1}`, a));
       walkSubs(s.sub_questions, id);
     }
   };
-  walkStagedDoc(staged, source, push, walkSubs);
+  walkStagedDoc(staged, pushVariants, walkSubs);
 }
 
 function collectFigures(inputs, claimsDir) {
@@ -495,14 +499,14 @@ function collectFigures(inputs, claimsDir) {
 // the order StudentPreview renders them — question figure, then parts (each part: its figure,
 // its sub-answers' figures, then nested sub-questions), then the whole-question answers LAST.
 // Answers-before-parts here would mis-pair every part figure behind them.
-function walkStagedDoc(staged, source, push, walkSubs) {
+function walkStagedDoc(staged, push, walkSubs) {
   (staged.questions ?? []).forEach((q, i) => {
     if (!q || typeof q !== "object") return;
     const id = `Q${q.question_number ?? i + 1}`;
-    if (q.diagram_dsl) push(id, q.diagram_dsl, source, null);
-    walkSubs(q.sub_questions, id, source);
+    push(id, q);
+    walkSubs(q.sub_questions, id);
     (Array.isArray(q.answers) ? q.answers : []).forEach((a, k) => {
-      if (a?.diagram_dsl) push(`${id}.ans${k + 1}`, a.diagram_dsl, source, null);
+      push(`${id}.ans${k + 1}`, a);
     });
   });
 }
@@ -751,6 +755,8 @@ async function sessionMode() {
   const sessionId = opt("--session");
   const out = path.resolve(opt("--out", path.join(os.tmpdir(), "visual-check-out")));
   const stagedFile = opt("--staged") ? path.resolve(opt("--staged")) : null;
+  const variant = opt("--variant", "english");
+  if (!["english", "sinhala"].includes(variant)) die("--variant must be english or sinhala");
   const claimsDir = opt("--claims-dir") ? path.resolve(opt("--claims-dir")) : null;
   if (claimsDir && !stagedFile)
     die("--claims-dir needs --staged FILE — the staged doc supplies each rendered figure's id; claims resolve against it (run-gates ship passes --staged <run>/staged.json --claims-dir <run>/figures)");
@@ -768,7 +774,7 @@ async function sessionMode() {
     catch (e) { die(`--staged ${stagedFile}: not JSON — ${e.message}`); }
     if (!isStaged(staged)) die(`--staged ${stagedFile}: not a staged doc (no questions[])`);
     const figs = [];
-    collectFromStaged(figs, new Map(), staged, stagedFile, claimsDir);
+    collectFromStaged(figs, new Map(), staged, stagedFile, claimsDir, variant);
     for (const f of figs) {
       const r = lib.parseVddDocument(f.doc);
       f.parsed = r.ok ? r.value : f.doc;
@@ -873,6 +879,8 @@ async function sessionMode() {
         await page.getByRole("button", { name, exact: true }).click();
         const region = page.getByRole("region", { name: `Preview — question ${n}, as a student reads it` });
         await region.waitFor({ timeout: 15_000 });
+        await region.getByRole("radiogroup", { name: "Preview language" })
+          .getByRole("radio", { name: variant === "sinhala" ? "සිංහල" : "English", exact: true }).click();
         const port = region.locator("[data-student-scrollport]");
         await page.evaluate(() => document.fonts.ready.then(() => true));
         await port.locator('[role="img"] svg').first().waitFor({ timeout: 10_000 }).catch(() => {});

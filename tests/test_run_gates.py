@@ -517,6 +517,25 @@ class BuildTest(unittest.TestCase):
             self.assertEqual(rc, 1)
             self.assertIn("used at Q3.a — name it Q3.a.json", out.getvalue())
 
+    def test_localized_answer_figure_gate_uses_sinhala_variant(self):
+        with tempfile.TemporaryDirectory() as td:
+            run = make_run(Path(td))
+            (run / "specs" / "figures.json").write_text("[]")
+            figs = run / "figures"
+            figs.mkdir()
+            base = "Q3.a.ans1.si"
+            (figs / f"{base}.json").write_text("{}")
+            (figs / f"{base}-claims.txt").write_text("claims:\n")
+            (run / "content.yaml").write_text(
+                f"figures: {{F2: figures/{base}.json}}\nquestions:\n"
+                "  - {n: 3, parts: [{label: a, answer_figure_si: F2}]}\n")
+            stub = StubRunner()
+            with redirect_stdout(io.StringIO()):
+                rc = rg.cmd_build(build_args(run), runner=stub)
+            self.assertEqual(rc, 0)
+            check = next(argv for argv in stub.calls if any(a.endswith("/vdd-check.mjs") for a in argv))
+            self.assertEqual(check[-2:], ["--variant", "sinhala"])
+
     def test_figures_map_dict_value_dies_like_build_staged(self):
         # build-staged accepts only {key: path-string} — stage 2 must refuse the dict shape
         # too, not carry a usage error later into the chain

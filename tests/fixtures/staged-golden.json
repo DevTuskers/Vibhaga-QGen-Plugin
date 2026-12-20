@@ -46,13 +46,326 @@
      "sort_order": 0,
      "text": "Find its perimeter.",
      "text_sinhala": "එහි පරිමිතිය සොයන්න.",
-     "diagram_dsl": null,
+     "diagram_dsl": {
+      "schema": "vibhaga.diagram",
+      "schemaVersion": 1,
+      "canvas": {
+       "width": 200,
+       "height": 120
+      },
+      "defaults": {
+       "strokeWidth": 2,
+       "fontSize": 18
+      },
+      "a11y": {
+       "title": "Synthetic rectangle ABCD",
+       "description": "A rectangle with vertices A, B, C, D."
+      },
+      "elements": [
+       {
+        "id": "AB",
+        "type": "line",
+        "points": [
+         [
+          20,
+          20
+         ],
+         [
+          180,
+          20
+         ]
+        ]
+       },
+       {
+        "id": "BC",
+        "type": "line",
+        "points": [
+         [
+          180,
+          20
+         ],
+         [
+          180,
+          100
+         ]
+        ]
+       },
+       {
+        "id": "CD",
+        "type": "line",
+        "points": [
+         [
+          180,
+          100
+         ],
+         [
+          20,
+          100
+         ]
+        ]
+       },
+       {
+        "id": "DA",
+        "type": "line",
+        "points": [
+         [
+          20,
+          100
+         ],
+         [
+          20,
+          20
+         ]
+        ]
+       }
+      ]
+     },
+     "diagram_dsl_sinhala": {
+      "schema": "vibhaga.diagram",
+      "schemaVersion": 1,
+      "canvas": {
+       "width": 200,
+       "height": 144
+      },
+      "defaults": {
+       "strokeWidth": 2,
+       "fontSize": 18
+      },
+      "a11y": {
+       "title": "Synthetic rectangle ABCD",
+       "description": "A rectangle with vertices A, B, C, D."
+      },
+      "elements": [
+       {
+        "id": "AB",
+        "type": "line",
+        "points": [
+         [
+          20,
+          20
+         ],
+         [
+          180,
+          20
+         ]
+        ]
+       },
+       {
+        "id": "BC",
+        "type": "line",
+        "points": [
+         [
+          180,
+          20
+         ],
+         [
+          180,
+          100
+         ]
+        ]
+       },
+       {
+        "id": "CD",
+        "type": "line",
+        "points": [
+         [
+          180,
+          100
+         ],
+         [
+          20,
+          100
+         ]
+        ]
+       },
+       {
+        "id": "DA",
+        "type": "line",
+        "points": [
+         [
+          20,
+          100
+         ],
+         [
+          20,
+          20
+         ]
+        ]
+       },
+       {
+        "id": "caption",
+        "type": "text",
+        "at": [
+         35,
+         126
+        ],
+        "value": "සෘජුකෝණාස්‍රය"
+       }
+      ]
+     },
      "sub_answer": {
       "sub_answer_id": "6c7ffab5-8ff9-5151-b71f-13b16c2c0a21",
       "approach": "$2(10+4)$",
       "approach_sinhala": "ගණනය කරන්න.\n\n$2(10+4)$",
       "final_answer_latex": "$28\\,\\text{cm}$",
-      "final_answer_latex_sinhala": "$28\\,\\text{cm}$"
+      "final_answer_latex_sinhala": "$28\\,\\text{cm}$",
+      "diagram_dsl": {
+       "schema": "vibhaga.diagram",
+       "schemaVersion": 1,
+       "canvas": {
+        "width": 200,
+        "height": 120
+       },
+       "defaults": {
+        "strokeWidth": 2,
+        "fontSize": 18
+       },
+       "a11y": {
+        "title": "Synthetic rectangle ABCD",
+        "description": "A rectangle with vertices A, B, C, D."
+       },
+       "elements": [
+        {
+         "id": "AB",
+         "type": "line",
+         "points": [
+          [
+           20,
+           20
+          ],
+          [
+           180,
+           20
+          ]
+         ]
+        },
+        {
+         "id": "BC",
+         "type": "line",
+         "points": [
+          [
+           180,
+           20
+          ],
+          [
+           180,
+           100
+          ]
+         ]
+        },
+        {
+         "id": "CD",
+         "type": "line",
+         "points": [
+          [
+           180,
+           100
+          ],
+          [
+           20,
+           100
+          ]
+         ]
+        },
+        {
+         "id": "DA",
+         "type": "line",
+         "points": [
+          [
+           20,
+           100
+          ],
+          [
+           20,
+           20
+          ]
+         ]
+        }
+       ]
+      },
+      "diagram_dsl_sinhala": {
+       "schema": "vibhaga.diagram",
+       "schemaVersion": 1,
+       "canvas": {
+        "width": 200,
+        "height": 144
+       },
+       "defaults": {
+        "strokeWidth": 2,
+        "fontSize": 18
+       },
+       "a11y": {
+        "title": "Synthetic rectangle ABCD",
+        "description": "A rectangle with vertices A, B, C, D."
+       },
+       "elements": [
+        {
+         "id": "AB",
+         "type": "line",
+         "points": [
+          [
+           20,
+           20
+          ],
+          [
+           180,
+           20
+          ]
+         ]
+        },
+        {
+         "id": "BC",
+         "type": "line",
+         "points": [
+          [
+           180,
+           20
+          ],
+          [
+           180,
+           100
+          ]
+         ]
+        },
+        {
+         "id": "CD",
+         "type": "line",
+         "points": [
+          [
+           180,
+           100
+          ],
+          [
+           20,
+           100
+          ]
+         ]
+        },
+        {
+         "id": "DA",
+         "type": "line",
+         "points": [
+          [
+           20,
+           100
+          ],
+          [
+           20,
+           20
+          ]
+         ]
+        },
+        {
+         "id": "caption",
+         "type": "text",
+         "at": [
+          35,
+          126
+         ],
+         "value": "සෘජුකෝණාස්‍රය"
+        }
+       ]
+      }
      },
      "sub_questions": []
     },
@@ -188,13 +501,253 @@
      }
     ]
    },
+   "diagram_dsl_sinhala": {
+    "schema": "vibhaga.diagram",
+    "schemaVersion": 1,
+    "canvas": {
+     "width": 200,
+     "height": 144
+    },
+    "defaults": {
+     "strokeWidth": 2,
+     "fontSize": 18
+    },
+    "a11y": {
+     "title": "Synthetic rectangle ABCD",
+     "description": "A rectangle with vertices A, B, C, D."
+    },
+    "elements": [
+     {
+      "id": "AB",
+      "type": "line",
+      "points": [
+       [
+        20,
+        20
+       ],
+       [
+        180,
+        20
+       ]
+      ]
+     },
+     {
+      "id": "BC",
+      "type": "line",
+      "points": [
+       [
+        180,
+        20
+       ],
+       [
+        180,
+        100
+       ]
+      ]
+     },
+     {
+      "id": "CD",
+      "type": "line",
+      "points": [
+       [
+        180,
+        100
+       ],
+       [
+        20,
+        100
+       ]
+      ]
+     },
+     {
+      "id": "DA",
+      "type": "line",
+      "points": [
+       [
+        20,
+        100
+       ],
+       [
+        20,
+        20
+       ]
+      ]
+     },
+     {
+      "id": "caption",
+      "type": "text",
+      "at": [
+       35,
+       126
+      ],
+      "value": "සෘජුකෝණාස්‍රය"
+     }
+    ]
+   },
    "answers": [
     {
      "answer_id": "ca959279-6020-5a8b-bca1-9d5dfc15af09",
      "approach": "Count the units.",
      "approach_sinhala": "ඒකක ගණන් කරන්න.",
      "final_answer_latex": "$9:4$",
-     "final_answer_latex_sinhala": "$9:4$"
+     "final_answer_latex_sinhala": "$9:4$",
+     "diagram_dsl": {
+      "schema": "vibhaga.diagram",
+      "schemaVersion": 1,
+      "canvas": {
+       "width": 200,
+       "height": 120
+      },
+      "defaults": {
+       "strokeWidth": 2,
+       "fontSize": 18
+      },
+      "a11y": {
+       "title": "Synthetic rectangle ABCD",
+       "description": "A rectangle with vertices A, B, C, D."
+      },
+      "elements": [
+       {
+        "id": "AB",
+        "type": "line",
+        "points": [
+         [
+          20,
+          20
+         ],
+         [
+          180,
+          20
+         ]
+        ]
+       },
+       {
+        "id": "BC",
+        "type": "line",
+        "points": [
+         [
+          180,
+          20
+         ],
+         [
+          180,
+          100
+         ]
+        ]
+       },
+       {
+        "id": "CD",
+        "type": "line",
+        "points": [
+         [
+          180,
+          100
+         ],
+         [
+          20,
+          100
+         ]
+        ]
+       },
+       {
+        "id": "DA",
+        "type": "line",
+        "points": [
+         [
+          20,
+          100
+         ],
+         [
+          20,
+          20
+         ]
+        ]
+       }
+      ]
+     },
+     "diagram_dsl_sinhala": {
+      "schema": "vibhaga.diagram",
+      "schemaVersion": 1,
+      "canvas": {
+       "width": 200,
+       "height": 144
+      },
+      "defaults": {
+       "strokeWidth": 2,
+       "fontSize": 18
+      },
+      "a11y": {
+       "title": "Synthetic rectangle ABCD",
+       "description": "A rectangle with vertices A, B, C, D."
+      },
+      "elements": [
+       {
+        "id": "AB",
+        "type": "line",
+        "points": [
+         [
+          20,
+          20
+         ],
+         [
+          180,
+          20
+         ]
+        ]
+       },
+       {
+        "id": "BC",
+        "type": "line",
+        "points": [
+         [
+          180,
+          20
+         ],
+         [
+          180,
+          100
+         ]
+        ]
+       },
+       {
+        "id": "CD",
+        "type": "line",
+        "points": [
+         [
+          180,
+          100
+         ],
+         [
+          20,
+          100
+         ]
+        ]
+       },
+       {
+        "id": "DA",
+        "type": "line",
+        "points": [
+         [
+          20,
+          100
+         ],
+         [
+          20,
+          20
+         ]
+        ]
+       },
+       {
+        "id": "caption",
+        "type": "text",
+        "at": [
+         35,
+         126
+        ],
+        "value": "සෘජුකෝණාස්‍රය"
+       }
+      ]
+     }
     }
    ],
    "ingestion_metadata": {

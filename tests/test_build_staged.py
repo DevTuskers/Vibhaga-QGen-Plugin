@@ -232,6 +232,23 @@ class BuildStagedTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             self.assert_refuses(spec, tmp, "unknown figure key")
 
+    def test_required_prompt_figure_refuses_sinhala_only(self):
+        spec = copy.deepcopy(BASE)
+        spec["questions"][0].update(requires_figure=True, figure_si="F1")
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / "figures").mkdir()
+            (Path(tmp) / "figures" / "q3.json").write_bytes(FIG.read_bytes())
+            self.assert_refuses(spec, tmp, "attach the required question/part VDD")
+            spec["questions"][0]["figure"] = "F1"
+            _, _, result = self.build(spec, tmp)
+            self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_refuse_unknown_sinhala_answer_figure(self):
+        spec = copy.deepcopy(BASE)
+        spec["questions"][0]["answer_figure_si"] = "F9"
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assert_refuses(spec, tmp, "answer_figure_si: unknown figure key")
+
     def test_refuse_missing_figure_file(self):
         spec = copy.deepcopy(BASE)
         spec["figures"]["F1"] = "figures/nope.json"
@@ -346,6 +363,7 @@ class BuildStagedTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             (Path(tmp) / "figures").mkdir()          # figure paths resolve beside the spec
             (Path(tmp) / "figures" / "q3.json").write_bytes(FIG.read_bytes())
+            (Path(tmp) / "figures" / "q3.si.json").write_bytes(FIG.with_name("q3.si.json").read_bytes())
             spec_path = Path(tmp) / "content.yaml"
             spec_path.write_text(yaml.safe_dump(spec, allow_unicode=True, sort_keys=False),
                                  encoding="utf-8")

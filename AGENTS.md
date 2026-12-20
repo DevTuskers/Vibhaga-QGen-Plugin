@@ -17,12 +17,10 @@ stem you author. These rules hold in every session that loads the plugin.
 5. **Prove by SQL, not by the API.** Use `queries.sql` (Q2 post-publish proof, Q3 Auth revocation —
    same merged project, actor asserted to exist AND to be an admin first). Never select token
    values.
-6. **Drawn diagram text is simple English, never Sinhala** (ADR 0021 —
-   `Vibhaga-Docs/decisions/0021-english-only-diagram-text.md`; TRAPS T-QG-12 supersedes T-S6b-6).
-   This includes point letters, labels, text elements, math latex, axis/category/series/value
-   titles and units. Undrawn a11y `title`/`description` keep the question's medium.
-   Because both media share one diagram, prefer single English letters or standard maths symbols
-   explained in the bilingual stems/parts over English prose; this is a recommendation, not a ban.
+6. **Prefer English letters and standard maths symbols for points and labels in either variant.**
+   Sinhala prose is allowed only in the Sinhala variant (ADR 0041,
+   `Vibhaga-Docs/decisions/0041-language-specific-diagrams.md`). Keep Sinhala outside KaTeX.
+   Validate each variant separately; the default English/shared check still refuses drawn Sinhala.
 7. **Bilingual.** Every stem, part text, approach and final is written in English AND Sinhala
    (`*_si` keys); build-staged refuses a missing or copied side; queries.sql Q2b proves both landed.
 8. **Student text is laid out for reading.** Stems, part texts, approaches and finals use one

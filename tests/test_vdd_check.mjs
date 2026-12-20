@@ -1,4 +1,4 @@
-/** tests/test_vdd_check.mjs — node --test over tools/vdd-check.mjs rule 3 (ADR 0021).
+/** tests/test_vdd_check.mjs — node --test over tools/vdd-check.mjs rule 3 (ADR 0041).
  *  Runs the real CLI with --no-render so it works wherever Vibhaga-Admin resolves. */
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -39,22 +39,22 @@ function runCheck(doc, extra = []) {
 }
 
 for (const medium of ["english", "sinhala"]) {
-  test(`ADR 0021: Sinhala in a drawn label refuses on medium=${medium}`, () => {
+  test(`Default English variant refuses Sinhala on medium=${medium}`, () => {
     const doc = { ...FIG, elements: [...FIG.elements, { id: "t", type: "text", at: [100, 60], value: "අ" }] };
     const r = runCheck(doc, ["--medium", medium]);
     assert.equal(r.code, 1);
-    assert.match(r.out, /label "අ" contains Sinhala — diagram text must be simple English \(ADR 0021\)/);
+    assert.match(r.out, /label "අ" contains Sinhala — Sinhala prose is only allowed in the Sinhala diagram variant/);
   });
 }
 
-test("ADR 0021: Sinhala inside math.latex refuses", () => {
+test("Sinhala inside math.latex refuses even in the Sinhala variant", () => {
   const doc = { ...FIG, elements: [...FIG.elements, { id: "m", type: "math", at: [100, 60], latex: "උ" }] };
-  const r = runCheck(doc, ["--medium", "sinhala"]);
+  const r = runCheck(doc, ["--variant", "sinhala"]);
   assert.equal(r.code, 1);
-  assert.match(r.out, /math label "උ" contains Sinhala — diagram text must be simple English \(ADR 0021\)/);
+  assert.match(r.out, /math label "උ" contains Sinhala — KaTeX cannot shape Sinhala/);
 });
 
-test("ADR 0021: Sinhala a11y title/description is exempt (not drawn)", () => {
+test("Sinhala a11y title/description is exempt (not drawn)", () => {
   const doc = {
     ...FIG,
     a11y: {

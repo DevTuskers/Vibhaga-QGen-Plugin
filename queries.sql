@@ -223,12 +223,14 @@ SELECT q.question_number, q.question_id, q.status, q.needs_human_review, q.is_mu
             THEN q.question_text_sinhala END                           AS question_text_sinhala,
        q.question_text_english                                         AS question_text_english,
        q.question_text_sinhala                                         AS stem_sinhala,
-       q.diagram_dsl,
+       COALESCE(to_jsonb(q)->'diagram_dsl_english', to_jsonb(q)->'diagram_dsl') AS diagram_dsl,
+       to_jsonb(q)->'diagram_dsl_sinhala'                               AS diagram_dsl_sinhala,
        (SELECT jsonb_agg(jsonb_build_object('answer_id', a.answer_id, 'approach', COALESCE(a.approach_sinhala, a.approach_english),
                                             'final_answer_latex', COALESCE(a.final_answer_sinhala, a.final_answer_english),
                                             'approach_english', a.approach_english, 'approach_sinhala', a.approach_sinhala,
                                             'final_answer_english', a.final_answer_english, 'final_answer_sinhala', a.final_answer_sinhala,
-                                            'diagram_dsl', a.diagram_dsl,
+                                            'diagram_dsl', COALESCE(to_jsonb(a)->'diagram_dsl_english', to_jsonb(a)->'diagram_dsl'),
+                                            'diagram_dsl_sinhala', to_jsonb(a)->'diagram_dsl_sinhala',
                                             'verified_by', a.verified_by, 'verified_at', a.verified_at)
                          ORDER BY a.created_at, a.answer_id)
           FROM answers a WHERE a.question_id = q.question_id)           AS answers,
@@ -236,13 +238,16 @@ SELECT q.question_number, q.question_id, q.status, q.needs_human_review, q.is_mu
                  'sub_question_id', s.sub_question_id, 'parent_sub_question_id', s.parent_sub_question_id,
                  'label', s.label, 'sort_order', s.sort_order, 'text', COALESCE(s.text_english, s.text_sinhala),
                  'text_sinhala', CASE WHEN s.text_english IS NOT NULL THEN s.text_sinhala END,
-                 'text_english', s.text_english, 'part_text_sinhala', s.text_sinhala, 'diagram_dsl', s.diagram_dsl,
+                 'text_english', s.text_english, 'part_text_sinhala', s.text_sinhala,
+                 'diagram_dsl', COALESCE(to_jsonb(s)->'diagram_dsl_english', to_jsonb(s)->'diagram_dsl'),
+                 'diagram_dsl_sinhala', to_jsonb(s)->'diagram_dsl_sinhala',
                  'sub_answers', (SELECT jsonb_agg(jsonb_build_object(
                                           'sub_answer_id', x.sub_answer_id, 'approach', COALESCE(x.approach_sinhala, x.approach_english),
                                           'final_answer_latex', COALESCE(x.final_answer_sinhala, x.final_answer_english),
                                           'approach_english', x.approach_english, 'approach_sinhala', x.approach_sinhala,
                                           'final_answer_english', x.final_answer_english, 'final_answer_sinhala', x.final_answer_sinhala,
-                                          'diagram_dsl', x.diagram_dsl,
+                                          'diagram_dsl', COALESCE(to_jsonb(x)->'diagram_dsl_english', to_jsonb(x)->'diagram_dsl'),
+                                          'diagram_dsl_sinhala', to_jsonb(x)->'diagram_dsl_sinhala',
                                           'verified_by', x.verified_by, 'verified_at', x.verified_at)
                                         ORDER BY x.created_at, x.sub_answer_id)
                                    FROM sub_answers x WHERE x.sub_question_id = s.sub_question_id))

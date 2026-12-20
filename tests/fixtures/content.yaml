@@ -5,6 +5,7 @@ lessons:
   L09: 00000000-0000-4000-8000-000000000009
 figures:
   F1: figures/q3.json
+  F1_si: figures/q3.si.json
 questions:
   - n: 1
     lessons: [L07]
@@ -22,6 +23,10 @@ questions:
       - label: a
         text: "Find its perimeter."
         text_si: "එහි පරිමිතිය සොයන්න."
+        figure: F1
+        figure_si: F1_si
+        answer_figure: F1
+        answer_figure_si: F1_si
         approach: "$2(10+4)$"
         approach_si: "ගණනය කරන්න.\n\n$2(10+4)$"
         final: "$28\\,\\text{cm}$"
@@ -49,6 +54,9 @@ questions:
     stem: "The rectangle in the figure has sides in the ratio $9:4$."
     stem_si: "රූපයේ සෘජුකෝණාස්‍රයේ පැති අනුපාතය $9:4$ වේ."
     figure: F1
+    figure_si: F1_si
+    answer_figure: F1
+    answer_figure_si: F1_si
     approach: "Count the units."
     approach_si: "ඒකක ගණන් කරන්න."
     final: "$9:4$"

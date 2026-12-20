@@ -457,7 +457,7 @@ class Refusals(unittest.TestCase):
             vt.build_rays_from_point(figure_id="t1", stem="Two rays only.",
                                      rays={"A": "NE", "B": 30})
 
-    ADR_MSG = "diagram text must be simple English (ADR 0021)"
+    ADR_MSG = "Sinhala prose is only allowed in the Sinhala diagram variant (ADR 0041)"
 
     def test_sinhala_label_refused(self):
         with self.assertRaises(vt.TemplateError) as cm:
@@ -466,8 +466,7 @@ class Refusals(unittest.TestCase):
         self.assertIn(self.ADR_MSG, str(cm.exception))
 
     def test_sinhala_label_refused_on_sinhala_medium(self):
-        """ADR 0021 supersedes T-S6b-6's medium condition: drawn text is simple English
-        on EVERY medium — a sinhala-medium question's figure gets English labels too."""
+        """Question medium does not override the English/shared diagram default."""
         with self.assertRaises(vt.TemplateError) as cm:
             vt.build_pictograph(figure_id="t1", stem="One circle stands for 4 cups.",
                                 ask=[["a", "the cups each day"]],
@@ -486,8 +485,25 @@ class Refusals(unittest.TestCase):
         r = audit(b.claims, tempfile.mkdtemp())
         self.assertEqual(r.returncode, 0, r.stdout)
 
+    def test_sinhala_variant_accepts_prose_but_checks_row_counts(self):
+        spec = {"template": "pictograph", "figure_id": "Q1.si", "variant": "sinhala",
+                "stem": "One circle stands for 4 cups.", "per_symbol": 4,
+                "rows": [["සඳුදා", 8]]}
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "spec.json"
+            cmd = [sys.executable, str(TOOLS / "vdd_templates.py"), "build", str(path)]
+            path.write_text(json.dumps(spec), encoding="utf-8")
+            r = subprocess.run(cmd, capture_output=True, text=True)
+            self.assertEqual(r.returncode, 0, r.stderr)
+            self.assertIn("සඳුදා", (Path(tmp) / "Q1.si.json").read_text())
+            spec["rows"][0][1] = 0
+            path.write_text(json.dumps(spec), encoding="utf-8")
+            r = subprocess.run(cmd, capture_output=True, text=True)
+            self.assertEqual(r.returncode, 2, r.stderr)
+            self.assertIn("is not positive", r.stderr)
+
     def test_sinhala_a11y_title_description_exempt(self):
-        """title/description are NOT drawn — they keep the question's medium (ADR 0021)."""
+        """Undrawn title/description are unaffected by the variant's label rule."""
         b = vt.build_pictograph(figure_id="t1", stem="One circle stands for 4 cups.",
                                 per_symbol=4, rows=[["Mon", 8]],
                                 title="අ — a synthetic Sinhala a11y title",
@@ -2750,13 +2766,13 @@ class VennSets(unittest.TestCase):
                     self._build(**kw)
                 self.assertIn(msg, str(cm.exception))
 
-    def test_adr0021_on_every_medium_and_a11y_exempt(self):
+    def test_default_variant_on_every_medium_and_a11y_exempt(self):
         for medium in ("sinhala", "english"):
             for kw in (dict(regions={"A": ["අ"]}), dict(regions={"A": ["1"]}, universal="අ")):
                 with self.subTest(medium=medium, kw=kw):
                     with self.assertRaises(vt.TemplateError) as cm:
                         self._build(sets=["A", "B"], medium=medium, **kw)
-                    self.assertIn("ADR 0021", str(cm.exception))
+                    self.assertIn("Sinhala prose is only allowed in the Sinhala diagram variant", str(cm.exception))
         b = self._build(sets=["A", "B"], regions={"A": ["1"]}, medium="sinhala",
                         title="අ — synthetic a11y title", description="අ synthetic description")
         self.assertIn("අ", b.doc["a11y"]["title"])
@@ -2854,14 +2870,14 @@ class CircleParts(unittest.TestCase):
                     self._build(**kw)
                 self.assertIn(msg, str(cm.exception))
 
-    def test_adr0021_on_every_medium_and_a11y_exempt(self):
+    def test_default_variant_on_every_medium_and_a11y_exempt(self):
         for medium in ("sinhala", "english"):
             for kw in (dict(features=[{"chord": "AB", "label": "ජ"}]),
                        dict(centre=None, features=[{"arc": "AB", "label": "ච"}])):
                 with self.subTest(medium=medium, kw=kw):
                     with self.assertRaises(vt.TemplateError) as cm:
                         self._build(points={"A": 0, "B": 100}, medium=medium, **kw)
-                    self.assertIn("ADR 0021", str(cm.exception))
+                    self.assertIn("Sinhala prose is only allowed in the Sinhala diagram variant", str(cm.exception))
         b = self._build(points={"A": 0, "B": 100}, medium="sinhala",
                         features=[{"chord": "AB", "label": "chord"}],
                         title="ව — synthetic a11y title")

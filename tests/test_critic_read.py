@@ -198,6 +198,20 @@ class ArtefactTests(unittest.TestCase):
             "Q1.b.ans2\t00000000-0000-4000-8000-000000000203",
         ])
 
+    def test_tracks_sinhala_diagrams_with_their_own_ids(self):
+        q = json.loads(self.line)
+        parts = {part["label"]: part for part in q["parts"]}
+        owners = [q, q["answers"][1], parts["a"], parts["b"]["sub_answers"][-1]]
+        for owner in owners:
+            owner["diagram_dsl_sinhala"] = {"synthetic": True}
+        _, figs, _ = cr.question_artefacts(q)
+        self.assertEqual([f for f in figs if ".si\t" in f], [
+            "Q1.si\t-",
+            "Q1.ans2.si\t00000000-0000-4000-8000-000000000102",
+            "Q1.a.si\t-",
+            "Q1.b.ans2.si\t00000000-0000-4000-8000-000000000203",
+        ])
+
     def test_orphan_part_lands_under_orphan_id(self):
         """A part whose parent_sub_question_id is missing from the set must not vanish — it is
         emitted as `Q<n>.ORPHAN<k>` (fields + figures + count) with a stderr WARNING."""
