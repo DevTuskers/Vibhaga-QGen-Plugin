@@ -17,10 +17,11 @@ stem you author. These rules hold in every session that loads the plugin.
 5. **Prove by SQL, not by the API.** Use `queries.sql` (Q2 post-publish proof, Q3 Auth revocation —
    same merged project, actor asserted to exist AND to be an admin first). Never select token
    values.
-6. **Prefer English letters and standard maths symbols for points and labels in either variant.**
-   Sinhala prose is allowed only in the Sinhala variant (ADR 0041,
-   `Vibhaga-Docs/decisions/0041-language-specific-diagrams.md`). Keep Sinhala outside KaTeX.
-   Validate each variant separately; the default English/shared check still refuses drawn Sinhala.
+6. **Use the same diagram in both languages.** Copy the English figure as the Sinhala variant, even
+   if it needs no translation. Translate only words and phrases where Sinhala reads better. Keep
+   geometry, layout, Latin point letters, numbers, units and maths symbols unchanged. Sinhala
+   belongs only in the Sinhala variant, never in KaTeX (ADR 0041). See the
+   [drawing skill](skills/draw-and-verify-question-vdd/SKILL.md) for files and validation.
 7. **Bilingual.** Every stem, part text, approach and final is written in English AND Sinhala
    (`*_si` keys); build-staged refuses a missing or copied side; queries.sql Q2b proves both landed.
 8. **Student text is laid out for reading.** Stems, part texts, approaches and finals use one

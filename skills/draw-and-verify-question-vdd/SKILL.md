@@ -28,12 +28,11 @@ Emits `diagram_dsl` on the question, a sub-question, an answer or a sub-answer.
   change from the new stem's own givens, then rebuild and inspect both figures. Changing labels
   or moving a stroke by a tiny amount does not clear `figure-variation`. Preserve the maths,
   claims and bilingual referents; see [T-QG-21](../../docs/TRAPS.md#t-qg-21).
-- **Diagram variants** (ADR 0041): prefer English letters or standard symbols for point and landmark
-  labels in both variants. Sinhala prose belongs only in the Sinhala variant; keep it outside
-  KaTeX. Attach `figure:` / `figure_si:` to the prompt and `answer_figure:` /
-  `answer_figure_si:` to the solution. Use the same staged figure ID with a `.si` suffix for the
-  Sinhala file and claim set (e.g. `Q3.a.ans1.si.json` and `Q3.a.ans1.si-claims.txt`).
-  Use `variant: sinhala` in its template spec and `--variant sinhala` when running the verifier directly.
+- **Diagram variants** (AGENTS rule 6): copy the English VDD and claim set to the same staged ID
+  with a `.si` suffix (e.g. `Q3.a.ans1.si.json` and `Q3.a.ans1.si-claims.txt`). If labels are
+  translated, match them in the Sinhala claims. Attach with `figure` / `figure_si` for prompts and
+  `answer_figure` / `answer_figure_si` for solutions. Use `variant: sinhala` in the Sinhala
+  template spec and `vdd-check.mjs --variant sinhala` for direct validation.
 - **A genuinely NOT-to-scale figure says so** in a `text` element or `a11y.title` (§3.5, §4.4).
 - **Element budget: ≤ 32 is the outer edge** — a denser figure is a routing signal, not a drawing
   challenge (§3.4).
@@ -270,6 +269,7 @@ if the answer is the next dot row. Check which of the three shapes you are in BE
 ```bash
 node tools/vdd-check.mjs --self-test            # first, once per session
 node tools/vdd-check.mjs q7.json --claims q7-claims.txt --out /tmp/vdd/q7 --json
+node tools/vdd-check.mjs q7.si.json --claims q7.si-claims.txt --out /tmp/vdd/q7.si --json --variant sinhala
 ```
 
 It bundles `@vibhaga/shared/vdd-schema` and Admin's own `validate.ts` / `normalize.ts` /

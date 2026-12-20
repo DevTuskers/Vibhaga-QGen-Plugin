@@ -322,9 +322,11 @@ same two checkout paths in the critic's spawn prompt.
      leaf `approach`/`approach_si`, `final`/`final_si` — the Sinhala side natural everyday Sinhala, the
      English side plain school English, same numbers/steps; maths-only text (`$x = 4$`) may be identical
      except in an approach (author-question-text §0.6). `build-staged.py` refuses a missing or copied side.
+   - **Diagram variants** — use `figure` / `figure_si` for prompts and `answer_figure` /
+     `answer_figure_si` for solutions (AGENTS rule 6).
    - **Figure references** — for every stem or part that refers to the figure, write paired
      `figure_refs: {english: [...], sinhala: [...]}` lists; each entry is
-     `{figure: <content figure key>, kind: point, id: P}` (or `guide` / `bound-marker`).
+     `{figure: <variant's figure key>, kind: point, id: P}` (or `guide` / `bound-marker`).
      The figure must be attached to the part or one of its ancestors. Add its guides and
      bounds in top-level `figure_features: {<figure key>: [...]}` as
      `{kind: bound-marker, id: right, element: boundR, axis: x, value: 4}`; the VDD
@@ -536,7 +538,7 @@ The critic grades every part against this table (profile §3) — keep it and th
 | Not a copy | it matches any item in [Copy check](#copy-check) |
 | Self-contained | a student cannot answer it from the stem and figure alone (no "see the table on page 87") |
 | Answer right | the second method disagrees, or the figure's measured values contradict the stem |
-| Figure honest | the drawing *looks* like the claim but measures differently (S6b §5); or unnecessarily embeds English prose words where symbolic letters in a bilingual stem would serve both media cleanly (advisory) |
+| Figure honest | the drawing measures differently from the claim (S6b §5), or the Sinhala variant changes more than the wording |
 | Language | a missing `*_si` side, a copied side, or it does not use the lesson's own vocabulary as printed |
 
 ### Copy check

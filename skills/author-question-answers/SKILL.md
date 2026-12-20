@@ -415,12 +415,8 @@ and whose `final` correctly reads `$6$`.
   claim set (`read-figure-claim-set` §2.3). **Do not hand-write a `diagram_dsl` into an answer** —
   nothing on the write path validates VDD, and doing it here skips the claim set, the audit and the
   numeric check in one step.
-- ⚠️ **`content.yaml` has no answer-figure key yet** — `figure:` attaches only to a question or part
-  node (`build-staged` puts it on `diagram_dsl`, not inside `answers`). An answer that needs a figure
-  today is a **recorded decision for the lead** (the builder must grow a key, e.g. `answer.figure`),
-  not something to hand-patch into `staged.json` — record which limb fired in the working notes.
-- **It attaches to the answer, at the level the answer sits at** (§4.3): `answers[].diagram_dsl` for
-  a whole-question answer, the sub-question's `sub_answer.diagram_dsl` for a per-part answer.
+- Attach both variants alongside the answer's `approach` and `final` using `answer_figure` and
+  `answer_figure_si`. Follow AGENTS rule 6.
 - ⚠️ **A diagram-only answer is legal and servable**, but **do not empty the row** — keep a one-line
   `final` beside the figure (§0.7).
 
@@ -578,7 +574,7 @@ which is worse than the bug.
       both (`hasSwallowedMarkup` is blind to odd `$`); no Sinhala inside `\text{}`.
 - [ ] The unit is present where the question asks for one, and `final` is not double-`$` wrapped
       (§4.2).
-- [ ] Every figure referenced by `figure:` exists and passed `vdd-check` before staging.
+- [ ] Both prompt and answer diagram variants exist and passed `vdd-check` before staging.
 
 ### 6.1 Deferred post-publish read-back
 
