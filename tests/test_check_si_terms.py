@@ -55,6 +55,19 @@ class CheckSiTermsTests(unittest.TestCase):
                 self.assertEqual(rc, 1, out)
                 self.assertIn("Q1.stem_si: redundant everyday loanword gloss", out)
 
+    def test_blocks_redundant_table_tennis_gloss_but_not_equipment_gloss(self):
+        for text, expected in (
+            ("මේස පන්දු (table tennis) ක්‍රීඩාව", 1),
+            ("මේස පන්දු ක්‍රීඩාව (table tennis)", 1),
+            ("මේස පන්දු ක්‍රීඩාවේ (table-tennis)", 1),
+            ("මේස පන්දු ක්‍රීඩාව", 0),
+            ("මේස පන්දු (table tennis robot) උපකරණය", 0),
+            ("මේස පන්දු පුහුණුව (table tennis)", 0),
+        ):
+            with self.subTest(text=text):
+                doc = {"questions": [{"n": 1, "stem_si": text}]}
+                self.assertEqual(run_tool(yaml.safe_dump(doc, allow_unicode=True), "--grade", "11")[0], expected)
+
     def test_grade_nine_like_terms_use_textbook_words(self):
         template = """questions:
   - n: 1

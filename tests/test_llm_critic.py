@@ -201,21 +201,32 @@ class PlanPoolTests(unittest.TestCase):
                  patch.object(scope, 'brief', return_value='writer safe scope') as brief, \
                  patch.object(draft, 'call_gemini',
                               side_effect=[({'items': [dict(item, stem='A garden has 12 beds.')] * 29}, {}),
-                                           ({'items': diverse + [item] * 4}, {})]) as api:
+                                           ({'items': [dict(row, band=' Medium ') for row in diverse] + [item] * 4}, {})]) as api:
                 self.assertEqual(draft.main(args), 0)
             self.assertEqual(api.call_count, 2)
             schema = api.call_args.args[3]['properties']['items']['items']['properties']
             self.assertEqual(schema['lessons']['items']['enum'], ['L02'])
             self.assertEqual(schema['signal']['enum'], ['S1'])
+            self.assertEqual(schema['band']['enum'], ['medium'])
             self.assertIn('Reserve candidates may reuse signals', api.call_args.args[1][0]['content'])
-            repair = json.loads(api.call_args.args[1][1]['content'])['repair']
+            self.assertIn('recheck its verbatim source quote', api.call_args.args[1][0]['content'])
+            retry = json.loads(api.call_args.args[1][1]['content'])
+            repair = retry['repair']
             self.assertTrue(any('distinct mathematical task chains' in msg for msg in repair))
+            self.assertTrue(any("'multiply then compare' occurs 25 times" in msg
+                                and 'replace at least 20' in msg and 'Q25' in msg for msg in repair))
             self.assertTrue(any('use a quantity' in msg for msg in repair))
             self.assertTrue(any('framed as hypothetical' in msg for msg in repair))
+            self.assertEqual(len(retry['previous_candidates']), 25)
+            self.assertEqual(retry['previous_candidates'][0]['signal_fact'], '18 beds')
             brief.assert_called_once_with('02', 6)
             first, last = (yaml.safe_load((run / f'plan-candidates-{n}.yaml').read_text()) for n in (1, 2))
             self.assertEqual((len(first), len(last), last[-1]['key']), (20, 5, 'Q25'))
             self.assertTrue(all(row['lessons'] == ['L02'] for row in first + last))
+            self.assertTrue(all(row['band'] == 'medium' for row in first + last))
+            with self.assertRaisesRegex(ValueError, 'unknown difficulty band'):
+                draft.checked_candidates({'items': [dict(item, band='unrated')]},
+                                         {'medium': 1}, {'L02'}, {'S1'})
             with self.assertRaisesRegex(ValueError, 'too few candidates'):
                 draft.checked_candidates({'items': [item] * 29}, {'easy': 1, 'medium': 25}, {'L02'}, {'S1'})
             with self.assertRaisesRegex(ValueError, 'unknown or missing lesson'):
