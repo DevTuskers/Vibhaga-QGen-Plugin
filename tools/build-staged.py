@@ -261,7 +261,7 @@ def check_meta(node, where):
 
 
 def check_prompt_figure(node, where, ancestor_figure=False):
-    visible = ancestor_figure or bool(node.get("figure") or node.get("figure_si"))
+    visible = ancestor_figure or bool(node.get("figure"))
     if node.get("requires_figure") and not visible:
         die(f"{where}: attach the required question/part VDD here or on an ancestor before building")
     return visible
