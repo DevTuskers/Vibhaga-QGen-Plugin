@@ -55,6 +55,28 @@ class SignalBankTest(unittest.TestCase):
         self.assertEqual((result.returncode, result.stdout, result.stderr), (0, "", ""))
 
     @unittest.skipUnless(DB_URL, "set SIGNAL_BANK_TEST_DATABASE_URL for disposable PostgreSQL at 0049")
+    def test_bank_rejects_colliding_derived_keys_before_inserting(self):
+        self.assertIn(urlsplit(DB_URL).hostname, {"localhost", "127.0.0.1", "::1"})
+        env = {**os.environ, "DATABASE_URL": DB_URL}
+        tag = str(uuid4())
+        first = ROW.replace("A café", f"A café {tag}").replace("/source", f"/{tag}/first")
+        second = first.replace("S1", "S2").replace("café", "cafe").replace("/first", "/second")
+        key = bank.slugify(f"A café {tag} has 14 seats")
+        with tempfile.TemporaryDirectory() as tmp:
+            signals = Path(tmp) / "signals.md"
+            args = ("--grade", "9", "--lesson", "04", "--signals", str(signals))
+            signals.write_text("\n".join((bank.HEADER, first, second)), encoding="utf-8")
+            result = cli("bank", *args, env=env)
+            self.assertEqual((result.returncode, result.stdout), (1, ""))
+            self.assertIn(f"duplicate signal key {key}", result.stderr)
+            self.assertIn("S1", result.stderr)
+            self.assertIn("S2", result.stderr)
+            signals.write_text("\n".join((bank.HEADER, first, f"{second} cafe-{tag} | no | |")), encoding="utf-8")
+            result = cli("bank", *args, env=env)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn("banked 2 new of 2 passing signals", result.stdout)
+
+    @unittest.skipUnless(DB_URL, "set SIGNAL_BANK_TEST_DATABASE_URL for disposable PostgreSQL at 0049")
     def test_ambiguous_consume_leaves_the_entire_batch_unused(self):
         self.assertIn(urlsplit(DB_URL).hostname, {"localhost", "127.0.0.1", "::1"})
         env = {**os.environ, "DATABASE_URL": DB_URL}

@@ -177,6 +177,7 @@ def slugify(fact):
 def parse_signals(text):
     legacy = {r["signal_id"]: r for r in signal_key_map(text)}
     rows, seen_ids = [], set()
+    key_ids = {}
     columns = {}
     for line in text.splitlines():
         if not line.startswith("|"):
@@ -211,6 +212,9 @@ def parse_signals(text):
             dt.date.fromisoformat(date)
         except ValueError as exc:
             raise ValueError(f"{sid}: {exc}") from None
+        if key in key_ids:
+            raise ValueError(f"{sid} and {key_ids[key]}: duplicate signal key {key}; use distinct explicit keys")
+        key_ids[key] = sid
         sri_lankan = optional("sri lankan").casefold()
         if sri_lankan not in TRUTHY | FALSY:
             raise ValueError(f"{sid}: Sri Lankan must be yes or no")
