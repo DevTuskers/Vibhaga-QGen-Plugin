@@ -55,6 +55,52 @@ class SignalBankTest(unittest.TestCase):
         self.assertEqual((result.returncode, result.stdout, result.stderr), (0, "", ""))
 
     @unittest.skipUnless(DB_URL, "set SIGNAL_BANK_TEST_DATABASE_URL for disposable PostgreSQL at 0049")
+    def test_ambiguous_consume_leaves_the_entire_batch_unused(self):
+        self.assertIn(urlsplit(DB_URL).hostname, {"localhost", "127.0.0.1", "::1"})
+        env = {**os.environ, "DATABASE_URL": DB_URL}
+        tag, q1, q2 = (str(uuid4()) for _ in range(3))
+        source = f"https://example.test/{tag}"
+        fact = f"{tag} desks"
+        first = f"| S1 | technology and everyday life | {fact} | {source} · 2026-01-10 | 2.1 | yes | yes |"
+        alias = bank.signal_key_map(first)[0]["signal_key"]
+        rows = (
+            f"{first} {tag} | no | |",
+            f"{first.replace('S1', 'S2').replace(fact, 'Twenty chairs')} {alias} | no | |",
+            f"{first.replace('S1', 'S3').replace(fact, 'Thirty stools')} stools-{tag} | no | |",
+        )
+
+        def sql(statement):
+            result = subprocess.run(
+                ["psql", "-XqwtA", "-v", "ON_ERROR_STOP=1"], input=statement,
+                capture_output=True, text=True, env={**env, **bank.pg_env_from_url(DB_URL)},
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            return result.stdout.strip()
+
+        with tempfile.TemporaryDirectory() as tmp:
+            signals, ids = (Path(tmp) / name for name in ("signals.md", "ids.json"))
+            signals.write_text("\n".join((bank.HEADER, *rows)), encoding="utf-8")
+            ids.write_text(json.dumps([q1, q2]), encoding="utf-8")
+            args = ("--grade", "9", "--lesson", "04", "--signals", str(signals))
+            result = cli("bank", *args, env=env)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn("banked 3 new", result.stdout)
+            sql(f"""
+                INSERT INTO questions
+                    (question_id, question_number, status, signal_key, signal_source_url, needs_human_review)
+                VALUES ('{q1}', 1, 'published', '{alias}', '{source}', true),
+                       ('{q2}', 2, 'published', 'stools-{tag}', '{source}', true);
+            """)
+            result = cli("consume", *args, "--ids-file", str(ids), env=env)
+            self.assertEqual(result.returncode, 1)
+            self.assertIn("distinct banked signal", result.stderr)
+            self.assertEqual(sql(f"""
+                SELECT count(*) FILTER (WHERE s.status = 'consumed'), count(h.signal_id)
+                FROM creative_signals s LEFT JOIN creative_signal_uses h ON h.signal_id = s.id
+                WHERE s.source_url = '{source}'
+            """), "0|0")
+
+    @unittest.skipUnless(DB_URL, "set SIGNAL_BANK_TEST_DATABASE_URL for disposable PostgreSQL at 0049")
     def test_local_postgres_lifecycle(self):
         url = urlsplit(DB_URL)
         self.assertIn(url.hostname, {"localhost", "127.0.0.1", "::1"})

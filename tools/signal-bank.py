@@ -96,7 +96,8 @@ BANK = f"""
     );
 """
 
-CONSUME = f"""
+CONSUME = rf"""
+    BEGIN;
     WITH target AS ({SCOPE}), data AS (SELECT {PAYLOAD} AS body),
     requested AS (
         SELECT value::uuid AS question_id
@@ -128,9 +129,8 @@ CONSUME = f"""
             consumed_grade = t.grade, consumed_lesson_number = t.lesson_number
         FROM ready r CROSS JOIN target t
         WHERE s.id = r.id AND NOT r.already_consumed AND {DRAWABLE}
-          AND (SELECT count(*) FROM requested) = (
-              SELECT count(DISTINCT question_id) FROM matches
-          )
+          AND (SELECT count(*) FROM matches) = (SELECT count(*) FROM requested)
+          AND (SELECT count(*) FROM matches) = (SELECT count(DISTINCT question_id) FROM matches)
           AND (SELECT count(*) FROM matches) = (SELECT count(DISTINCT id) FROM matches)
           AND (SELECT count(*) FROM matches) = (SELECT count(*) FROM ready)
         RETURNING s.id, s.consumed_grade, s.consumed_lesson_number
@@ -138,14 +138,31 @@ CONSUME = f"""
         INSERT INTO public.creative_signal_uses (signal_id, grade, lesson_number)
         SELECT id, consumed_grade, consumed_lesson_number FROM updated
         RETURNING signal_id
+    ), counts AS (
+        SELECT (SELECT count(*) FROM recorded) AS updated,
+               (SELECT count(*) FROM ready WHERE already_consumed) AS already,
+               (SELECT count(*) FROM requested) AS requested,
+               (SELECT count(*) FROM matches) AS matched,
+               (SELECT count(DISTINCT question_id) FROM matches) AS questions,
+               (SELECT count(DISTINCT id) FROM matches) AS signals
+    ), outcome AS (
+        SELECT updated, already,
+               CASE WHEN matched <> requested OR questions <> requested OR signals <> requested
+                    THEN 'mapping'
+                    WHEN updated + already <> requested THEN 'not_drawable'
+               END AS error
+        FROM counts
     )
-    SELECT jsonb_build_object(
-        'updated', (SELECT count(*) FROM recorded),
-        'already', (SELECT count(*) FROM ready WHERE already_consumed),
-        'matched', (SELECT count(*) FROM matches),
-        'questions', (SELECT count(DISTINCT question_id) FROM matches),
-        'signals', (SELECT count(DISTINCT id) FROM matches)
-    );
+    SELECT jsonb_build_object('updated', updated, 'already', already, 'error', error) AS consume_result,
+           error IS NULL AS consume_ok
+    FROM outcome
+    \gset
+    \if :consume_ok
+        COMMIT;
+    \else
+        ROLLBACK;
+    \endif
+    SELECT :'consume_result';
 """
 
 
@@ -292,9 +309,9 @@ def main(argv=None):
             else:
                 ids = read_ids(args.ids_file)
                 result = query(pg, CONSUME, args, {"ids": ids, "candidates": rows})
-                if not result["matched"] == result["questions"] == result["signals"] == len(ids):
+                if result["error"] == "mapping":
                     raise ValueError("expected each published question to cite a distinct banked signal in --signals")
-                if result["updated"] + result["already"] != len(ids):
+                if result["error"]:
                     raise ValueError("one or more cited signals were not drawable for this run")
                 print(f"signal-bank: consumed {result['updated']} signals · {result['already']} already recorded")
     except (OSError, ValueError) as exc:
