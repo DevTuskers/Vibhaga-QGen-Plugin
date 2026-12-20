@@ -51,7 +51,7 @@ Used by the org `lesson-short-notes` skill. `WORK` holds `en.md`, `si.md`, `diag
 | Tool | What it proves |
 |---|---|
 | `tools/note-gates.py WORK --grade N` | Text preflight: fences, no Sinhala in maths, identical EN/SI maths spans, diagram refs, Sinhala terms, VDD; warns on pipe tables and wide displays. |
-| `node tools/note-render.mjs --work WORK --lesson ID --grade N [--stored]` | Real Admin preview (writes blocked): counts, KaTeX errors, exposed `$`, overflow at desktop and 375 px, screenshots. |
+| `node tools/note-render.mjs --work WORK --lesson ID --grade N [--type note\|guide] [--stored]` | Real Admin preview of the Essentials note or In-Depth guide (writes blocked): counts, KaTeX errors, exposed `$`, overflow at desktop and 375 px, full-length screenshots in numbered segments. |
 | `tools/note-proof.py WORK --lesson ID` | Stored bodies equal WORK, draft with no verifier (API + Q5), audit event by this admin, student 404, sign-out, Q3. |
 
 ## External-LLM draft authoring
