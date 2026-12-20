@@ -58,8 +58,11 @@ class CheckSiTermsTests(unittest.TestCase):
     def test_blocks_redundant_table_tennis_gloss_but_not_equipment_gloss(self):
         for text, expected in (
             ("මේස පන්දු (table tennis) ක්‍රීඩාව", 1),
+            ("මේස පන්දු ක්‍රීඩාව (table tennis)", 1),
+            ("මේස පන්දු ක්‍රීඩාවේ (table-tennis)", 1),
             ("මේස පන්දු ක්‍රීඩාව", 0),
             ("මේස පන්දු (table tennis robot) උපකරණය", 0),
+            ("මේස පන්දු පුහුණුව (table tennis)", 0),
         ):
             with self.subTest(text=text):
                 doc = {"questions": [{"n": 1, "stem_si": text}]}
