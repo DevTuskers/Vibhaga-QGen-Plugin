@@ -48,8 +48,8 @@ report to dispose of findings; do not use published Q4b hash carry-forward in th
 
 | Input | How to read it |
 |---|---|
-| Published rows | Run `python3 <plugin>/tools/critic-read.py <batch_id> --out <report dir>/diagram-rows-rN --db-env <content-DB env>`. It runs Q4 read-only; read `q4b.jsonl` for stored English stems, part texts and nested `diagram_dsl`, `figures.txt` for figure ids, and `hashes.txt` for per-question hashes. Rebuild parts using `parent_sub_question_id`. The tool also emits other Q4 files and a scope brief; they are not diagram-critique inputs. |
-| Rendered figures | `<out>/<figure-id>/light-375.png` and `<out>/contact-light-375.png`. Read the contact sheet for the overall layout, then each figure PNG for the two checks below, one image per call. Ids are `Q<n>[.<label>][.ans<k>]`, including nested part labels. |
+| Published rows | Run `python3 <plugin>/tools/critic-read.py <batch_id> --out <report dir>/diagram-rows-rN --db-env <content-DB env>`. It runs Q4 read-only; read `q4b.jsonl` for both languages' stems, part texts and diagram variants, `figures.txt` for figure ids, and `hashes.txt` for per-question hashes. Rebuild parts using `parent_sub_question_id`. The tool also emits other Q4 files and a scope brief; they are not diagram-critique inputs. |
+| Rendered figures | `<out>/<figure-id>/light-375.png` and `<out>/contact-light-375.png`. Read the contact sheet for the overall layout, then each figure PNG for the two checks below, one image per call. Ids are `Q<n>[.<label>][.ans<k>][.si]`; match a `.si` figure to its Sinhala text. |
 | Metrics | `<out>/report.json`, supporting evidence only. A metric PASS settles neither semantics nor tidiness. Claim-derived metrics such as `shaded.claimed` are actor assertions: compare with the stored text, never treat them as ground truth. |
 
 Use the **mode-1** visual-check output, not `--session` output (whole-question screenshots have
@@ -64,7 +64,7 @@ from the stored DSL and pixels or report the ambiguity as could-not-check; never
 
 ## 2. Check 1 — match the question description
 
-For each question, read its English stem and all part texts, then inspect its corresponding
+For each diagram variant, read the matching stem and part texts, then inspect the corresponding
 question, part and answer figure PNGs. Verify every named label, point, mark and given value
 exists. Check that the configuration is the one described: right angle at the stated vertex,
 parallel marks on the claimed lines, the correct shaded region, and the stated incidences and

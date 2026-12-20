@@ -511,13 +511,18 @@ def staged_figure_uses(content: dict) -> dict:
     build-staged's call, not ours)."""
     uses: dict[str, list[str]] = {}
 
+    def add(node, sid):
+        for key, ending in (("figure", ""), ("figure_si", ".si"),
+                            ("answer_figure", ".ans1"), ("answer_figure_si", ".ans1.si")):
+            if isinstance(node.get(key), str) and node[key]:
+                uses.setdefault(node[key], []).append(sid + ending)
+
     def parts(nodes, prefix):
         for p in nodes or []:
             if not isinstance(p, dict):
                 continue
             pid = f"{prefix}.{p.get('label')}"
-            if p.get("figure"):
-                uses.setdefault(p["figure"], []).append(pid)
+            add(p, pid)
             parts(p.get("parts"), pid)
 
     for i, q in enumerate(content.get("questions") or []):
@@ -525,8 +530,7 @@ def staged_figure_uses(content: dict) -> dict:
             continue
         n = q.get("n")
         qid = f"Q{n}" if isinstance(n, int) and not isinstance(n, bool) else f"Q{i + 1}"
-        if q.get("figure"):
-            uses.setdefault(q["figure"], []).append(qid)
+        add(q, qid)
         parts(q.get("parts"), qid)
     return uses
 
@@ -595,7 +599,9 @@ def figure_contract_findings(run: Path, content: dict):
     inventory = {}
     seen = {}
     descriptions = {}
-    for key in sorted(staged_figure_uses(content).keys() & figures.keys()):
+    prompt_uses = {key: [sid for sid in sids if ".ans" not in sid]
+                   for key, sids in staged_figure_uses(content).items()}
+    for key in sorted(k for k in figures if prompt_uses.get(k)):
         path = run / figures[key]
         if not path.is_file():
             continue
@@ -655,8 +661,8 @@ def figure_contract_findings(run: Path, content: dict):
             if where.rsplit(".", 1)[-1] in ("stem", "stem_si", "text", "text_si"):
                 given.update(re.findall(r"\d+", text))
         stated[qid] = given
-    for key, sids in staged_figure_uses(content).items():
-        if key not in figures:
+    for key, sids in prompt_uses.items():
+        if key not in figures or not sids:
             continue
         path = run / figures[key]
         if not path.is_file():
@@ -679,8 +685,10 @@ def figure_contract_findings(run: Path, content: dict):
 
     def walk(node, path, visible, givens):
         own = node.get("figure")
-        if own in inventory:
-            visible = (*visible, own)
+        own_si = node.get("figure_si") or own
+        visible = {medium: (*visible[medium], key) if isinstance(key, str) and key in inventory
+                   else visible[medium]
+                   for medium, key in (("english", own), ("sinhala", own_si))}
         pair = node.get("figure_refs")
         if pair is not None and (not isinstance(pair, dict)
                                  or set(pair) != {"english", "sinhala"}
@@ -696,12 +704,12 @@ def figure_contract_findings(run: Path, content: dict):
                     yield True, path, f"{medium}: each figure reference needs figure, kind, and id"
                     continue
                 key, kind, name = ref["figure"], ref["kind"], ref["id"]
-                if key not in visible or (kind, name) not in inventory[key]:
+                if key not in visible[medium] or (kind, name) not in inventory[key]:
                     yield True, path, f"{medium}: no visible {kind} {name} on figure {key}"
                     continue
-                referenced[medium].add((key, kind, name))
+                referenced[medium].add((kind, name))
                 seen[key].add((kind, name))
-            for key in visible:
+            for key in visible[medium]:
                 for kind, name in inventory[key]:
                     if kind == "point" and re.search(rf"(?<!\w){re.escape(name)}(?!\w)", prompt):
                         seen[key].add((kind, name))
@@ -717,7 +725,7 @@ def figure_contract_findings(run: Path, content: dict):
             if kind not in asks and not re.search(pattern, prompt, re.I):
                 continue
             finals = set().union(*(_feature_values(node.get(k), kind) for k in ("final", "final_si")))
-            for key in visible:
+            for key in dict.fromkeys((*visible["english"], *visible["sinhala"])):
                 leaked = set(_described_values(descriptions[key], kind)) & finals
                 if leaked - set(_described_values(givens, kind)):
                     yield True, path, f"{key} a11y reveals the asked {kind} answer (T125)"
@@ -728,7 +736,7 @@ def figure_contract_findings(run: Path, content: dict):
     for q in content["questions"]:
         if isinstance(q, dict):
             givens = " ".join(str(q.get(k) or "") for k in ("stem", "stem_si"))
-            yield from walk(q, f"Q{q.get('n')}", (), givens)
+            yield from walk(q, f"Q{q.get('n')}", {"english": (), "sinhala": ()}, givens)
     for key, slots in inventory.items():
         for kind, name in sorted(slots.keys() - seen[key]):
             if not slots[kind, name]:

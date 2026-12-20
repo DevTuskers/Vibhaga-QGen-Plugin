@@ -106,16 +106,20 @@ def main():
         'question_id', q.question_id, 'question_number', q.question_number, 'question_text', COALESCE(q.question_text_english, q.question_text_sinhala),
         'question_text_sinhala', CASE WHEN q.question_text_english IS NOT NULL THEN q.question_text_sinhala END,
         'question_text_english', q.question_text_english, 'question_text_sinhala_side', q.question_text_sinhala,
-        'needs_human_review', q.needs_human_review, 'diagram_dsl', q.diagram_dsl,
+        'needs_human_review', q.needs_human_review, 'diagram_dsl', COALESCE(to_jsonb(q)->'diagram_dsl_english', to_jsonb(q)->'diagram_dsl'),
+        'diagram_dsl_sinhala', to_jsonb(q)->'diagram_dsl_sinhala',
         'answers', (SELECT json_agg(json_build_object('answer_id', a.answer_id, 'approach', COALESCE(a.approach_sinhala, a.approach_english), 'final_answer_latex', COALESCE(a.final_answer_sinhala, a.final_answer_english),
                     'approach_english', a.approach_english, 'approach_sinhala', a.approach_sinhala,
-                    'final_answer_english', a.final_answer_english, 'final_answer_sinhala', a.final_answer_sinhala, 'diagram_dsl', a.diagram_dsl)) FROM answers a WHERE a.question_id = q.question_id),
+                    'final_answer_english', a.final_answer_english, 'final_answer_sinhala', a.final_answer_sinhala, 'diagram_dsl', COALESCE(to_jsonb(a)->'diagram_dsl_english', to_jsonb(a)->'diagram_dsl'),
+                    'diagram_dsl_sinhala', to_jsonb(a)->'diagram_dsl_sinhala')) FROM answers a WHERE a.question_id = q.question_id),
         'parts', (SELECT json_agg(json_build_object('sub_question_id', s.sub_question_id, 'label', s.label, 'text', COALESCE(s.text_english, s.text_sinhala), 'text_sinhala', CASE WHEN s.text_english IS NOT NULL THEN s.text_sinhala END,
                     'text_english', s.text_english, 'part_text_sinhala', s.text_sinhala,
-                    'sort_order', s.sort_order, 'parent', s.parent_sub_question_id, 'diagram_dsl', s.diagram_dsl,
+                    'sort_order', s.sort_order, 'parent', s.parent_sub_question_id, 'diagram_dsl', COALESCE(to_jsonb(s)->'diagram_dsl_english', to_jsonb(s)->'diagram_dsl'),
+                    'diagram_dsl_sinhala', to_jsonb(s)->'diagram_dsl_sinhala',
                     'answers', (SELECT json_agg(json_build_object('sub_answer_id', sa.sub_answer_id, 'approach', COALESCE(sa.approach_sinhala, sa.approach_english), 'final_answer_latex', COALESCE(sa.final_answer_sinhala, sa.final_answer_english),
                                 'approach_english', sa.approach_english, 'approach_sinhala', sa.approach_sinhala,
-                                'final_answer_english', sa.final_answer_english, 'final_answer_sinhala', sa.final_answer_sinhala, 'diagram_dsl', sa.diagram_dsl)) FROM sub_answers sa WHERE sa.sub_question_id = s.sub_question_id)))
+                                'final_answer_english', sa.final_answer_english, 'final_answer_sinhala', sa.final_answer_sinhala, 'diagram_dsl', COALESCE(to_jsonb(sa)->'diagram_dsl_english', to_jsonb(sa)->'diagram_dsl'),
+                                'diagram_dsl_sinhala', to_jsonb(sa)->'diagram_dsl_sinhala')) FROM sub_answers sa WHERE sa.sub_question_id = s.sub_question_id)))
                   FROM sub_questions s WHERE s.question_id = q.question_id)))
       FROM questions q WHERE q.question_id::text IN ({idlist});""")
     live = {r["question_id"]: r for r in rows}
@@ -142,6 +146,7 @@ def main():
         cmp(p + ".question_text_sinhala_compat", q.get("question_text_sinhala"), L["question_text_sinhala"])
         cmp(p + ".needs_human_review", bool((q.get("ingestion_metadata") or {}).get("needs_human_review")), L["needs_human_review"])
         cmp(p + ".diagram_dsl", q.get("diagram_dsl"), L["diagram_dsl"])
+        cmp(p + ".diagram_dsl_sinhala", q.get("diagram_dsl_sinhala"), L.get("diagram_dsl_sinhala"))
         la = {a["answer_id"]: a for a in (L["answers"] or [])}
         for a in q.get("answers") or []:
             x = la.pop(a["answer_id"], None)
@@ -153,6 +158,7 @@ def main():
             cmp(f"{p}.a[{a['answer_id'][:8]}].final_english", fe, x["final_answer_english"])
             cmp(f"{p}.a[{a['answer_id'][:8]}].final_sinhala", fsi, x["final_answer_sinhala"])
             cmp(f"{p}.a[{a['answer_id'][:8]}].diagram_dsl", a.get("diagram_dsl"), x["diagram_dsl"])
+            cmp(f"{p}.a[{a['answer_id'][:8]}].diagram_dsl_sinhala", a.get("diagram_dsl_sinhala"), x.get("diagram_dsl_sinhala"))
         for k in la: bad.append(f"{p}.answers[{k[:8]}]: live row not in staged")
         lp = {s["sub_question_id"]: s for s in (L["parts"] or [])}
         def parts(lst, parent, depth):
@@ -164,6 +170,7 @@ def main():
                 cmp(pp + ".text_english", te, x["text_english"]); cmp(pp + ".part_text_sinhala", tsi, x["part_text_sinhala"])
                 cmp(pp + ".text_sinhala_compat", s.get("text_sinhala"), x["text_sinhala"]); cmp(pp + ".sort_order", i, x["sort_order"])
                 cmp(pp + ".parent", parent, x["parent"]); cmp(pp + ".diagram_dsl", s.get("diagram_dsl"), x["diagram_dsl"])
+                cmp(pp + ".diagram_dsl_sinhala", s.get("diagram_dsl_sinhala"), x.get("diagram_dsl_sinhala"))
                 lsa = {a["sub_answer_id"]: a for a in (x["answers"] or [])}
                 # a part's staged sub-answers live in BOTH shapes publish.ts collectSubAnswers
                 # accepts: the singular `sub_answer` object (what build-staged emits) and the
@@ -179,6 +186,7 @@ def main():
                     cmp(f"{pp}.sa.approach_english", ae, y["approach_english"]); cmp(f"{pp}.sa.approach_sinhala", asi, y["approach_sinhala"])
                     cmp(f"{pp}.sa.final_english", fe, y["final_answer_english"]); cmp(f"{pp}.sa.final_sinhala", fsi, y["final_answer_sinhala"])
                     cmp(f"{pp}.sa.diagram_dsl", a.get("diagram_dsl"), y["diagram_dsl"])
+                    cmp(f"{pp}.sa.diagram_dsl_sinhala", a.get("diagram_dsl_sinhala"), y.get("diagram_dsl_sinhala"))
                 for k in lsa: bad.append(f"{pp}.sa[{k[:8]}]: live row not in staged")
                 parts(s.get("sub_questions"), s["sub_question_id"], depth + 1)
         parts(q.get("sub_questions"), None, 1)

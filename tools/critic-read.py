@@ -40,7 +40,7 @@ Writes into DIR:
                `Q2.b.final` per answer (nested label paths `Q3.a.i`; `ans<k>` suffix when a node
                carries more than one answer)
   hashes.txt   `Q<n> <sha256 of the exact q4b line>` per question — the critic's tamper anchor
-  figures.txt  every non-null diagram_dsl location in visual-check's id scheme, one line per figure:
+  figures.txt  every non-null diagram variant in visual-check's id scheme (Sinhala: .si suffix):
                `Q<n>[.<label>][.ans<k>]<TAB><answer_id | sub_answer_id | ->` — `ans<k>` is the
                1-based index into the node's answer list. The uuid column exists because
                visual-check numbers ans<k> by STAGED order while q4b's arrays are ordered by
@@ -264,8 +264,13 @@ def question_artefacts(q: dict) -> tuple[list[dict], list[str], int]:
     if q.get("question_text_sinhala"):
         fields.append({"id": f"{qid}.stem_sinhala", "field": "question_text_sinhala",
                        "text": q["question_text_sinhala"]})
-    if q.get("diagram_dsl") is not None:
-        figs.append(f"{qid}\t-")
+    def add_figures(node, fid, owner="-"):
+        if node.get("diagram_dsl") is not None:
+            figs.append(f"{fid}\t{owner}")
+        if node.get("diagram_dsl_sinhala") is not None:
+            figs.append(f"{fid}.si\t{owner}")
+
+    add_figures(q, qid)
     answers = answers_of(q, "answers")
     for k, a in enumerate(answers, 1):
         base = qid if len(answers) == 1 else f"{qid}.ans{k}"
@@ -286,8 +291,7 @@ def question_artefacts(q: dict) -> tuple[list[dict], list[str], int]:
         if a.get("final_answer_sinhala"):
             fields.append({"id": f"{base}.final_sinhala", "field": "final_answer_sinhala",
                            "text": a["final_answer_sinhala"]})
-        if a.get("diagram_dsl") is not None:
-            figs.append(f"{qid}.ans{k}\t{a.get('answer_id') or '-'}")
+        add_figures(a, f"{qid}.ans{k}", a.get("answer_id") or "-")
     parts, n_orphans = part_tree(q.get("parts") or [], qid)
     if n_orphans:
         print(f"{PROG}: WARNING {qid}: {n_orphans} orphan part(s)", file=sys.stderr)
@@ -303,8 +307,7 @@ def question_artefacts(q: dict) -> tuple[list[dict], list[str], int]:
         if p.get("part_text_sinhala"):
             fields.append({"id": f"{pid}.part_text_sinhala", "field": "part_text_sinhala",
                            "text": p["part_text_sinhala"]})
-        if p.get("diagram_dsl") is not None:
-            figs.append(f"{pid}\t-")
+        add_figures(p, pid)
         subs = answers_of(p, "sub_answers")
         for k, a in enumerate(subs, 1):
             base = pid if len(subs) == 1 else f"{pid}.ans{k}"
@@ -325,8 +328,7 @@ def question_artefacts(q: dict) -> tuple[list[dict], list[str], int]:
             if a.get("final_answer_sinhala"):
                 fields.append({"id": f"{base}.final_sinhala", "field": "final_answer_sinhala",
                                "text": a["final_answer_sinhala"]})
-            if a.get("diagram_dsl") is not None:
-                figs.append(f"{pid}.ans{k}\t{a.get('sub_answer_id') or '-'}")
+            add_figures(a, f"{pid}.ans{k}", a.get("sub_answer_id") or "-")
     return fields, figs, len(parts)
 
 

@@ -28,12 +28,12 @@ Emits `diagram_dsl` on the question, a sub-question, an answer or a sub-answer.
   change from the new stem's own givens, then rebuild and inspect both figures. Changing labels
   or moving a stroke by a tiny amount does not clear `figure-variation`. Preserve the maths,
   claims and bilingual referents; see [T-QG-21](../../docs/TRAPS.md#t-qg-21).
-- **Language-neutral labels and symbolic diagrams** (§4.4, OD-11): no `$`, no backtick, no Sinhala in
-  any `text`/`math` label; numbers, expressions, and point/landmark tokens only ($A, B, C, P, Q, H, F, x, y$).
-  **Recommended practice:** Because the single `diagram_dsl` renders identically for both English and
-  Sinhala student views, avoid embedding English prose words, phrases, or sentences in diagram text
-  (e.g. prefer point letters over words like `"Home"`, `"Finish"`, `"School"`). Let the bilingual stem
-  explain the letters ($H$ = home / නිවස, $F$ = finish / අවසන් ස්ථානය).
+- **Diagram variants** (ADR 0041): prefer English letters or standard symbols for point and landmark
+  labels in both variants. Sinhala prose belongs only in the Sinhala variant; keep it outside
+  KaTeX. Attach `figure:` / `figure_si:` to the prompt and `answer_figure:` /
+  `answer_figure_si:` to the solution. Use the same staged figure ID with a `.si` suffix for the
+  Sinhala file and claim set (e.g. `Q3.a.ans1.si.json` and `Q3.a.ans1.si-claims.txt`).
+  Use `variant: sinhala` in its template spec and `--variant sinhala` when running the verifier directly.
 - **A genuinely NOT-to-scale figure says so** in a `text` element or `a11y.title` (§3.5, §4.4).
 - **Element budget: ≤ 32 is the outer edge** — a denser figure is a routing signal, not a drawing
   challenge (§3.4).
@@ -56,7 +56,7 @@ circulated while this file was written and that measurement disproved:
 | strict `parseVdd` in Web — any element-level fault → the whole figure falls back to *"Diagram coming soon"* | tolerant: it is strict at every level, and the fallback is a calm permanent placeholder (T-S6b-4) |
 | `angleMark` `variant: "right"` fills **none** (`fill:"none"`, transparent) | what a right-angle mark usually needs — the §3.2 mapping names it anyway, so verify and prefer the opaque `rect` (T-S6b-3) |
 | every figure renders on **white** (`bg-white p-3` in the student renderer) | theme-aware: the student figure area ignores dark mode |
-| `a11y.title`/`description` are ENGLISH (OD-12); the schema has no `si`/`en` variant | a rule this skill invented: it matches the product, which has one language-neutral slot |
+| `a11y.title`/`description` are ENGLISH (OD-12) | A VDD has no per-field language keys; each variant has its own document |
 | `<FigureNotes>` on the Admin card tells the reviewer what `checkDiagram()` and the a11y scan said | acceptance: a document `checkDiagram()` cannot parse still publishes — the notes are advisory, the PUT is not a gate |
 | `a11y.description` runs ~85–540 characters on healthy figures | free text: a SHORT description is a smell, an EMPTY one a defect — walk the claim set's `segments`, marks and `labels` and you have written it |
 
@@ -129,7 +129,7 @@ Claims are semantic; elements are geometric. The map most of them take:
 | `len AB = l` | `side_label` / `dimension` (cookbook) | the number sits mid-segment, OUTSIDE the figure's ink (T98's family: a label is bound by proximity) |
 | `point P`, `P on segment QR` | `point` | `r: 0` still renders a `<circle>` in the DOM — coverage by shape count lies (§4.2) |
 | `circle centre O radius r`, `sector`, `segment` | `circle` / `arc`; a FILLED sector or segment is a ≤ 2°-sampled `polygon` under an `arc` rim | **never a `path`** for a fill unless nothing else can draw it — the normalizer's `path` branch is the trap T-S6b-9 shipped |
-| free text / "not to scale" | `text` | no `$`, no backtick, language-neutral (§4.4); prefer single-letter tokens over English prose words for bilingual reuse |
+| free text / "not to scale" | `text` | no `$` or backticks; Sinhala prose only in the Sinhala variant |
 | maths | `math` with `latex` | Sinhala inside `latex` is forbidden — the `\text{}` rule |
 
 The cookbook (`tools/vdd_cookbook.py`, `--self-test`, `--demo <dir>`) already knows most of these:
@@ -498,8 +498,8 @@ neutralised, and the two surfaces disagreed about it). This skill's own:
 - [ ] `a11y.title` is non-empty, is not `"Diagram"`, and describes the **figure**;
       `a11y.description` is present, English (OD-12), and **every comparative word corresponds to a
       claim** (§3.3).
-- [ ] Every label is language-neutral; no `$`, no backtick, no Sinhala in any `text.value` or
-      `math.latex`; prefer symbolic point/landmark letters over English words/sentences for bilingual reuse:
+- [ ] Prefer English point/landmark letters and maths symbols in both variants. No `$` or backticks;
+      Sinhala prose is allowed only in the Sinhala variant and never in `math.latex`:
       `jq '[.elements[] | select(.type=="text" or .type=="math") | (.value // .latex)]' figure.json`
 - [ ] Element count is within budget (§3.4); if > 32 you have justified it or declined the figure.
 - [ ] ⚠️ **The figure was RENDERED and the SVG read** (§4.2): `texts` matches the claim set's

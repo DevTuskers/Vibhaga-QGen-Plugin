@@ -338,7 +338,7 @@ def assess_staged_doc(staged_path: Path, grade: Optional[int] = None) -> List[Di
     for q in questions:
         q_num = q.get("question_number")
         text = q.get("question_text_sinhala") or q.get("question_text") or ""
-        has_diagram = bool(q.get("diagram_dsl"))
+        has_diagram = bool(q.get("diagram_dsl_sinhala") or q.get("diagram_dsl"))
         assessment = assess_question_text(text, grade=session_grade, has_diagram=has_diagram)
         results.append({
             "question_number": q_num,

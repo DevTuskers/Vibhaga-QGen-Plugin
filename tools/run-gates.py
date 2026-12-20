@@ -295,9 +295,11 @@ def cmd_build(args, runner=run_cmd, log=print) -> int:
     #    visual-check (modes 1 and --session) resolves `<id>-claims.txt` by the staged id
     #    (`figures/pic.json` used as Q5's figure audits fine but assesses claims-less).
     uses = pl.staged_figure_uses(content_doc)
+    uses_by_stem: dict[str, list[str]] = {}
     for key, val in (content_doc.get("figures") or {}).items():
         stem = Path(val).stem
         used_at = uses.get(key) or []
+        uses_by_stem.setdefault(stem, []).extend(used_at)
         if used_at and stem not in used_at:
             return fail(gates, run, f"audit:{stem}", 1,
                         f"figure {key} file {stem}.json is used at {', '.join(used_at)} — "
@@ -316,23 +318,32 @@ def cmd_build(args, runner=run_cmd, log=print) -> int:
         per_fig[fid]["audit"] = rc
         if rc:
             return fail(gates, run, f"audit:{fid}", rc, out)
+        sites = uses_by_stem.get(fid, [])
+        variant_args = ["--variant", "sinhala"] if sites and all(s.endswith(".si") for s in sites) else []
         rc, out = runner([str(NODE_BIN), str(TOOLS / "vdd-check.mjs"), str(fig),
-                          "--claims", str(claims), "--medium", args.medium])
+                          "--claims", str(claims), "--medium", args.medium, *variant_args])
         gates[f"vdd-check:{fid}"] = rc
         per_fig[fid]["vdd"] = rc
         if rc:
             return fail(gates, run, f"vdd-check:{fid}", rc, out)
 
     if uses:
-        documents = []
+        english = {}
+        sinhala = {}
         for key, question_figures in uses.items():
             path = (run / content_doc["figures"][key] if key in (content_doc.get("figures") or {})
                     else figs_dir / f"{key}.json")
             if not path.is_file():
                 continue  # build-staged diagnoses unresolved figure keys
             document = json.loads(path.read_text(encoding="utf-8"))
-            documents.extend((qid, document) for qid in question_figures)
-        repeats = repeated_figures(documents)
+            for qid in question_figures:
+                if ".ans" not in qid:
+                    (sinhala if qid.endswith(".si") else english)[qid] = document
+        localized = {qid.removesuffix(".si") for qid in sinhala}
+        sinhala_fallback = [(qid, doc) for qid, doc in english.items() if qid not in localized]
+        repeats = list(dict.fromkeys(
+            repeated_figures(list(english.items()))
+            + repeated_figures([*sinhala_fallback, *sinhala.items()])))
         gates["figure-variation"] = int(bool(repeats))
         if repeats:
             return fail(gates, run, "figure-variation", 1,

@@ -36,6 +36,7 @@ import math
 import re
 import subprocess
 import sys
+from contextvars import ContextVar
 from dataclasses import dataclass
 from decimal import Decimal
 from pathlib import Path
@@ -49,6 +50,7 @@ if __name__ == "__main__":
 
 XY = tuple[float, float]
 SINHALA = re.compile(r"[඀-෿]")
+DIAGRAM_VARIANT = ContextVar("diagram_variant", default="english")
 STEM_NUM = re.compile(r"\d+(?:\.\d+)?")            # audit-claim-set's own stem regex
 FIG_ID = re.compile(r"[A-Za-z0-9._-]+")
 MEDIUMS = ("sinhala", "english", "tamil")          # the platform's question media
@@ -746,16 +748,9 @@ def _place_floaters(kind: str, elements: list[dict], fs: float) -> None:
 
 def _check_label_texts(elements: list[dict], extra: list[str], medium: str,
                        a11y: list[str] | None = None) -> None:
-    """ADR 0021: every piece of text DRAWN in a figure — point letters, labels, text
-    elements, math latex, axis/category/series/value titles, units, card/ring texts —
-    is simple English on EVERY medium. One diagram_dsl per node renders on all media,
-    so a Sinhala codepoint in drawn text is refused regardless of `medium` (the
-    T-S6b-6 medium condition this supersedes) — and KaTeX cannot shape Sinhala
-    either. `medium` stays in the signature for the callers; no check keys off it any
-    more. The a11y `title`/`description` are NOT drawn — pass them in `a11y`: they
-    keep the question's medium and skip the Sinhala check while the `$`/backtick and
-    claim-separator hygiene still applies. `extra` = free DRAWN text that never
-    became an element (bar-chart categories/titles, the parallel_lines unit)."""
+    """Check drawn text against the figure variant, not the question's medium.
+
+    Undrawn a11y title/description only get markup and claim-separator checks."""
     for el in elements:
         s = (el.get("value") if el["type"] == "text" else
              el.get("latex") if el["type"] == "math" else el.get("label"))
@@ -764,14 +759,13 @@ def _check_label_texts(elements: list[dict], extra: list[str], medium: str,
         if el["type"] == "math":
             if SINHALA.search(s):
                 raise TemplateError(
-                    f"math label {s!r} contains Sinhala — diagram text must be simple "
-                    "English (ADR 0021); KaTeX cannot shape Sinhala either")
+                    f"math label {s!r} contains Sinhala — KaTeX cannot shape Sinhala")
         else:
             extra.append(s)
     for s in extra:
-        if SINHALA.search(s):
-            raise TemplateError(f"label {s!r} contains Sinhala — diagram text must be "
-                                "simple English (ADR 0021)")
+        if DIAGRAM_VARIANT.get() == "english" and SINHALA.search(s):
+            raise TemplateError(f"label {s!r} contains Sinhala — Sinhala prose is only allowed "
+                                "in the Sinhala diagram variant (ADR 0041)")
         _check_free_text(s)
     for s in a11y or []:
         if isinstance(s, str):
@@ -9273,8 +9267,9 @@ def build_tree_diagram(*, figure_id, stem, ask=None, title=None, description=Non
                 raise TemplateError(f"{kind}: outcomes must be alphanumeric tokens, not fractions")
     caps = list(captions or [])
     for c_ in caps:
-        if not (isinstance(c_, str) and not SINHALA.search(c_)):
-            raise TemplateError(f"{kind}: caption {c_!r} must be English text")
+        if not isinstance(c_, str):
+            raise TemplateError(f"{kind}: caption {c_!r} must be text")
+    _check_label_texts([], caps, medium)
     lvl_dx = 190.0
     fan = 66.0
     elements: list[dict] = []
@@ -21248,16 +21243,27 @@ def main() -> int:
         return 0
     if args[0] == "build":
         if len(args) < 2:
-            print("usage: vdd_templates.py build SPEC.json [--out DIR]")
+            print("usage: vdd_templates.py build SPEC.json [--out DIR] [--variant english|sinhala]")
             return 2
         spec_path = Path(args[1])
         out = Path(args[args.index("--out") + 1]) if "--out" in args else spec_path.parent
         specs = json.loads(spec_path.read_text(encoding="utf-8"))
+        default_variant = "english"
+        if "--variant" in args:
+            values = args[args.index("--variant") + 1:]
+            if not values or values[0] not in ("english", "sinhala"):
+                print("TemplateError: --variant must be english or sinhala", file=sys.stderr)
+                return 2
+            default_variant = values[0]
         if isinstance(specs, dict):
             specs = [specs]
         for index, spec in enumerate(specs, 1):
             spec = dict(spec)
             figure_key = spec.get("figure_id", f"figure {index}")
+            variant = spec.pop("variant", default_variant)
+            if variant not in ("english", "sinhala"):
+                print(f"TemplateError: {figure_key}: variant must be english or sinhala", file=sys.stderr)
+                return 2
             if "template" not in spec:
                 print(f"TemplateError: {figure_key}: missing key 'template'; valid template names: "
                       + ", ".join(sorted(BUILDERS)), file=sys.stderr)
@@ -21268,6 +21274,7 @@ def main() -> int:
                       + ", ".join(sorted(BUILDERS)), file=sys.stderr)
                 return 2
             vc.reset_ids()          # deterministic element ids even inside one process
+            token = DIAGRAM_VARIANT.set(variant)
             try:
                 b = BUILDERS[kind](**spec)
             except TemplateError as e:
@@ -21276,6 +21283,8 @@ def main() -> int:
                 print(f"TemplateError: {spec.get('figure_id', '<no figure_id>')}: {e}",
                       file=sys.stderr)
                 return 2
+            finally:
+                DIAGRAM_VARIANT.reset(token)
             paths = b.write(out)
             print(f"{kind:<17} {paths['figure']}")
             print(f"{'':17} {paths['anchors']}")

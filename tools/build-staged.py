@@ -22,6 +22,7 @@ content.yaml shape (keys in `lessons:`/`figures:` are local names resolved by th
         stem: "A cuboid face is 5 cm by 2 cm. Find its area."
         stem_si: "…"                            # REQUIRED — the Sinhala version (0024)
         figure: F1                              # optional → question diagram_dsl
+        figure_si: F1_si                        # optional → question diagram_dsl_sinhala
         approach: "…"                           # only when there are NO parts (whole-question answer)
         approach_si: "…"                        #   — each '_si' key REQUIRED beside its English one
         final: "…"
@@ -36,6 +37,11 @@ content.yaml shape (keys in `lessons:`/`figures:` are local names resolved by th
             final: "…"
             final_si: "…"
             parts: [ … ]                        # optional second level — depth 2 is the cap
+
+Use `answer_figure:` and `answer_figure_si:` next to `approach:`/`final:` for the
+whole answer or sub-answer; `figure:`/`figure_si:` are for the prompt.
+Both variants use the same `figures:` map. The English/shared variant is the
+fallback when the Sinhala variant is omitted.
 
 Output item shape = the staged-doc schema Vibhaga-API serves (`api/src/shared/staged-question.ts` +
 `onboarding/publish.ts buildQuestionRows`/`collectSubAnswers`):
@@ -125,10 +131,11 @@ def check_bilingual(en, si, where, si_key):
         die(f"{where}: {problem}")
 
 
-Q_KEYS = {"n", "lessons", "stem", "stem_si", "figure", "figure_refs", "figure_asks", "approach", "approach_si", "final",
+FIGURE_KEYS = {"figure", "figure_si", "answer_figure", "answer_figure_si"}
+Q_KEYS = {"n", "lessons", "stem", "stem_si", *FIGURE_KEYS, "figure_refs", "figure_asks", "approach", "approach_si", "final",
           "final_si", "parts", "check", "level", "difficulty",
           "mechanic", "visual_note", "requires_figure", *SIGNAL_FIELDS}
-P_KEYS = {"label", "text", "text_si", "figure", "figure_refs", "figure_asks", "approach", "approach_si", "final", "final_si",
+P_KEYS = {"label", "text", "text_si", *FIGURE_KEYS, "figure_refs", "figure_asks", "approach", "approach_si", "final", "final_si",
           "parts", "check", "level", "requires_figure"}
 TOP_KEYS = {"id_seed", "difficulty", "lessons", "figures", "figure_features", "questions", "batch_difficulties"}
 DIFFICULTIES = {"easy", "medium", "hard"}
@@ -177,6 +184,20 @@ def resolve_figure(key, figures, base, where):
         die(f"{where}: figure file {figures[key]!r} is not valid JSON: {exc}")
 
 
+def diagram_fields(node, figures, base, where, *, answer=False):
+    prefix = "answer_" if answer else ""
+    out = {} if answer else {"diagram_dsl": None}
+    for key, field in (("figure", "diagram_dsl"), ("figure_si", "diagram_dsl_sinhala")):
+        name = prefix + key
+        value = node.get(name)
+        if value is None:
+            continue
+        if not isinstance(value, str) or not value:
+            die(f"{where}.{name}: expected a figure key")
+        out[field] = resolve_figure(value, figures, base, f"{where}.{name}")
+    return out
+
+
 def answer_pair(node, where, required):
     approach, final = node.get("approach"), node.get("final")
     approach_si, final_si = node.get("approach_si"), node.get("final_si")
@@ -184,6 +205,8 @@ def answer_pair(node, where, required):
         die(f"{where}: 'approach' and 'final' must come as a pair (got {'approach' if approach is not None else 'final'} only)")
     if approach is None and (approach_si is not None or final_si is not None):
         die(f"{where}: 'approach_si'/'final_si' without 'approach'/'final'")
+    if approach is None and any(node.get(key) is not None for key in ("answer_figure", "answer_figure_si")):
+        die(f"{where}: answer figures require 'approach' and 'final'")
     if required and approach is None:
         die(f"{where}: a leaf part needs 'approach' and 'final'")
     if approach is not None and (not isinstance(approach, str) or not approach.strip()):
@@ -238,7 +261,7 @@ def check_meta(node, where):
 
 
 def check_prompt_figure(node, where, ancestor_figure=False):
-    visible = ancestor_figure or bool(node.get("figure"))
+    visible = ancestor_figure or bool(node.get("figure") or node.get("figure_si"))
     if node.get("requires_figure") and not visible:
         die(f"{where}: attach the required question/part VDD here or on an ancestor before building")
     return visible
@@ -275,14 +298,15 @@ def build_part(node, base_id, sort_order, depth, figures, base, where, ancestor_
         "sort_order": sort_order,
         "text": text,
         "text_sinhala": node["text_si"],
-        "diagram_dsl": resolve_figure(node["figure"], figures, base, where) if node.get("figure") else None,
+        **diagram_fields(node, figures, base, where),
     }
     if has_answer:
         out["sub_answer"] = {"sub_answer_id": q_id(part_base, "+answer"),
                              "approach": node["approach"],
                              "approach_sinhala": node["approach_si"],
                              "final_answer_latex": node["final"],
-                             "final_answer_latex_sinhala": node["final_si"]}
+                             "final_answer_latex_sinhala": node["final_si"],
+                             **diagram_fields(node, figures, base, where, answer=True)}
     out["sub_questions"] = [
         build_part(child, part_base, i, depth + 1, figures, base,
                    f"{where}.{child.get('label', i) if isinstance(child, dict) else i}", visible)
@@ -340,7 +364,7 @@ def build_question(node, index, figures, lessons, base, seed, default_difficulty
         "question_text_sinhala": node["stem_si"],
         "difficulty_band": difficulty,
         "lesson_ids": lesson_ids,
-        "diagram_dsl": resolve_figure(node["figure"], figures, base, f"{where} (q{n})") if node.get("figure") else None,
+        **diagram_fields(node, figures, base, f"{where} (q{n})"),
     }
     if any(field in node for field in SIGNAL_FIELDS):
         try:
@@ -352,7 +376,8 @@ def build_question(node, index, figures, lessons, base, seed, default_difficulty
                            "approach": node["approach"],
                            "approach_sinhala": node["approach_si"],
                            "final_answer_latex": node["final"],
-                           "final_answer_latex_sinhala": node["final_si"]}]
+                           "final_answer_latex_sinhala": node["final_si"],
+                           **diagram_fields(node, figures, base, f"{where} (q{n})", answer=True)}]
     else:
         out["answers"] = []
     if children:

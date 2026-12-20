@@ -227,6 +227,10 @@ which renders the figure on **white**.
 **The check:** judge stroke colours against the **Live preview** panel (white), never the canvas.
 
 ### T-S6b-6 — The bilingual figure that cannot exist (rescoped: medium decides, not "never")
+> **Historical:** ADR 0041 supersedes ADR 0021 below. Use a separate Sinhala VDD and
+> `--variant sinhala` for drawn Sinhala prose; a Sinhala question medium does not change
+> the English/shared variant's rules.
+
 > ⚠️ **Superseded 2026-10-04 by ADR 0021** (`Vibhaga-Docs/decisions/0021-english-only-diagram-text.md`):
 > the medium condition below is gone — *every* piece of text **drawn** in a figure is simple English
 > on **every** medium now (the first G7 run shipped Sinhala bar-chart categories under this rule —

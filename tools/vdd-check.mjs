@@ -7,7 +7,7 @@
  *     node tools/vdd-check.mjs figure.json \
  *          [--claims q7-claims.txt] [--anchors figure.anchors.json] \
  *          [--out /tmp/vdd-out] [--widths 320,375,768] [--no-render] [--headed] [--json] \
- *          [--allow K5,"label:7 cm"] [--medium sinhala] [--admin /path/to/Vibhaga-Admin]
+ *          [--allow K5,"label:7 cm"] [--variant english|sinhala] [--admin /path/to/Vibhaga-Admin]
  *     node tools/vdd-check.mjs --self-test
  *
  * Vibhaga-Admin resolution: `--admin PATH` > `VIBHAGA_ADMIN` env > `<plugin>/../Vibhaga-Admin`.
@@ -16,8 +16,8 @@
  *
  *   1. `parseVddDocument` (@vibhaga/shared)   (S6b §4.1 — nothing on any write path validates VDD)
  *   2. `a11y.title` real + non-generic, `a11y.description` present        (S6b §0.3, §3.3)
- *   3. label hygiene: no `$`, no backtick, no Sinhala in any DRAWN text (every medium —
- *      ADR 0021; a11y title/description are exempt)                      (S6b §0.5–0.6)
+ *   3. label hygiene: no `$` or backticks in drawn text; Sinhala prose only with
+ *      `--variant sinhala` (ADR 0041). Sinhala stays out of KaTeX in both variants.
  *   4. element budget (≤ 32 is a smell threshold, not a schema cap)         (S6b §3.4)
  *   4b. canvas aspect — height/width > 2.0 renders taller than a 375 px phone screen (no override)
  *   5. `path` elements reported (avoid unless nothing else can draw it)     (T-S6b-9)
@@ -258,7 +258,7 @@ function coords(el) {
 function labelOf(el) { return el.type === "text" ? el.value : el.type === "math" ? el.latex : el.type === "point" ? el.label : el.type === "angleMark" ? el.label : undefined; }
 
 // ── The checks ─────────────────────────────────────────────────────────────────────────────────────
-function checkDocument(doc, cs, canvasAnchors) {
+function checkDocument(doc, cs, canvasAnchors, variant = "english") {
   const fails = [], notes = [], advisory = [];
   const r = lib.parseVddDocument(doc);
   if (!r.ok) { fails.push(`safeParse: ${JSON.stringify(r.errors.slice(0, 5))}`); return { fails, notes, advisory, parsed: null }; }
@@ -275,14 +275,9 @@ function checkDocument(doc, cs, canvasAnchors) {
     const s = labelOf(el);
     if (typeof s === "string") {
       if (/[$`]/.test(s)) fails.push(`element ${el.id}: label ${JSON.stringify(s)} contains $ or a backtick — reaches the student raw`);
-      // ADR 0021 (supersedes the T-S6b-6 medium condition): every piece of text DRAWN in a
-      // figure is simple English on EVERY medium — one diagram_dsl per node renders on all
-      // media, so a Sinhala label is refused regardless of --medium. The a11y
-      // title/description are not drawn — they stay in the question's medium and are exempt.
-      // Sinhala inside math.latex also fails: KaTeX cannot shape it (D7 class).
       if (/[\u0D80-\u0DFF]/.test(s)) {
-        if (el.type === "math") fails.push(`element ${el.id}: math label ${JSON.stringify(s)} contains Sinhala — diagram text must be simple English (ADR 0021); KaTeX cannot shape Sinhala either`);
-        else fails.push(`element ${el.id}: label ${JSON.stringify(s)} contains Sinhala — diagram text must be simple English (ADR 0021)`);
+        if (el.type === "math") fails.push(`element ${el.id}: math label ${JSON.stringify(s)} contains Sinhala — KaTeX cannot shape Sinhala`);
+        else if (variant === "english") fails.push(`element ${el.id}: label ${JSON.stringify(s)} contains Sinhala — Sinhala prose is only allowed in the Sinhala diagram variant (ADR 0041)`);
       }
     }
     // angleMark labels (both variants) DO render since the 2026-08-28 renderer fix (measured 2026-09-05 in
@@ -671,6 +666,8 @@ else {
 // ── Main ───────────────────────────────────────────────────────────────────────────────────────────
 async function main() {
   if (flag("--self-test")) return selfTest();
+  const variant = flag("--variant") ? opt("--variant") : "english";
+  if (variant !== "english" && variant !== "sinhala") die("--variant must be english or sinhala");
   const file = args.find((a) => !a.startsWith("--") && a.endsWith(".json") && !["--anchors", "--claims", "--out", "--widths", "--allow", "--admin"].includes(args[args.indexOf(a) - 1]));
   if (!file) die("usage: vdd-check.mjs figure.json [--claims c.txt] [--anchors a.json] [--out dir] [--widths 320,375,768] [--no-render] [--headed] [--allow K5,\"label:text\"] [--admin path] [--json]");
   const doc = JSON.parse(fs.readFileSync(file, "utf8"));
@@ -683,7 +680,7 @@ async function main() {
   const allow = [...(opt("--allow", "") || "").split(",").filter(Boolean), ...(cs?.allow ?? [])];
   const outDir = opt("--out", path.join(os.tmpdir(), "vdd-check-out", path.basename(file, ".json")));
   fs.mkdirSync(outDir, { recursive: true });
-  const rep = checkDocument(doc, cs, anchors);
+  const rep = checkDocument(doc, cs, anchors, variant);
   let renderRep = null;
   if (!flag("--no-render") && rep.parsed) {
     renderRep = await render(doc, cs, outDir, (opt("--widths", "320,375,768")).split(",").map(Number), flag("--headed"), rep.coverage);
@@ -767,6 +764,10 @@ async function selfTest() {
   t("generic title → fails", checkDocument(noTitle, cs, anchors).fails.some((f) => f.includes("a11y.title")));
   const dollar = { ...tri, elements: [...tri.elements, { id: "t", type: "text", at: [150, 130], value: "$x$" }] };
   t("$ in a label → fails", checkDocument(dollar, cs, anchors).fails.some((f) => f.includes("$ or a backtick")));
+  const si = { ...tri, elements: [...tri.elements, { id: "t", type: "text", at: [150, 130], value: "අ" }] };
+  t("Sinhala prose refuses by default", checkDocument(si, cs, anchors).fails.some((f) => f.includes("contains Sinhala")));
+  t("Sinhala prose passes in the Sinhala variant", checkDocument(si, cs, anchors, "sinhala").fails.length === 0);
+  t("Sinhala variant still refuses markup", checkDocument(dollar, cs, anchors, "sinhala").fails.some((f) => f.includes("$ or a backtick")));
   const bad = { ...tri, elements: [...tri.elements, { id: "p2", type: "polygon", points: [[0, 0], [1, 1]] }] };
   t("2-point polygon → safeParse fails", checkDocument(bad, cs, anchors).fails.some((f) => f.startsWith("safeParse")));
   const missingLabel = { ...tri, elements: tri.elements.filter((e) => e.id !== "pC") };

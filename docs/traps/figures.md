@@ -479,6 +479,10 @@ on the crossing; the builder probes `at` positions until the marks clear it and 
 
 ## T-QG-12 — The medium-conditional label rule that shipped a figure a second medium cannot render
 
+> **Historical:** ADR 0041 supersedes ADR 0021 below. The question medium still does not
+> control validation: only a separate Sinhala diagram validated as `--variant sinhala`
+> may contain Sinhala prose.
+
 **Looked true (first G7 run, session f040ebb5, 2026-10-04):** T-S6b-6 as rescoped made drawn label
 language a function of the question's `medium` — so on a sinhala-medium run the Q5/Q6 bar charts
 shipped with Sinhala category names and axis titles, and every gate (`medium='sinhala'` builder
