@@ -265,19 +265,9 @@ answer) unless the item is otherwise unusable without the leak.
 `diagram_dsl`, one `text.value`), so the claim-set labels and drawings removed every Sinhala word — the
 tally table's 3 column headers + 5 row names, the pictograph's 5 day names — and declared stem prose bound
 them by position instead.
-**Actually:** the constraint is *bilingual*, not *Sinhala*. These questions are mono-medium Sinhala — no
-second-medium sibling will ever render the figure — so stripping structural labels left a printed table's
-header row and label column EMPTY on the student's page: a figure that no longer matched the paper and
-needed a prose paragraph to stand in for ink. The owner saw it instantly. The paper's own
-`සෙවසතුවක්`-as-`ඝනවස්තුවක්` ruling the same day is the text-side twin: fidelity governs *content*, not
-misspellings — a printed non-word resolves to the standard textbook term (declared), while a real variant
-(`ගණත`, `හාවිත`) stays as printed.
-**The check:** before applying a `never`/`always` rule, name the constraint it protects and test whether
-this case trips *the constraint* (here: a second medium consuming the DSL — impossible), not just the
-literal wording. vdd-check's hygiene rule is now medium-aware (`--medium sinhala`) — ⚠️ *superseded
-by ADR 0021 (T-QG-12): drawn text is simple English on every medium, the flag no longer widens it* —
-and claim sets carry
-`budget:`/`allow:` so build-staged can run the whole suite without per-figure flag juggling.
+**Actually:** removing structural labels left a table with an empty header row and label column.
+**The check:** keep headings, axis labels and categories in the drawing. Under ADR 0041, draw them
+in English and translate them in the Sinhala copy instead of moving them into the stem.
 
 *Source: Vibhaga-Docs `.devin/skills/_maths-onboarding/TRAPS.md` T128 @08c09a9 — production ids scrubbed; paper-era references kept as history where the lesson is pipeline-neutral.*
 
@@ -479,25 +469,9 @@ on the crossing; the builder probes `at` positions until the marks clear it and 
 
 ## T-QG-12 — The medium-conditional label rule that shipped a figure a second medium cannot render
 
-> **Historical:** ADR 0041 supersedes ADR 0021 below. The question medium still does not
-> control validation: only a separate Sinhala diagram validated as `--variant sinhala`
-> may contain Sinhala prose.
-
-**Looked true (first G7 run, session f040ebb5, 2026-10-04):** T-S6b-6 as rescoped made drawn label
-language a function of the question's `medium` — so on a sinhala-medium run the Q5/Q6 bar charts
-shipped with Sinhala category names and axis titles, and every gate (`medium='sinhala'` builder
-check, `vdd-check --medium sinhala` rule 3) passed them as correct.
-**Actually:** a figure is one `diagram_dsl` consumed by whichever medium renders it — a chart whose
-categories are Sinhala can never be reused or previewed on an English surface without redrawing, and
-the Sinhala-shaping/KaTeX risks stayed live in review surfaces that render it regardless of scope.
-The rule that was meant to protect the mono-medium case also *blessed* the content that defeats
-re-use. ADR 0021 closes it: **every piece of text drawn in a figure is simple English on every
-medium** — point letters, labels, axis/category/series/value titles, units, card/ring texts. The
-a11y `title`/`description` are not drawn and keep the question's medium.
-**The check:** `_check_label_texts` (vdd_templates.py) and `vdd-check.mjs` rule 3 refuse any
-codepoint U+0D80–U+0DFF in drawn text unconditionally — the message names the label and cites
-`diagram text must be simple English (ADR 0021)`. `--medium` is still accepted (other checks and
-the flag's callers keep working); it no longer widens the label rule.
+**Historical:** a question-medium check let Sinhala labels into the only copy of a chart.
+**The check:** ADR 0041 validates the diagram variant, not the question medium. Use
+`vdd-check.mjs --variant sinhala` for the Sinhala copy only; neither variant allows Sinhala in KaTeX.
 
 *Source: this plugin — W12, 2026-10-04 (session f040ebb5, Q5/Q6 bar charts).*
 

@@ -70,6 +70,8 @@ exists. Check that the configuration is the one described: right angle at the st
 parallel marks on the claimed lines, the correct shaded region, and the stated incidences and
 ordering. Nothing drawn may contradict the text or add an unstated given. Distinguish an
 answer figure's legitimate worked result from an extra given in the question drawing.
+Compare each `.si` drawing with its English counterpart: only words or phrases may differ,
+not the layout, geometry, point letters, numbers, units or maths.
 Quote the relevant stored text and describe what the PNG actually shows in every finding.
 
 ## 3. Check 2 — cleanliness, tidiness and mathematical standards

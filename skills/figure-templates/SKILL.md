@@ -84,13 +84,8 @@ biased UP, `MID_UP`/`MID_DOWN` in the file), then emits the claim set.
 - **An `ask` part must map to the load-bearing claims.** The claim set's `load-bearing:`
   section lists every ask part → the claims the answer hangs on. Templates emit that for
   you; when you pick `ask` parts in the spec, pick the parts the figure actually serves.
-- **Every piece of DRAWN text is simple English on every medium** (ADR 0021 —
-  supersedes T-S6b-6's medium condition): point letters, labels, text elements, math
-  latex, axis/category/series/value titles, units. The builder and `vdd-check` rule 3
-  refuse any Sinhala codepoint in drawn text regardless of `medium` — categories like
-  "සඳුදා" ship as "Mon". The a11y `title`/`description` are NOT drawn: they keep the
-  question's medium. The pre-flight refuses `$`/backtick in any label regardless of
-  medium.
+- **Sinhala labels:** use a `.si` figure ID and `variant: sinhala` if building the copy from a
+  template. Check that the template did not move anything when the labels changed (AGENTS rule 6).
 - **The spec's `description` (a11y) must not narrate what a part asks the student to read off
   the figure** — which or how many cells are shaded, a marked point's value. Say "some cells
   are shaded" instead (T125). A W8 critic caught a shaded-grid description that handed over

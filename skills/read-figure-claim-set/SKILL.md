@@ -77,11 +77,8 @@ apply with the variant notes below.
 6. **A mark is a claim, and so is its absence.** If the figure you intend has no right-angle mark at a
    corner you claim is right, write `right` **and** declare the mark (or its absence, in `none:`/
    `departures:`) — the drawing and the claim must say the same thing.
-7. **Language-neutral labels only, verbatim.** The labels you intend to draw, exactly (`A`, `35°`, `x`,
-   and `"7 cm"` — ⚠️ **a label containing a space is double-quoted**, in `labels` and in its claim;
-   §3.1). There is one `diagram_dsl` per node and no `value_sinhala`, so a figure cannot hold two
-   languages. Prefer single uppercase letters or symbolic tokens over English prose words/sentences
-   so the single diagram serves both English and Sinhala mediums cleanly.
+7. **Record labels verbatim for each variant.** Double-quote labels with spaces in both `labels`
+   and the claim (e.g. `"7 cm"`; §3.1). Keep the same point letters and mathematical claims.
 8. **No PNG, ever.** `decisions/0001` PD3: a raster image is never a student's diagram.
 
 ---
