@@ -62,7 +62,7 @@ combined API calls below. This applies whether the lessons were supplied or sele
    For an exam scope use `--scope "exam=ol,subject=Mathematics,medium=<medium>"`; the composed name starts `O/L`
    (or `A/L` for `exam=al`) — e.g. `O/L · L12+L23+L26+L31 · Medium · 10Q · 06/12/26 15:05`. Use `--name` only
    for a full manual string. Then `run-gates.py ship …` (takes ~5 min for 10 questions; run in the background, not
-   under a short timeout) → `sql-proof.py q2 <sid> --expected <N> --staged $A/staged.json --ids-file $A/ids.json` (`q2: ok`, `q2b: ok`, `q2c: ok`) →
+   under a short timeout) → `sql-proof.py q2 <sid> --expected <N> --staged $A/staged.json --ids-file $A/ids.json` (`q2: ok`, `q2b: ok`, `q2c: ok`) → record signal consumption (step 11 below) →
    `embeddings-refresh --grade <g> --subject Mathematics`.
 7. Run the [batch self-check and one combined content/gloss round](#batch-critique-and-fixes).
    Run a separate diagram critic only when figures exist. Apply MINORs without another API round.
@@ -222,12 +222,15 @@ same two checkout paths in the critic's spawn prompt.
 
 ### Creative signals and plan
 
-2b. **Creative signals, before the plan** — [`creative-signals`](../creative-signals/SKILL.md). Search the web
-   (lean budget: about 6 searches, 4 page reads) across its six categories — Sri Lankan and international news,
-   history and anniversaries, sports statistics, science and space, Sri Lankan geography/environment/culture,
-   technology and everyday life. Keep a signal only when its data contains the lesson's maths, fits the grade
-   without anything on `not_taught`, is school-appropriate and has a source you read. Write `$A/signals.md`
-   (creative-signals §5). A batch spans ≥ 3 categories and ≥ 3 Sri Lankan signals.
+2b. **Creative signals, before the plan** — [`creative-signals`](../creative-signals/SKILL.md). For a grade
+   lesson, first run `python3 tools/signal-bank.py draw --grade <g> --lesson <NN> --limit <ceil(1.6N)>`.
+   Drawn signals are pre-verified for source, not for this lesson: apply all five §3 filters to the
+   current card and re-check the source fact for staleness on any row marked `reused`. Web-search only
+   for the shortfall toward ≈1.6×N, including gaps in the ≥ 3 categories and ≥ 3 Sri Lankan signals rules.
+   Write and bank `$A/signals.md` (creative-signals §5). For a multi-lesson grade run, draw and bank
+   per lesson within the same batch budget, keeping each signal under the lesson it fits; use
+   lesson-specific copies for the bank calls and one combined `signals.md` for planning. Exam runs
+   have no numeric grade scope for the bank; collect by web search.
 3. **Plan — one line per candidate** in `notes.md`, before any authoring, each anchored to one kept signal.
    Record the target lesson coverage and band split. Tag every candidate with its lessons and difficulty band:
    `Q<n> · lessons: <keys> · band: <easy | medium | hard> · <skill / section> · <R/M/H per part> · signal: S<k> · students: <why it is interesting> · teachers: <what it adds> · closest: <question_id> (<score>) — differs because <task, not numbers> · figure: <template | hand-draw | none>`
@@ -429,6 +432,12 @@ same two checkout paths in the critic's spawn prompt.
 11. **Prove it by SQL:** `python3 tools/sql-proof.py q2 <sid> --expected <N> --staged $A/staged.json --ids-file $A/ids.json --out $A/q2.json`
     must report `q2: ok` (flagged, published, paperless, in scope, no signatures or unanswered leaves),
     `q2b: ok` (bilingual completeness), and `q2c: ok` (stored signal URL and key match the staged values).
+    After these pass, record consumption with
+    `python3 tools/signal-bank.py consume --ids-file "$A/ids.json" --signals "$A/signals.md" --grade <g> --lesson <NN>`.
+    This starts a two-month cooldown; a used signal is never drawable for a grade+lesson it has served.
+    For multi-lesson grade runs, use a copy of the published ID list for each signal's fitting lesson,
+    assigning each question to its signal's one lesson scope. For exam runs or an unavailable bank,
+    note the skip in RUN.md; it does not change the publish proof.
     Q3 is now automatic: every **write**
     subcommand's logout runs it (step 10) — on a `q3: PENDING` line (no URL source at all) run the Q3
     `SELECT`, actor id substituted, through the Supabase MCP `execute_sql` on the **content**
@@ -510,7 +519,7 @@ same two checkout paths in the critic's spawn prompt.
 - [ ] resolved inputs: all five values and supplied/defaulted sources recorded here and in run-inputs.md
 - [ ] 1 scope statement in notes.md (card file + lesson file + sha256)
 - [ ] 2 coverage-before.json saved · lessons picked (None/Thin + card) __ ; dedup: existing.json rows = __ ; stems compared: __
-- [ ] 2b signals.md: __ kept of __ · __ searches · __ categories · __ Sri Lankan
+- [ ] 2b signals.md · banked: __ drawn · __ new · __ kept of __ · __ searches · __ categories · __ Sri Lankan
 - [ ] 3 plan: N lines, each with signal + students/teachers rubric, rubric checked, rule 3 checked · similar-plan.json saved, every line names its closest row
 - [ ] 3b both combined plan audits OK on the selected N · report and usage saved under critic/
 - [ ] 4 content.yaml + second-method results per leaf in notes.md

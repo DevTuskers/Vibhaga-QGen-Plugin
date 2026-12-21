@@ -20,9 +20,10 @@ Never paste card examples, exercises or live rows into a search.
 
 ## 1. Budget (lean runs)
 
-- About **6 web searches and 4 page reads** for a 10-question batch, one pass, no re-searching later rounds.
-- Collect **12–15 candidates**, keep **at least one per planned question** (a signal may feed two questions
-  only if their task chains differ).
+- Collect **≈1.6×N candidates** (N = planned questions; N=10 → ~16), counting the bank draw toward
+  the quota. Keep **at least one distinct passing signal per planned question**.
+- About **6 web searches and 4 page reads per 10 questions** without a bank draw; scale that budget
+  to the shortfall after drawing. One pass, no re-searching later rounds.
 - **No two lines in a batch share a task chain.** Reusing one signal for two lines is the commonest way to repeat a chain ("halve the span, then mirror a distance" told in two stories). Before running `similar`, write each line's abstract operation chain beside it and compare the lines pairwise.
 - Spread a batch across **at least 3 categories** and use **at least 3 Sri Lankan signals** in ten.
 
@@ -76,10 +77,21 @@ Start from the lesson's maths, then ask which real situation naturally contains 
 One table, written before any plan line:
 
 ```
-| S# | category | fact (one line, with its numbers) | source URL · date read | lesson section fit | grade fit / not_taught check | safe |
+| S# | category | fact (one line, with its numbers) | source URL · date read | lesson section fit | grade fit / not_taught check | safe | key | Sri Lankan | freshness |
 ```
 
 Then a line `searches: N · page reads: M · kept: K of C`.
+
+Put only §3 passes in this table, with `yes` in `safe`. Use the §2 category names (shorten the news
+name to `news`), an ISO date (`YYYY-MM-DD`), and `yes` or `no` under `Sri Lankan`. Keep the
+drawn key unchanged; for a new signal, supply a stable key or leave it blank to derive it from the fact.
+For hand-authored questions, supply the key explicitly and copy it into the question's `signal_key`.
+Keep the first seven columns in order, and give each row a distinct S# across drawn and new signals.
+
+Before sketching, run `python3 tools/signal-bank.py bank --signals "$A/signals.md" --grade <g> --lesson <NN>`
+to store all passing candidates, not just the ones that will be used. Exclude keys reported as
+unavailable from the plan (fill the shortfall if necessary). If the bank is unavailable, record that
+in RUN.md and continue with web signals.
 
 ## 6. Anchor each plan line, and add the creativity rubric
 
