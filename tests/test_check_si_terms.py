@@ -818,11 +818,12 @@ questions:
     def test_customs_duty_is_not_rendered_as_property_rates(self):
         # G10 L13 teaches both taxes: තීරු බදු is customs duty, වරිපනම් බදු is municipal rates.
         cases = [("තීරු බදු", 0), ("වරිපනම් බදු", 1)]
-        for si, expected in cases:
-            with self.subTest(si=si):
-                doc = yaml.safe_dump({"grade": 10, "questions": [{"n": 1, "stem": "customs duty", "stem_si": si}]}, allow_unicode=True)
-                rc, out = run_tool(doc)
-                self.assertEqual(rc, expected, out)
+        for en in ("customs duty", "customs duties"):
+            for si, expected in cases:
+                with self.subTest(en=en, si=si):
+                    doc = yaml.safe_dump({"grade": 10, "questions": [{"n": 1, "stem": en, "stem_si": si}]}, allow_unicode=True)
+                    rc, out = run_tool(doc)
+                    self.assertEqual(rc, expected, out)
 
 
 if __name__ == "__main__":
