@@ -7553,7 +7553,7 @@ terms:
   customs duty:
     grades:
       10:
-        si: වරිපනම් බදු
+        si: තීරු බදු
         sources:
         - maths/grade-10/lessons/13-Percentages.md
         - maths/grade-10/scope-cards/13-Percentages.yaml
