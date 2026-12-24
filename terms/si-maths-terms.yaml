@@ -2642,7 +2642,7 @@ not_taught:
     - maths/grade-09/scope-cards/13-Round-Off-and-Scientific-Notation.yaml
     grades:
     - 9
-  rounding to the nearest hundred or thousand:
+  rounding to the nearest thousand:
     cards:
     - maths/grade-06/scope-cards/06-Estimation-and-Rounding-Off.yaml
     grades:
@@ -12642,9 +12642,7 @@ terms:
         si: සංඛ්‍යා රේඛාව
         sources:
         - maths/grade-06/lessons/05-Number-Line.md
-        - maths/grade-06/lessons/06-Estimation-and-Rounding-Off.md
         - maths/grade-06/scope-cards/05-Number-Line.yaml
-        - maths/grade-06/scope-cards/06-Estimation-and-Rounding-Off.yaml
       8:
         alt:
         - සංඛ්‍යා රේඛා
@@ -12663,9 +12661,7 @@ terms:
         si: සංඛ්‍යා රේඛාව
         sources:
         - maths/grade-06/lessons/05-Number-Line.md
-        - maths/grade-06/lessons/06-Estimation-and-Rounding-Off.md
         - maths/grade-06/scope-cards/05-Number-Line.yaml
-        - maths/grade-06/scope-cards/06-Estimation-and-Rounding-Off.yaml
       8:
         alt:
         - සංඛ්‍යා රේඛා
@@ -20125,13 +20121,11 @@ terms:
         sources:
         - maths/grade-06/lessons/02-Place-Value.md
         - maths/grade-06/lessons/03-Mathematical-Operations-on-Whole-Numbers.md
-        - maths/grade-06/lessons/06-Estimation-and-Rounding-Off.md
         - maths/grade-06/lessons/09-Fractions.md
         - maths/grade-06/lessons/11-Factors-and-Multiples.md
         - maths/grade-06/lessons/14-Types-of-Numbers-and-Number-Patterns.md
         - maths/grade-06/lessons/21-Ratio.md
         - maths/grade-06/scope-cards/03-Mathematical-Operations-on-Whole-Numbers.yaml
-        - maths/grade-06/scope-cards/06-Estimation-and-Rounding-Off.yaml
         - maths/grade-06/scope-cards/09-Fractions.yaml
         - maths/grade-06/scope-cards/11-Factors-and-Multiples.yaml
         - maths/grade-06/scope-cards/14-Types-of-Numbers-and-Number-Patterns.yaml
@@ -20183,13 +20177,11 @@ terms:
         sources:
         - maths/grade-06/lessons/02-Place-Value.md
         - maths/grade-06/lessons/03-Mathematical-Operations-on-Whole-Numbers.md
-        - maths/grade-06/lessons/06-Estimation-and-Rounding-Off.md
         - maths/grade-06/lessons/09-Fractions.md
         - maths/grade-06/lessons/11-Factors-and-Multiples.md
         - maths/grade-06/lessons/14-Types-of-Numbers-and-Number-Patterns.md
         - maths/grade-06/lessons/21-Ratio.md
         - maths/grade-06/scope-cards/03-Mathematical-Operations-on-Whole-Numbers.yaml
-        - maths/grade-06/scope-cards/06-Estimation-and-Rounding-Off.yaml
         - maths/grade-06/scope-cards/09-Fractions.yaml
         - maths/grade-06/scope-cards/11-Factors-and-Multiples.yaml
         - maths/grade-06/scope-cards/14-Types-of-Numbers-and-Number-Patterns.yaml

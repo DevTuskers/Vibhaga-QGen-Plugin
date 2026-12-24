@@ -842,6 +842,22 @@ Final teaching prose remains visible.
             self.assertNotIn("Synthetic example-only sentence.", r.stdout)
             self.assertIn(f"[1.2 {sc.KW_EXERCISE} — withheld from the writer]", r.stdout)
 
+    def test_2027_exercise_heading_is_withheld_and_listed(self):
+        book_2027 = self.LESSON.replace(f"#### 1.2 {sc.KW_EXERCISE}", f"#### {sc.KW_EXERCISE_2027}")
+        with tempfile.TemporaryDirectory() as tmp:
+            corpus = self.make_corpus(tmp)
+            (corpus / "maths" / "grade-06" / "lessons" / "01-Alpha.md").write_text(book_2027, encoding="utf-8")
+            r = self.lesson(corpus)
+            self.assertEqual(r.returncode, 0, r.stderr)
+            self.assertIn(f"[{sc.KW_EXERCISE_2027} — withheld from the writer]", r.stdout)
+            self.assertNotIn("Synthetic exercise-only sentence.", r.stdout)
+            self.assertIn("Second-section teaching prose remains visible.", r.stdout)
+
+    def test_2027_exercise_phrase_inside_a_longer_heading_is_not_an_exercise(self):
+        self.assertTrue(sc.is_exercise_heading(sc.KW_EXERCISE_2027))
+        self.assertTrue(sc.is_exercise_heading(f"1.2 {sc.KW_EXERCISE}"))
+        self.assertFalse(sc.is_exercise_heading(f"Chapter {sc.KW_EXERCISE_2027} notes"))
+
 
 if __name__ == "__main__":
     unittest.main()

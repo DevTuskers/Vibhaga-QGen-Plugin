@@ -68,6 +68,7 @@ ROOT = Path(__file__).resolve().parent.parent
 # are the ONLY Sinhala strings allowed in this public repo; no real lesson text may appear here.
 KW_EXAMPLE = "නිදසුන"          # worked-example heading: ####/### නිදසුන N
 KW_EXERCISE = "අභ්‍යාසය"       # exercise heading: #### N.M අභ්‍යාසය / #### මිශ්‍ර අභ්‍යාසය
+KW_EXERCISE_2027 = "මා උගත් දේ"  # exercise heading in the 2027 module books: #### මා උගත් දේ
 KW_ACTIVITY = "ක්‍රියාකාරකම"  # activity heading: #### ක්‍රියාකාරකම N
 KW_SUMMARY = "සාරාංශය"         # summary heading: ###/## සාරාංශය
 KW_STEP = "පියවර"              # activity step marker: **පියවර N**
@@ -167,8 +168,8 @@ def dump_card(doc: dict) -> str:
 
 # -------------------------------------------------------------------------------------------------
 # Lesson parsing. The corpus format: `### N.M` section headings (`##`/`###` may carry සාරාංශය);
-# `####` sub-headings are worked examples (නිදසුන), exercises (N.M අභ්‍යාසය, මිශ්‍ර අභ්‍යාසය),
-# activities (ක්‍රියාකාරකම), `#### Figure —`/`#### Table —` blocks, or generic subsections. Every
+# `####` sub-headings are worked examples (නිදසුන), exercises (N.M අභ්‍යාසය, මිශ්‍ර අභ්‍යාසය;
+# මා උගත් දේ in the 2027 module books), activities (ක්‍රියාකාරකම), `#### Figure —`/`#### Table —` blocks, or generic subsections. Every
 # unit carries an `<a id>` anchor on the line(s) before it. Figure/Table blocks run: heading,
 # markdown or HTML table, image link, **Source:**, **Description:**, **Source text:** bullets,
 # **Concepts:** tag list. In two lessons (14, 15) worked examples sit at `###` level.
@@ -288,11 +289,17 @@ def clip(text: str, limit: int) -> str:
     return text[:limit]
 
 
+def is_exercise_heading(text: str) -> bool:
+    """Either book generation's exercise heading. The 2027 one is an everyday phrase, so it counts
+    only when it is the whole heading."""
+    return KW_EXERCISE in text or text.strip(EDGE_PUNCT) == KW_EXERCISE_2027
+
+
 def classify_heading(text: str) -> str | None:
     """A specialized heading kind, or None for a plain/generic heading."""
     if KW_EXAMPLE in text:
         return "example"
-    if KW_EXERCISE in text:
+    if is_exercise_heading(text):
         return "exercise"
     if KW_ACTIVITY in text:
         return "activity"
@@ -331,7 +338,7 @@ def exercise_span_end(elems: list[dict], start: int) -> int:
     while j < len(elems):
         el = elems[j]
         if el["kind"] == "heading":
-            if el["level"] <= 3 or KW_EXERCISE in el["text"] or KW_ACTIVITY in el["text"]:
+            if el["level"] <= 3 or is_exercise_heading(el["text"]) or KW_ACTIVITY in el["text"]:
                 return j
         j += 1
     return len(elems)
@@ -425,7 +432,7 @@ def is_digit_token(w: str) -> bool:
     return re.fullmatch(r"\d+(?:[.,]\d+)?", w.strip(EDGE_PUNCT)) is not None
 
 
-STRUCT_KEYWORDS = (KW_EXAMPLE, KW_EXERCISE, KW_ACTIVITY, KW_STEP, KW_FIGURE, KW_SUMMARY)
+STRUCT_KEYWORDS = (KW_EXAMPLE, KW_EXERCISE, KW_EXERCISE_2027, KW_ACTIVITY, KW_STEP, KW_FIGURE, KW_SUMMARY)
 
 
 def starts_with_keyword(t: str) -> bool:
