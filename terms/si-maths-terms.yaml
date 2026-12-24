@@ -7550,10 +7550,18 @@ terms:
         sources:
         - maths/grade-10/lessons/28-Surface-Area-and-Volume.md
     note: alias of curved surface
+  customs duties:
+    grades:
+      10:
+        si: තීරු බදු
+        sources:
+        - maths/grade-10/lessons/13-Percentages.md
+        - maths/grade-10/scope-cards/13-Percentages.yaml
+    note: alias of customs duty
   customs duty:
     grades:
       10:
-        si: වරිපනම් බදු
+        si: තීරු බදු
         sources:
         - maths/grade-10/lessons/13-Percentages.md
         - maths/grade-10/scope-cards/13-Percentages.yaml
