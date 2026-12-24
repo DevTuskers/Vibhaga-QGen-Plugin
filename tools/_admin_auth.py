@@ -6,15 +6,17 @@ Shared auth + HTTP for the tools that write through the admin API (W1 `paper-pre
   `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_API_BASE_URL`) — the actor's own identity
   (`question-onboarding/2026-08-08-agent-identities-and-access.md` §3). Nothing here prints a secret.
 - `token()` is a Supabase password grant; callers re-obtain it at the start of every stage (run 10's expired mid-run).
-- `logout()` is `POST /auth/v1/logout?scope=global` — the client-side sign-out. It is NOT the proof of revocation; the caller
+- `logout()` is `POST /auth/v1/logout?scope=local`: it ends only the session it signed in, because the account is shared — the client-side sign-out. It is NOT the proof of revocation; the caller
   prints the SQL the orchestrator runs (`auth.sessions`, `auth.refresh_tokens` for the user id) — TRAPS T4.
 - Every HTTP call goes through an injectable `transport(method, url, headers, body) -> (status, headers, body_bytes)` so a
   `--self-test` never touches the network.
 """
+import base64
 import json
 import os
 import re
 import ssl
+import sys
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -127,7 +129,7 @@ def scoped_headers(url, headers, scope, api, sb, cf):
         if not re.fullmatch(r"[A-Za-z0-9_./-]+", p.path) or "//" in p.path or any(s in (".", "..") for s in p.path.split("/")):
             raise SystemExit("refused noncanonical admin API path")
         return {**h, **cf}
-    if scope == "supabase" and url in (f"{sb}/auth/v1/token?grant_type=password", f"{sb}/auth/v1/logout?scope=global"):
+    if scope == "supabase" and url in (f"{sb}/auth/v1/token?grant_type=password", f"{sb}/auth/v1/logout?scope=local"):
         return h
     raise SystemExit("refused request outside its authentication scope")
 
@@ -235,6 +237,23 @@ def urllib_transport(method, url, headers, body):
         return 0, {}, b"connection failed"  # the curl loop's `000`
 
 
+def session_id(token):
+    """The `session_id` claim of a Supabase access token (its auth.sessions row; not a secret), or None."""
+    try:
+        part = token.split(".")[1]
+        sid = json.loads(base64.urlsafe_b64decode(part + "=" * (-len(part) % 4))).get("session_id")
+    except (IndexError, ValueError, AttributeError):
+        return None
+    return sid.lower() if valid_uuid(sid) else None
+
+
+def revocation_statements(uid, session_ids):
+    """The by-hand sign-out proof, limited to the sessions this run opened: other sessions on the account stay."""
+    ids = ", ".join(f"'{s}'" for s in session_ids if s) or "NULL /* no session id was captured: find it by created_at */"
+    return [f"SELECT count(*) FROM auth.sessions WHERE user_id = '{uid}' AND id IN ({ids});",
+            f"SELECT count(*) FROM auth.refresh_tokens WHERE user_id = '{uid}' AND session_id IN ({ids}) AND revoked IS NOT TRUE;"]
+
+
 class Admin:
     def __init__(self, env=None, transport=urllib_transport):
         self.env = read_env() if env is None else env
@@ -243,6 +262,7 @@ class Admin:
         self.api, self.sb = distinct_origins(self.env["NEXT_PUBLIC_API_BASE_URL"], self.env["NEXT_PUBLIC_SUPABASE_URL"])
         self.access = None
         self.user_id = None
+        self.session_ids = []  # one entry per grant; None when the token names no session
 
     def token(self):
         """Fresh password grant. Call at the start of each stage."""
@@ -254,7 +274,10 @@ class Admin:
         d = response_json(st, body)
         if not isinstance(d, dict) or not isinstance(d.get("access_token"), str) or not re.fullmatch(r"[!-~]+", d["access_token"]):
             raise SystemExit("sign-in failed: invalid response (body withheld)")
+        if self.access and self.logout() != 204:  # local scope: end the session this grant replaces
+            print("WARNING: a superseded session was not signed out", file=sys.stderr)
         self.access = d["access_token"]
+        self.session_ids.append(session_id(self.access))
         user = d.get("user")
         uid = user.get("id") if isinstance(user, dict) else None
         self.user_id = uid if isinstance(uid, str) and re.fullmatch(r"[0-9a-fA-F-]{36}", uid) else None
@@ -279,7 +302,7 @@ class Admin:
         return st, response_json(st, out)
 
     def logout(self):
-        st, _, _ = self.t("POST", f"{self.sb}/auth/v1/logout?scope=global",
+        st, _, _ = self.t("POST", f"{self.sb}/auth/v1/logout?scope=local",
                           {"apikey": self.env["NEXT_PUBLIC_SUPABASE_ANON_KEY"], "Authorization": f"Bearer {self.access}"}, None)
         self.access = None
         return st
@@ -288,9 +311,8 @@ class Admin:
         uid = self.user_id or "<actor user_id>"
         if not re.fullmatch(r"[0-9a-fA-F-]{36}|<actor user_id>", uid):
             uid = uid.replace("'", "''")  # never a valid Supabase user id; kept quotable rather than trusted
-        return (f"-- run on the merged Supabase project; both must be 0 before the run is done (T4)\n"
-                f"SELECT count(*) AS sessions FROM auth.sessions WHERE user_id = '{uid}';\n"
-                f"SELECT count(*) AS refresh_tokens FROM auth.refresh_tokens WHERE user_id = '{uid}' AND revoked = false;")
+        return ("-- run on the merged Supabase project; both must be 0 before the run is done (T4)\n"
+                + "\n".join(revocation_statements(uid, self.session_ids)))
 
 
 def fake_transport(routes):

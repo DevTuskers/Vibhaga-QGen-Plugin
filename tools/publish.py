@@ -10,7 +10,7 @@ stage, and the six 0014 guard-rails built in:
   3. the dry-run's `signatures_at_risk` is printed and the tool refuses unless `--accept-signatures N` equals it (0 must be typed)
   4. every question in the set must carry `ingestion_metadata.needs_human_review: true` (flagged-only; the tool never clears)
   5. `t77-staged-vs-published.py` runs after the last publish (reused, not reimplemented) — a mismatch is a failed run
-  6. `POST /auth/v1/logout?scope=global` is the last act, and the two SQL statements the orchestrator must run are printed
+  6. `POST /auth/v1/logout?scope=local` (this run's sessions only) is the last act, and the two SQL statements the orchestrator must run are printed
 
 Usage (from anywhere; credentials + URLs are read at run time from Vibhaga-Admin/.env.local — never printed):
   publish.py get      <job> --out staged.json
@@ -33,7 +33,7 @@ Exit codes: 0 ok · 1 T77 mismatch or self-test failure · 2 usage / missing inp
 """
 from __future__ import annotations
 
-import argparse, datetime as dt, json, os, subprocess, sys, tempfile, time, urllib.error, urllib.parse, urllib.request
+import argparse, datetime as dt, json, os, re, subprocess, sys, tempfile, time, urllib.error, urllib.parse, urllib.request
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -81,6 +81,7 @@ class Api:
             raise Refuse(str(e), 2) from None
         self.anon = env["NEXT_PUBLIC_SUPABASE_ANON_KEY"]; self._email = env[f"{cred_prefix}_EMAIL"]; self._pw = env[f"{cred_prefix}_PASSWORD"]
         self.t = transport; self.log = log; self.token: str | None = None; self.user_id: str | None = None; self.grants = 0
+        self.session_ids: list[str | None] = []  # one per grant: the sessions this run opened
 
     def _json(self, method, url, headers, body=None, *, scope):
         data = json.dumps(body).encode() if body is not None else None
@@ -103,6 +104,9 @@ class Api:
         if not isinstance(js.get("access_token"), str) or not _auth.re.fullmatch(r"[!-~]+", js["access_token"]):
             raise Refuse(f"auth failed for stage {stage}: HTTP {st} (response body withheld)", 6)
         user = js.get("user"); uid = user.get("id") if isinstance(user, dict) else None
+        if self.token and self.logout() != 204:  # local scope: end the session this grant replaces
+            self.log("WARNING: a superseded session was not signed out")
+        self.session_ids.append(_auth.session_id(js["access_token"]))
         self.token = js["access_token"]; self.user_id = uid if isinstance(uid, str) and _auth.re.fullmatch(r"[0-9a-fA-F-]{36}", uid) else None; self.grants += 1
         self.log(f"auth: fresh token for stage '{stage}' (grant #{self.grants}, user {self.user_id})")
         return self.token
@@ -149,9 +153,9 @@ class Api:
         if dry_run: body["dry_run"] = True
         return self._json("POST", f"{self.base}/v1/admin/extractions/{job}/publish", self._auth(), body, scope="admin")
 
-    def logout_global(self) -> int:
+    def logout(self) -> int:
         if not self.token: return -1
-        st, _ = self._json("POST", f"{self.sb}/auth/v1/logout?scope=global", self._auth(), scope="supabase")
+        st, _ = self._json("POST", f"{self.sb}/auth/v1/logout?scope=local", self._auth(), scope="supabase")
         self.token = None
         return st
 
@@ -490,15 +494,15 @@ def t77_subprocess(env_path: Path | None, log=print):
 
 
 def finish(api: Api, *, write: bool = True, log=print) -> None:
-    """Guard-rail 6: logout everything; only after a WRITE does the orchestrator still have a
+    """Guard-rail 6: end this run's sessions; only after a WRITE does the orchestrator still have a
     revocation to prove by hand (the tool has no SQL access) — reads print nothing more."""
-    st = api.logout_global(); uid = api.user_id or "<actor user_id>"
-    log(f"logout?scope=global → HTTP {st} (a 204 is NOT the proof — agent-identities §3)")
+    st = api.logout(); uid = api.user_id or "<actor user_id>"
+    log(f"logout?scope=local → HTTP {st} (a 204 is NOT the proof — agent-identities §3)")
     if not write:
         return
     log("orchestrator: run these on the merged Supabase project and write both counts to sessions.json (must be 0 / 0):")
-    log(f"  SELECT count(*) FROM auth.sessions WHERE user_id = '{uid}';")
-    log(f"  SELECT count(*) FROM auth.refresh_tokens WHERE user_id = '{uid}';")
+    for statement in _auth.revocation_statements(uid, api.session_ids):
+        log(f"  {statement}")
 
 
 # ----------------------------------------------------------------------------------------------- manifest
@@ -556,6 +560,12 @@ def cmd_manifest(run_dir: Path, out_dir: Path, date: str, log=print) -> int:
 
 
 # ----------------------------------------------------------------------------------------------- self-test (no network)
+def fake_token(n: int) -> str:
+    """An unsigned JWT-shaped token naming session n, so tests can follow each sign-in."""
+    claims = json.dumps({"session_id": f"99999999-0000-4000-8000-{n:012d}"}).encode()
+    return f"tok{n}.{_auth.base64.urlsafe_b64encode(claims).decode().rstrip('=')}.sig"
+
+
 class FakeAdmin:
     """In-memory admin plane: password grant, GET/PUT questions, publish (+dry_run), logout. Records every call."""
 
@@ -569,7 +579,7 @@ class FakeAdmin:
         if path.startswith("/auth/v1/token"):
             self.grants += 1
             if js.get("password") != "pw": return 400, b'{"error":"invalid_grant"}'
-            return 200, json.dumps({"access_token": f"tok{self.grants}", "user": {"id": "11111111-2222-4333-8444-555555555555"}}).encode()
+            return 200, json.dumps({"access_token": fake_token(self.grants), "user": {"id": "11111111-2222-4333-8444-555555555555"}}).encode()
         if path.startswith("/auth/v1/logout"): self.logouts += 1; return 204, b""
         if not headers.get("authorization", "").startswith("Bearer tok"): return 401, b'{"error":"unauthorized"}'
         if path.endswith("/questions") and method == "GET": return 200, json.dumps({"ready": True, **self.doc}).encode()
@@ -681,9 +691,9 @@ def self_test() -> int:
     rc = run(f, accept=0)
     case("published-ids.json (5 ids) exists BEFORE the first publish request (T9)", seen.get("ids_at_first_publish") is True)
     case("clean loop: 5 publish requests in order, one id each, 000 retried once, exit 0", rc == 0 and f.publishes == [[q["question_id"]] for q in doc["questions"]] and any("retrying once" in l for l in quiet), f"rc={rc} publishes={len(f.publishes)}")
-    case("a fresh token per stage (get, dry-run, loop = 3 grants) and logout?scope=global last", f.grants == 3 and f.logouts == 1 and f.calls[-1][1].endswith("/auth/v1/logout?scope=global"), f"grants={f.grants} logouts={f.logouts}")
+    case("a fresh token per stage (get, dry-run, loop = 3 grants) and logout?scope=local last", f.grants == 3 and f.logouts == 3 and f.calls[-1][1].endswith("/auth/v1/logout?scope=local"), f"grants={f.grants} logouts={f.logouts}")
     case("prints the two revocation SQL statements for the actor's user_id", sum(1 for l in quiet if "FROM auth.sessions WHERE user_id = '11111111-2222-4333-8444-555555555555'" in l or "FROM auth.refresh_tokens WHERE user_id = '11111111-2222-4333-8444-555555555555'" in l) == 2)
-    case("no secret in the log (password / token never printed)", not any(w in ("pw", "tok1", "tok2", "tok3", "actor@invalid") for l in quiet for w in l.replace("'", " ").replace('"', " ").split()))
+    case("no secret in the log (password / token never printed)", not any(re.search(rf"\b{re.escape(w)}\b", l) for l in quiet for w in ("pw", "tok1", "tok2", "tok3", "actor@invalid")))
     # 5b. the id map is never overwritten: a second sub-paper without --sub is refused; with --sub both records are kept
     ids_out.write_text(json.dumps({"job": "another-job", "question_ids": ["x"]}))
     f = FakeAdmin(doc); rc = run(f, accept=0)

@@ -2,7 +2,7 @@
 """sql-proof.py — the generate flow's two queries.sql proofs as ONE command (W7).
 
     sql-proof.py q2 <session_id> --expected N --staged staged.json --ids-file ids.json [--selected-only] [--db-env FILE] [--out FILE.json]
-    sql-proof.py q3 --actor <uuid> [--auth-env FILE] [--out FILE.json]
+    sql-proof.py q3 --actor <uuid> --session <uuid> [<uuid> …] [--auth-env FILE] [--out FILE.json]
 
 q2 runs queries.sql Q2 (publish), Q2b (bilingual completeness) and Q2c (signal provenance)
 on the CONTENT database. --selected-only restricts Q2 and Q2b to the IDs in --ids-file;
@@ -10,7 +10,8 @@ Q2c already checks staged signals only for those IDs. q3 runs Q3 — the admin
 sign-out revocation proof — on the SAME database: the Admin Auth project is merged into the content
 project, so `public.question_batches` no longer marks a wrong target and Q3 proves the actor is an
 admin via its `actor_is_admin` column instead (a student uid is not revocation evidence for an
-admin sign-out). The counts come from `qgen.q3(actor)`, a counts-only SECURITY DEFINER function —
+admin sign-out). The counts cover ONLY the --session ids (the sessions the run opened): the account is shared, so other
+sessions stay and prove nothing. They come from `qgen.q3_sessions(actor, session_ids)`, a counts-only SECURITY DEFINER function —
 RLS on auth.* has no policies, so a non-BYPASSRLS reader would silently see zero rows. Each block
 is sliced out of the REAL queries.sql (from its `-- Q2` / `-- Q2b` / `-- Q3` header comment to the statement's
 terminating `;`), then guarded locally: ONE statement starting WITH or SELECT — Q2 opens `WITH`, so
@@ -19,7 +20,7 @@ transaction is the real guard; slicing stops at the first `;` on a non-comment l
 never hold one inside a string literal).
 
 psql runs `-X -q -w -A -F '\\t' -P footer=off -v ON_ERROR_STOP=1 -v batch_id=… -v expected=…` (q3:
-`-v actor_id=…`) with the SQL on stdin (`-f -`) prefixed `set default_transaction_read_only=on;`.
+`-v actor_id=… -v session_ids={…}`) with the SQL on stdin (`-f -`) prefixed `set default_transaction_read_only=on;`.
 Unaligned output keeps the header row so each count maps to its column name. The DB URL is split into
 PG* environment variables — NEVER on argv, never printed (critic-read.py's pg_env_from_url —
 reused, not copied).
@@ -196,11 +197,11 @@ def run_proof(pg: dict[str, str], block: str, variables: list[tuple[str, str]], 
         for l in shown:
             print(f"{PROG}:   {l}", file=sys.stderr)
         if tag == "q3" and any("qgen" in l and "does not exist" in l for l in err):
-            print(f"{PROG}: qgen.q3 missing — the one-time setup SQL in "
-                  "skills/generate/SKILL.md step 11 was not run on the merged project", file=sys.stderr)
+            print(f"{PROG}: qgen.q3_sessions missing — the one-time setup SQL in "
+                  "docs/Q3-SETUP.md was not run on the merged project", file=sys.stderr)
         elif tag == "q3" and any("permission denied" in l for l in err):
-            print(f"{PROG}: the Q3 role needs USAGE on schema qgen and EXECUTE on qgen.q3 — "
-                  "see the one-time setup in skills/generate/SKILL.md step 11", file=sys.stderr)
+            print(f"{PROG}: the Q3 role needs USAGE on schema qgen and EXECUTE on qgen.q3_sessions — "
+                  "see the one-time setup in docs/Q3-SETUP.md", file=sys.stderr)
         raise SystemExit(1)
     lines = [l for l in proc.stdout.splitlines() if l.strip()]
     if len(lines) != 2:
@@ -249,11 +250,18 @@ def failing_q2b(counts: dict) -> list[str]:
     return bad
 
 
+def q3_variables(actor: str, session_ids: list[str]) -> list[tuple[str, str]]:
+    return [("actor_id", actor), ("session_ids", "{" + ",".join(session_ids) + "}")]
+
+
 def failing_q3(counts: dict) -> list[str]:
     """Q3's `ok`: the actor exists AND is an admin identity on the merged project
     (raw_app_meta_data 'vibhaga_role'='admin' — a student uid is not revocation evidence for an
-    admin sign-out), and no session or live refresh token survives."""
+    admin sign-out), at least one session was checked, and none of those sessions or their live
+    refresh tokens survives."""
     bad = []
+    if not counts.get("run_sessions"):
+        bad.append(f"run_sessions={show(counts.get('run_sessions'))}")
     for k in ("actor_exists", "actor_is_admin"):
         if counts.get(k) != 1:
             bad.append(f"{k}={show(counts.get(k))}")
@@ -345,6 +353,7 @@ def main(argv: list[str] | None = None) -> int:
     q2.add_argument("--out", help="write the counts JSON to this path")
     q3 = sub.add_parser("q3", help="auth revocation proof for an actor (merged content project)")
     q3.add_argument("--actor", required=True, help="the auth.users uuid the tool signed in as")
+    q3.add_argument("--session", nargs="+", required=True, help="the auth.sessions uuid(s) the run opened")
     q3.add_argument("--auth-env", help="a dotenv file to read VIBHAGA_ADMIN_AUTH_DB_URL (or "
                                        "DATABASE_URL) from")
     q3.add_argument("--out", help="write the counts JSON to this path")
@@ -386,9 +395,12 @@ def main(argv: list[str] | None = None) -> int:
     # q3
     if not UUID_RE.match(a.actor):
         die(f"--actor {a.actor!r} is not a uuid")
+    for s in a.session:
+        if not UUID_RE.match(s):
+            die(f"--session {s!r} is not a uuid")
     block = slice_proof(sql_text, "Q3")
     pg = cr.pg_env_from_url(resolve_auth_url(a.auth_env))
-    row = run_proof(pg, block, [("actor_id", a.actor)], "q3")
+    row = run_proof(pg, block, q3_variables(a.actor, a.session), "q3")
     counts = {k: v for k, v in row.items() if k != "ok"}
     bad = failing_q3(counts)
     rc = report("q3", row, bad)

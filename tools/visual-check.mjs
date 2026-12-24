@@ -64,7 +64,7 @@ import path from "node:path";
 import http from "node:http";
 import crypto from "node:crypto";
 import { assess } from "./visual-metrics.mjs";
-import { pushFigure, claimsForWarn, pairRenderedFigures, groupStagedFigures, sqlProofQ3Argv } from "./session-db.mjs";
+import { pushFigure, claimsForWarn, pairRenderedFigures, groupStagedFigures, sqlProofQ3Argv, authSessionInPage } from "./session-db.mjs";
 import { contactSheetHtml } from "./contact-sheet.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -718,39 +718,6 @@ function loadCredentials() {
 }
 /** Actor's user.id from the Supabase session — cookie chunks joined, base64- decoded.
  *  Reads ONLY user.id; never a token value, never logged. */
-async function extractActorId(page) {
-  return page.evaluate(() => {
-    const decode = (raw) => {
-      try {
-        let v = raw;
-        try { v = decodeURIComponent(v); } catch (_) {}
-        if (v.startsWith("base64-")) v = atob(v.slice(7));
-        const j = JSON.parse(v);
-        return j?.user?.id ?? null;
-      } catch (_) { return null; }
-    };
-    const groups = {};
-    for (const part of document.cookie.split("; ")) {
-      const eq = part.indexOf("=");
-      if (eq < 0) continue;
-      const m = part.slice(0, eq).trim().match(/^(sb-.+-auth-token)(?:\.(\d+))?$/);
-      if (m) (groups[m[1]] ??= {})[m[2] === undefined ? 0 : +m[2]] = part.slice(eq + 1);
-    }
-    for (const g of Object.values(groups)) {
-      const joined = Object.keys(g).map(Number).sort((a, b) => a - b).map((i) => g[i]).join("");
-      const id = decode(joined);
-      if (id) return id;
-    }
-    for (let i = 0; i < localStorage.length; i++) {
-      const k = localStorage.key(i) ?? "";
-      if (!/auth-token/.test(k)) continue;
-      const id = decode(localStorage.getItem(k) ?? "");
-      if (id) return id;
-    }
-    return null;
-  });
-}
-
 async function sessionMode() {
   const sessionId = opt("--session");
   const out = path.resolve(opt("--out", path.join(os.tmpdir(), "visual-check-out")));
@@ -803,6 +770,7 @@ async function sessionMode() {
   // when the run dies before the question loop (A7 — ship had no artefact to summarise)
   const shots = [];                       // {question, theme, verdict, findings, png}
   let actorId = null;
+  let authSessionId = null;
   let anyFail = false;
   let fatal = null;
   let proofFail = false;
@@ -858,8 +826,9 @@ async function sessionMode() {
     // ── signed in ── everything below runs under a finally that ALWAYS signs out; the actor id
     // is captured FIRST so a mid-loop failure still leaves a usable revocation proof.
     try {
-      actorId = await extractActorId(page);
+      ({ userId: actorId = null, sessionId: authSessionId = null } = (await page.evaluate(authSessionInPage, null)) ?? {});
       if (!actorId) throw new Error("could not extract the actor's user id from the Supabase session (cookie/localStorage)");
+      if (!authSessionId) throw new Error("the sign-in named no session id, so its sign-out could not be proved");
       await page.goto(`${server.baseUrl}/generate/${sessionId}`, { waitUntil: "domcontentloaded", timeout: 60_000 });
     for (const theme of ["light", "dark"]) {
       await page.emulateMedia({ colorScheme: theme });
@@ -963,25 +932,17 @@ async function sessionMode() {
     console.error(`visual-check: --session aborted — ${e?.message ?? e} — still signing out`);
   } finally {
     // Sign out MUST happen once signed in — the Q3 revocation proof is meaningless on a live
-    // session. Button first; if that fails, expire the sb-* auth cookies + storage in-page and
-    // say so LOUDLY (a skipped sign-out must never pass silently).
+    // session. Not Admin's "Sign out" button: it ends EVERY session on the shared account.
+    // This ends only the browser's own session, then clears the page's auth cookies + storage. A
+    // failure is reported LOUDLY (a skipped sign-out must never pass silently).
+    let signedOut = false;
     try {
-      await page.getByRole("button", { name: "Sign out" }).first().click();
-      await page.waitForURL(/\/login/, { timeout: 15_000 });
-    } catch (_) {
-      try {
-        await page.evaluate(() => {
-          for (const c of document.cookie.split(";")) {
-            const n = c.split("=")[0].trim();
-            if (n.startsWith("sb-"))
-              document.cookie = `${n}=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/`;
-          }
-          for (let i = localStorage.length - 1; i >= 0; i--) {
-            const k = localStorage.key(i) ?? "";
-            if (/auth|sb-/.test(k)) localStorage.removeItem(k);
-          }
-        });
-      } catch (_) { /* page may be gone — the loud line below still reports it */ }
+      const vars = parseEnvFile(adminEnvFile());
+      const r = await page.evaluate(authSessionInPage,
+        { url: vars.NEXT_PUBLIC_SUPABASE_URL, anonKey: vars.NEXT_PUBLIC_SUPABASE_ANON_KEY });
+      signedOut = r?.logoutStatus === 204;
+    } catch (_) { /* page may be gone — the loud line below still reports it */ }
+    if (!signedOut) {
       console.error("visual-check: ⚠️ SIGN-OUT FAILED — the admin session may still be live; verify revocation with queries.sql Q3 on the merged project");
     }
     // The revocation proof runs whether or not the loop failed — never select token values.
@@ -997,24 +958,24 @@ async function sessionMode() {
     // = no URL source at all → one PENDING line; every other non-zero (usage error, a
     // corrupt Q3 slice, psql down, failing counts) = a real NOT ok. The URL is never
     // printed and never placed on argv.
-    if (actorId) {
+    if (actorId && authSessionId) {
       const envFile = adminEnvFile();
       const fileVars = envFile ? parseEnvFile(envFile) : {};
       const fileHasUrl = !!(fileVars.VIBHAGA_ADMIN_AUTH_DB_URL || fileVars.DATABASE_URL);
       const r = spawnSync(process.env.PYTHON ?? "python3",
-        sqlProofQ3Argv(PLUGIN, actorId,
+        sqlProofQ3Argv(PLUGIN, actorId, authSessionId,
           fileHasUrl && !process.env.VIBHAGA_ADMIN_AUTH_DB_URL ? envFile : null),
         { encoding: "utf8" });
       const text = `${r.stdout ?? ""}${r.stderr ?? ""}`.trim();
       if (text) console.log(text.split("\n").map((l) => `  ${l}`).join("\n"));
       if (r.status === 3) {
-        console.log(`  revocation: PENDING — no DB URL resolved; run queries.sql Q3 on the merged project with actor_id=${actorId}`);
+        console.log(`  revocation: PENDING — no DB URL resolved; run queries.sql Q3 on the merged project with actor_id=${actorId} session_ids={${authSessionId}}`);
       } else if (r.error || r.status !== 0) {
         console.log(`  q3: NOT ok — the proof did not pass (sql-proof exit ${r.status ?? r.error?.message})`);
         proofFail = true;
       }
     } else {
-      console.log("revocation: UNKNOWN — no actor id was captured before the failure");
+      console.log("revocation: UNKNOWN — no actor or session id was captured before the failure");
     }
   }
   } catch (e) {

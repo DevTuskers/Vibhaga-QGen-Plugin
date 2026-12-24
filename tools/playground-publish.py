@@ -23,7 +23,7 @@ per stage, and the same guard-rail shape, adapted to the playground routes:
      does this in the UI; the API leaves it to the client) — then two read-backs: the staged doc again,
      and the LIVE ROWS by direct SELECT, never the API (Hyperdrive's cache is ~75 s stale, T5): the T77
      staged-vs-published diff plus a per-id provenance query
-  6. `POST /auth/v1/logout?scope=global` is the last act of every network subcommand. After a WRITE
+  6. `POST /auth/v1/logout?scope=local` (this run's sessions only) is the last act of every network subcommand. After a WRITE
      subcommand (session create/archive, doc put, publish, unpublish, flag-review) the revocation is
      then PROVEN: queries.sql Q3 runs on the merged (content) project via sql-proof's own resolver +
      psql runner when a DB URL resolves (the transition-era VIBHAGA_ADMIN_AUTH_DB_URL sources, else
@@ -524,7 +524,7 @@ def refuse_archived(sess: dict) -> None:
 
 def q3_after_logout(api: PlaygroundApi, *, sid: str | None, ledger: Path | None,
                     env_path: Path | None, log=print) -> int:
-    """Guard-rail 6b — after a WRITE subcommand's global logout, prove the revocation on the
+    """Guard-rail 6b — after a WRITE subcommand's logout, prove that this run's sessions are gone on the
     merged project: queries.sql Q3 run through sql-proof's own resolver + runner (imported,
     never copied). Returns 0 when the proof is ok or cannot run here (PENDING); 5 when it ran
     and failed — psql error included, that is a NOT-ok not a skip. A write refused BEFORE any
@@ -533,14 +533,17 @@ def q3_after_logout(api: PlaygroundApi, *, sid: str | None, ledger: Path | None,
     uid = api.user_id
     if not uid or not sqlp.UUID_RE.match(uid):
         return 0                                    # never completed a grant — nothing to prove
+    if not api.session_ids or None in api.session_ids:
+        log("q3: NOT ok — a sign-in named no session id, so its sign-out cannot be proved")
+        return 5
     url, src = sqlp.find_auth_url(None, env_path)
     if not url:
-        log(f"q3: PENDING — no DB URL source; run tools/sql-proof.py q3 --actor {uid}")
+        log(f"q3: PENDING — no DB URL source; run tools/sql-proof.py q3 --actor {uid} --session " + " ".join(api.session_ids))
         return 0
     print(f"{sqlp.PROG}: auth DB URL from {src}", file=sys.stderr)
     block = sqlp.slice_proof(sqlp.QUERIES.read_text(encoding="utf-8"), "Q3")
     try:
-        row = sqlp.run_proof(sqlp.cr.pg_env_from_url(url), block, [("actor_id", uid)], "q3")
+        row = sqlp.run_proof(sqlp.cr.pg_env_from_url(url), block, sqlp.q3_variables(uid, api.session_ids), "q3")
     except SystemExit as e:
         row = None                                      # run_proof printed the psql error above
         q3_why = "psql failed (its error is above)" if e.code == 1 \
@@ -558,7 +561,7 @@ def q3_after_logout(api: PlaygroundApi, *, sid: str | None, ledger: Path | None,
             led, ent = ledger_entry(ledger, sid)    # proof's exit code (warn, never raise)
             ent["q3"] = {"counts": counts, "ok": ok,
                          "checked_at": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-                         "actor": uid}
+                         "actor": uid, "run_sessions": list(api.session_ids)}
             save_ledger(ledger, led)
         except Exception as e:
             log(f"q3: ledger write failed ({e}) — the proof result above stands")
@@ -570,8 +573,8 @@ def finish(api: PlaygroundApi, *, write: bool, sid: str | None = None, ledger: P
     """Guard-rail 6: logout is the last act of every network subcommand. After a WRITE command the
     revocation is then PROVEN (Q3) or one PENDING line stands in for the old SQL hint; read-only
     commands print nothing past the logout line."""
-    st = api.logout_global()
-    log(f"logout?scope=global → HTTP {st} (a 204 is NOT the proof — agent-identities §3)")
+    st = api.logout()
+    log(f"logout?scope=local → HTTP {st} (a 204 is NOT the proof — agent-identities §3)")
     if not write:
         return 0
     return q3_after_logout(api, sid=sid, ledger=ledger, env_path=env_path, log=log)
@@ -1244,7 +1247,7 @@ class FakePlayground:
         if path.startswith("/auth/v1/token"):
             self.grants += 1
             if js.get("password") != "pw": return 400, b'{"error":"invalid_grant"}'
-            return 200, json.dumps({"access_token": f"tok{self.grants}", "user": {"id": self.ACTOR}}).encode()
+            return 200, json.dumps({"access_token": _pub.fake_token(self.grants), "user": {"id": self.ACTOR}}).encode()
         if path.startswith("/auth/v1/logout"):
             self.logouts += 1; return 204, b""
         if not headers.get("authorization", "").startswith("Bearer tok"):

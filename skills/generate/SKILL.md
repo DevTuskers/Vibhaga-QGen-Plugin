@@ -440,12 +440,13 @@ same two checkout paths in the critic's spawn prompt.
     note the skip in RUN.md; it does not change the publish proof.
     Q3 is now automatic: every **write**
     subcommand's logout runs it (step 10) — on a `q3: PENDING` line (no URL source at all) run the Q3
-    `SELECT`, actor id substituted, through the Supabase MCP `execute_sql` on the **content**
+    `SELECT`, actor id and session ids from that line substituted, through the Supabase MCP `execute_sql` on the **content**
     project (the Admin Auth project is merged into it — there is one Supabase project now), and record its
-    row (`actor_exists`, `sessions`, `active_refresh_tokens`, `actor_is_admin`, `ok`) in `q3.json` by
+    row (`actor_exists`, `run_sessions`, `sessions`, `active_refresh_tokens`, `actor_is_admin`, `ok`) in `q3.json` by
     hand — same `ok` rule; never `PENDING` at done. `actor_is_admin` is what makes a bare uid count as
-    evidence: only an admin identity's revocation proves the tool's sign-out. A psql
-    `function qgen.q3 does not exist` or a `permission denied` means the one-time setup below was
+    evidence: only an admin identity's revocation proves the tool's sign-out. Only the run's own sessions are ended
+    and counted; never end others, because the account is shared. A psql
+    `function qgen.q3_sessions does not exist` or a `permission denied` means the one-time setup below was
     not run. Leave the questions published and flagged.
 
     **One-time Q3 setup:** run as `postgres` on the merged project; see

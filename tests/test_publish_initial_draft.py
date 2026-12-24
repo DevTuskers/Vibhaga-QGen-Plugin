@@ -89,8 +89,8 @@ class InitialDraftTests(unittest.TestCase):
             self.invoke(**kwargs)
         self.assertEqual(self.fake.put_bodies, [])
         if self.fake.grants:
-            self.assertEqual(self.fake.logouts, 1)
-            self.assertEqual(self.fake.calls[-1], ("POST", "/auth/v1/logout?scope=global"))
+            self.assertEqual(self.fake.logouts, self.fake.grants)
+            self.assertEqual(self.fake.calls[-1], ("POST", "/auth/v1/logout?scope=local"))
 
     def test_initial_put_exact_payload_and_order(self):
         self.assertEqual(self.invoke(), 0)
@@ -101,7 +101,7 @@ class InitialDraftTests(unittest.TestCase):
             ("PUT", f"/v1/admin/extractions/{JOB}/questions")])
         self.assertTrue(any(JOB in line and PAPER in line and "scope" in line for line in self.logs))
         self.assertTrue(any("not atomic" in line for line in self.logs))
-        self.assertEqual(self.fake.logouts, 1)
+        self.assertEqual(self.fake.logouts, self.fake.grants)
 
     def test_every_proof_field_required(self):
         for key in list(self.proof):
@@ -250,8 +250,8 @@ class InitialDraftTests(unittest.TestCase):
                             tool.main()
                     else:
                         self.assertEqual(tool.main(), 0 if mode == "success" else 3)
-                self.assertEqual(self.fake.logouts, 1)
-                self.assertEqual(self.fake.calls[-1], ("POST", "/auth/v1/logout?scope=global"))
+                self.assertEqual(self.fake.logouts, self.fake.grants)
+                self.assertEqual(self.fake.calls[-1], ("POST", "/auth/v1/logout?scope=local"))
                 self.assertEqual(len(self.fake.put_bodies), int(mode == "success"))
 
     def test_after_initialization_publish_keeps_signature_ids_flagged_and_t77_guards(self):
@@ -282,7 +282,7 @@ class InitialDraftTests(unittest.TestCase):
                 self.assertEqual(result, expected)
                 self.assertEqual(len(fake.publishes), int(accept == 0 and not dry))
                 self.assertEqual(len(checked), int(accept == 0 and not dry))
-                self.assertEqual(fake.logouts, 1)
+                self.assertEqual(fake.logouts, fake.grants)
         for change in ("flag", "scope", "text"):
             with self.subTest(change=change):
                 server = copy.deepcopy(self.fake.doc)
