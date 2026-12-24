@@ -1047,6 +1047,34 @@ BRIEF_PHRASES_MAX = 30
 BRIEF_ITEMS_MAX = 6
 
 
+# A syllabus change can rename a live lesson before its corpus lesson is replaced.
+# (grade, live lesson name) → the title_en its card still has. Remove a row once the card has the new title.
+RENAMED_LESSONS = {
+    (6, "Numbers and Mathematical Operations"): "Mathematical Operations on Whole Numbers",
+}
+
+
+def live_lesson_names(grade: int, title_en: str) -> list[str]:
+    """Every live lesson name this card can go by: its own title, then any newer live name."""
+    return [title_en, *(name for (g, name), title in RENAMED_LESSONS.items()
+                        if g == grade and title == title_en)]
+
+
+def card_title(cpath: Path) -> str | None:
+    """The card's title_en, without parsing the whole card."""
+    with cpath.open(encoding="utf-8") as f:
+        line = next((ln for ln in f if ln.startswith("title_en:")), None)
+    return import_yaml().safe_load(line)["title_en"] if line else None
+
+
+def card_for_lesson(cards_dir: Path, grade: int, name: str) -> Path | None:
+    """The one card for a live lesson, matched by name. Never by sort_order: that is the display
+    order on the site, and it moves without the corpus numbers (Grade 6, 2027 syllabus)."""
+    title = RENAMED_LESSONS.get((grade, name), name)
+    hits = [p for p in sorted(cards_dir.glob("[0-9][0-9]-*.yaml")) if card_title(p) in (name, title)]
+    return hits[0] if len(hits) == 1 else None
+
+
 def resolve_card_arg(spec: str, args) -> Path:
     """A card argument is a path to a .yaml, or a bare lesson number resolved as
     `maths/grade-NN/scope-cards/NN-*.yaml` — that form needs --grade."""

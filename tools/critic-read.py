@@ -46,9 +46,9 @@ Writes into DIR:
                visual-check numbers ans<k> by STAGED order while q4b's arrays are ordered by
                created_at,id — on a multi-answer node the two can disagree, so map by uuid.
   brief.txt    the critic pack: `scope-cards.py brief` for exactly this session's lessons —
-               Q4a's session_lessons mapped to cards by lesson number (a G6 lesson's
-               sort_order is its number ×10) under <corpus>/maths/grade-NN/scope-cards/, the
-               grade taken from the session row. A lesson with no card gets a line saying
+               Q4a's session_lessons mapped to cards by lesson name (= the card's title_en; never by
+               sort_order, the site's display order) under <corpus>/maths/grade-NN/scope-cards/,
+               the grade taken from the session row. A lesson with no card gets a line saying
                so. The corpus resolves --corpus → VIBHAGA_CORPUS → the sibling checkout; an
                unresolvable corpus leaves a reason line, never a failure.
 
@@ -333,27 +333,22 @@ def question_artefacts(q: dict) -> tuple[list[dict], list[str], int]:
 
 
 # ---------------------------------------------------------------------------------- critic pack
-def lesson_cards(session: dict, cards_dir: Path | None) -> list[tuple[dict, int, Path | None]]:
-    """Q4a's session_lessons → [(lesson, NN, matching card file or None)] — NN = the lesson's
-    sort_order ÷ 10 (G6's convention), matched against NN-*.yaml under the grade's
-    scope-cards dir. cards_dir None (no corpus/grade resolved) maps every lesson to None."""
+def lesson_cards(session: dict, cards_dir: Path | None) -> list[tuple[dict, int | None, Path | None]]:
+    """Q4a's session_lessons → [(lesson, the card's NN or None, matching card file or None)], matched
+    by lesson name (`scope-cards.py` card_for_lesson). cards_dir None (no corpus/grade resolved) maps
+    every lesson to None."""
     out = []
     for l in session.get("session_lessons") or []:
-        so = l.get("sort_order")
-        nn = int(so) // 10 if isinstance(so, (int, float)) and not isinstance(so, bool) else None
-        card = None
-        if nn is not None and nn > 0 and cards_dir is not None and cards_dir.is_dir():
-            hits = sorted(cards_dir.glob(f"{nn:02d}-*.yaml"))
-            card = hits[0] if hits else None   # NN prefixes are unique per grade — one hit
-        out.append((l, nn, card))
+        card = sc.card_for_lesson(cards_dir, session.get("grade"), l["name"]) \
+            if l.get("name") and cards_dir is not None and cards_dir.is_dir() else None
+        out.append((l, int(card.name[:2]) if card else None, card))
     return out
 
 
 def write_brief(out_dir: Path, session: dict, corpus: Path | None) -> Path:
     """Write <out>/brief.txt — the session's own scope pack so the critic never opens an
-    actor file: `scope-cards.py brief` per tagged lesson, or a 'no scope card' line. A card
-    whose title_en disagrees with the DB lesson name gets a warn line (the NN mapping is
-    only as good as the sort_order convention). Always written — an empty pack is a fact."""
+    actor file: `scope-cards.py brief` per tagged lesson, or a 'no scope card' line. Always
+    written — an empty pack is a fact."""
     grade = session.get("grade")
     cards_dir = sc.grade_dir(corpus, grade) / "scope-cards" \
         if corpus is not None and isinstance(grade, int) else None
@@ -361,23 +356,14 @@ def write_brief(out_dir: Path, session: dict, corpus: Path | None) -> Path:
     lessons = lesson_cards(session, cards_dir)
     if not lessons:
         lines.append("== no session_lessons in Q4a — nothing to brief")
-    for lesson, nn, card in lessons:
+    for lesson, _, card in lessons:
         name = lesson.get("name") or lesson.get("lesson_id") or "?"
         if card is None:
-            why = f"no NN-*.yaml under {cards_dir}" if cards_dir else \
+            why = f"no single card with that title_en under {cards_dir}" if cards_dir else \
                 "no scope-cards dir — grade/corpus unresolved"
-            lines.append(f"== lesson {nn:02d} ({name}) — no scope card found: {why}"
-                         if nn else f"== lesson ? ({name}) — no scope card found: {why}")
+            lines.append(f"== lesson {name} — no scope card found: {why}")
             continue
         lines += sc.brief_card(card)
-        try:
-            doc = sc.import_yaml().safe_load(card.read_text(encoding="utf-8")) or {}
-        except Exception:
-            doc = {}
-        title = doc.get("title_en")
-        if name and title and title != name:
-            lines.append(f"  warn: card title_en {title!r} ≠ lesson name {name!r} — "
-                         f"check the NN mapping before trusting this brief")
     p = out_dir / "brief.txt"
     p.write_text("\n".join(lines) + "\n", encoding="utf-8")
     return p

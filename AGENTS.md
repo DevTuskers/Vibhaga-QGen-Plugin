@@ -75,7 +75,8 @@ stem you author. These rules hold in every session that loads the plugin.
 - **Session names follow the standard** (owner direction 2026-12-06, superseding the 2026-10-15 ruling):
   `<G<grade>|O/L|A/L> · L<NN>+L<NN>+… · <Easy|Medium|Hard> · <N>Q · <DD/MM/YY HH:mm>` — the first
   segment is `G<grade>` for a grade scope or the exam display name for an exam scope (`ol` → `O/L`,
-  `al` → `A/L`); lesson numbers are ascending, zero-padded to two digits, `L`-prefixed and `+`-joined; `·` is U+00B7 with a
+  `al` → `A/L`); lesson numbers are the site's (`playground-publish.py lessons` prints them as `L<NN>`), not
+  the scope card's, and are ascending, zero-padded to two digits, `L`-prefixed and `+`-joined; `·` is U+00B7 with a
   space each side; the time is the creation time in Asia/Colombo (`TZ=Asia/Colombo date '+%d/%m/%y %H:%M'`),
   and there is no subject or medium indicator and no extra words — e.g. `G8 · L26 · Easy · 10Q · 06/12/26 09:05`
   or `O/L · L12+L23+L26+L31 · Medium · 10Q · 06/12/26 15:05`. A misnamed session is renamed via the

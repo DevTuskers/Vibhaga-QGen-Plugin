@@ -4,6 +4,7 @@ import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 TOOL = Path(__file__).resolve().parents[1] / "tools" / "dedup-sheet.py"
 SPEC = importlib.util.spec_from_file_location("dedup_sheet_test", TOOL)
@@ -28,6 +29,26 @@ class DedupSheetTests(unittest.TestCase):
 
         rows = dedup.live_rows({}, "00000000-0000-4000-8000-000000000011", runner)
         self.assertEqual(rows, [row])
+
+    def test_lesson_lookup_is_by_name_and_accepts_a_newer_live_name(self):
+        lesson_id = "00000000-0000-4000-8000-000000000015"
+
+        def runner(argv, **kwargs):
+            self.assertNotIn("sort_order", kwargs["input"])
+            self.assertIn("grade=6", argv)
+            names = next(a for a in argv if a.startswith("names=")).removeprefix("names=")
+            self.assertEqual(json.loads(names), ["Beta", "New Beta"])
+            return subprocess.CompletedProcess(argv, 0, lesson_id + "\n", "")
+
+        with patch.dict(dedup.scope_cards.RENAMED_LESSONS, {(6, "New Beta"): "Beta"}, clear=True):
+            self.assertEqual(dedup.lookup_lesson({}, 6, "Beta", runner), lesson_id)
+
+    def test_lesson_lookup_refuses_none_or_two(self):
+        for found in (0, 2):
+            out = "00000000-0000-4000-8000-000000000015\n" * found
+            with self.assertRaises(SystemExit), patch("sys.stderr"):
+                dedup.lookup_lesson({}, 6, "Beta", lambda argv, **kw:
+                                    subprocess.CompletedProcess(argv, 0, out, ""))
 
     def test_synthetic_card_items_and_question_text_render(self):
         with tempfile.TemporaryDirectory() as tmp:
