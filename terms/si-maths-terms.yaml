@@ -1762,6 +1762,16 @@ not_taught:
     - maths/grade-07/scope-cards/15-Equations-and-Formulae.yaml
     grades:
     - 7
+  estimating a calculation by rounding its numbers first:
+    cards:
+    - maths/grade-06/scope-cards/06-Estimation-and-Rounding-Off.yaml
+    grades:
+    - 6
+  estimating a length, mass or amount of liquid in units:
+    cards:
+    - maths/grade-06/scope-cards/06-Estimation-and-Rounding-Off.yaml
+    grades:
+    - 6
   estimating an answer first:
     cards:
     - maths/grade-06/scope-cards/03-Mathematical-Operations-on-Whole-Numbers.yaml
@@ -2642,7 +2652,7 @@ not_taught:
     - maths/grade-09/scope-cards/13-Round-Off-and-Scientific-Notation.yaml
     grades:
     - 9
-  rounding to the nearest thousand:
+  rounding to the nearest thousand, or rounding a number above 1 000:
     cards:
     - maths/grade-06/scope-cards/06-Estimation-and-Rounding-Off.yaml
     grades:
