@@ -504,7 +504,7 @@ curated:
 
 class BriefTests(unittest.TestCase):
     """The critic pack: brief.txt = scope-cards brief for exactly the session's lessons —
-    Q4a's session_lessons mapped to NN-*.yaml cards (sort_order ÷ 10), grade from the
+    Q4a's session_lessons mapped to NN-*.yaml cards by lesson name, grade from the
     session row. No DB, no psql — write_brief is the unit under test."""
 
     def _corpus(self, tmp: Path, cards: dict) -> Path:
@@ -532,21 +532,40 @@ class BriefTests(unittest.TestCase):
             self.assertIn("== 01-Alpha.yaml — Alpha", text)
             self.assertIn("Alpha-term", text)          # the real brief body made it in
             self.assertIn("== 02-Beta.yaml — Beta", text)
-            self.assertIn("== lesson 03 (Gamma) — no scope card found", text)
+            self.assertIn("== lesson Gamma — no scope card found", text)
 
-    def test_title_mismatch_warns_and_no_corpus_says_so(self):
+    def test_site_order_does_not_choose_the_card(self):
+        """Grade 6, 2027: the site shows Beta first, the corpus still numbers it 02."""
+        with tempfile.TemporaryDirectory() as td:
+            corpus = self._corpus(Path(td), {1: "Alpha", 2: "Beta"})
+            session = self._session((1, "Beta"), (2, "Alpha"))
+            cards_dir = corpus / "maths" / "grade-06" / "scope-cards"
+            self.assertEqual([(nn, card.name) for _, nn, card in cr.lesson_cards(session, cards_dir)],
+                             [(2, "02-Beta.yaml"), (1, "01-Alpha.yaml")])
+
+    def test_renamed_live_lesson_still_finds_its_card(self):
+        with tempfile.TemporaryDirectory() as td:
+            corpus = self._corpus(Path(td), {1: "Alpha", 2: "Beta"})
+            cards_dir = corpus / "maths" / "grade-06" / "scope-cards"
+            with patch.dict(cr.sc.RENAMED_LESSONS, {(6, "New Beta"): "Beta"}, clear=True):
+                for name in ("Beta", "New Beta"):
+                    self.assertEqual(cr.lesson_cards(self._session((1, name)), cards_dir)[0][1], 2)
+                self.assertIsNone(cr.sc.card_for_lesson(cards_dir, 7, "New Beta"))
+
+    def test_unknown_name_gets_no_card_and_no_corpus_says_so(self):
         with tempfile.TemporaryDirectory() as td:
             out = Path(td) / "rows"
             out.mkdir()
             corpus = self._corpus(Path(td), {1: "Alpha"})
             session = self._session((1, "Not-Alpha"))
             p = cr.write_brief(out, session, corpus)
-            self.assertIn("title_en 'Alpha' ≠ lesson name 'Not-Alpha'",
-                          p.read_text(encoding="utf-8"))
+            text = p.read_text(encoding="utf-8")
+            self.assertIn("== lesson Not-Alpha — no scope card found", text)
+            self.assertNotIn("Alpha-term", text)
             p2 = cr.write_brief(out, session, None)
             self.assertIn("grade/corpus unresolved", p2.read_text(encoding="utf-8"))
 
-    def test_lesson_with_no_sort_order_is_named_not_dropped(self):
+    def test_lesson_with_no_card_is_named_not_dropped(self):
         with tempfile.TemporaryDirectory() as td:
             out = Path(td) / "rows"
             out.mkdir()
@@ -554,7 +573,7 @@ class BriefTests(unittest.TestCase):
             session = self._session((1, "Alpha"))
             session["session_lessons"].append({"lesson_id": "x", "name": "Mystery"})
             text = cr.write_brief(out, session, corpus).read_text(encoding="utf-8")
-            self.assertIn("== lesson ? (Mystery) — no scope card found", text)
+            self.assertIn("== lesson Mystery — no scope card found", text)
 
 
 class CorpusResolution(EndToEnd):

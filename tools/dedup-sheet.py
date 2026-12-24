@@ -87,14 +87,16 @@ def load_card(cpath: Path) -> dict:
     return data
 
 
-def lookup_lesson(pg: dict[str, str], grade: int, number: int, runner) -> str:
+def lookup_lesson(pg: dict[str, str], grade: int, title: str, runner) -> str:
+    """The live lesson for a card, by name. sort_order is only the site's display order."""
     sql = ("BEGIN TRANSACTION READ ONLY;\n"
-           "SELECT lesson_id::text FROM lessons "
-           "WHERE grade = :'grade'::int AND sort_order = :'lesson_number'::int * 10 "
+           "SELECT lesson_id::text FROM lessons WHERE grade = :'grade'::int "
+           "AND name IN (SELECT json_array_elements_text(:'names'::json)) "
            "AND subject = 'Mathematics';\nROLLBACK;\n")
-    rows = run_psql(pg, sql, {"grade": str(grade), "lesson_number": str(number)}, runner)
+    names = scope_cards.live_lesson_names(grade, title)
+    rows = run_psql(pg, sql, {"grade": str(grade), "names": json.dumps(names)}, runner)
     if len(rows) != 1 or not re.fullmatch(r"[0-9a-fA-F-]{36}", rows[0]):
-        die(f"lesson lookup for grade {grade} lesson {number:02d} returned {len(rows)} ids")
+        die(f"lesson lookup for grade {grade} {title!r} returned {len(rows)} ids")
     return rows[0]
 
 
@@ -266,7 +268,8 @@ def main(argv=None) -> int:
         n = int(number)
         _, cpath = card_path(spec, args.grade, args.corpus)
         card = load_card(cpath)
-        lesson_id = explicit.get(key) or card.get("lesson_id") or lookup_lesson(pg, args.grade, n, subprocess.run)
+        lesson_id = explicit.get(key) or card.get("lesson_id") or lookup_lesson(
+            pg, args.grade, str(card.get("title_en")), subprocess.run)
         if not re.fullmatch(r"[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}",
                             str(lesson_id)):
             die(f"lesson id for {key} is not a UUID")

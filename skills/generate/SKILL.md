@@ -76,7 +76,7 @@ values case-insensitively; ask for clarification instead of silently defaulting 
 | Input | Resolution |
 |---|---|
 | `GRADE / EXAM` | Required, no default. Accept exactly one grade (6–11) or exam (O/L or A/L). If neither is supplied, stop and ask for the grade or exam; if both are supplied, ask which scope to use. Existing corpus/card refusals still apply. |
-| `LESSON_NO` | Use the supplied lesson number(s). Otherwise use [coverage](#coverage-and-lesson-selection) and choose in-scope lessons with room left and a suitable card. |
+| `LESSON_NO` | Use the supplied lesson number(s). A number is the scope card's `NN`, not the position on the site: the live `sort_order` can differ (Grade 6 from 2027), so match card `title_en` to lesson name. If a supplied number means different lessons in the two orders, ask by name. Otherwise use [coverage](#coverage-and-lesson-selection) and choose in-scope lessons with room left and a suitable card. |
 | `QUESTION_DESCRIPTION_LENGTH` | Small (default), Medium or Large. Controls stem length and wording only, in both languages. |
 | `DIFFICULTY` | Easy (default), Medium or Hard. Drives planning, mathematical R/M/H checks, `content.yaml` and the session's difficulty tag independently of the stem profile. |
 | `EXTERNAL_LLMS` | Yes or No (default); also recognize `EXTERNA_LLMS`. No bypasses external drafting; Yes permits Gemini candidate sketches after signals in a single-lesson grade run, and bilingual drafting only after normal plan approval. |

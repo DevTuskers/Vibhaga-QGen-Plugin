@@ -192,12 +192,12 @@ FROM qgen.q3_sessions(:'actor_id'::uuid, :'session_ids'::uuid[]) f;
 -- grade XOR exam, subject, medium) with its intended lessons resolved. Q4b is one row per question
 -- in question_number order, every level nested as JSON: the question's own answers, and each part
 -- with its parent id (rebuild the tree from parent_sub_question_id; depth ≤ 2) and its sub-answers;
--- diagram_dsl at every level; lesson_ids resolved to (sort_order = lesson number, name). Q4c lists
+-- diagram_dsl at every level; lesson_ids resolved to (sort_order = display order, name). Q4c lists
 -- every OTHER question sharing a lesson with the batch — full stems plus part texts — for the
 -- "not a copy" check. Q4d/Q4e (decision 0026) add each batch question's 5 nearest published neighbours in the
 -- same pool by stored embedding — tagged or not — so a look-alike on another lesson is not missed. Each block emits ONE JSON object per line (newlines inside text are escaped),
--- so run it with `psql -X -A -t -v ON_ERROR_STOP=1` and parse line by line. For G6, a lesson's
--- sort_order is its lesson number × 10 (70 = lesson 07) — match the scope card by number AND name. All statuses are returned: a row unpublished back to draft is still shown,
+-- so run it with `psql -X -A -t -v ON_ERROR_STOP=1` and parse line by line. Match a
+-- lesson to its scope card by NAME (= the card's title_en): sort_order is only the site's display order. All statuses are returned: a row unpublished back to draft is still shown,
 -- with its status, so read the status column before judging.
 -- ============================================================================================
 

@@ -130,10 +130,10 @@ class LlmCriticTests(unittest.TestCase):
             root = Path(d)
             cards = root / 'maths/grade-06/scope-cards'
             cards.mkdir(parents=True)
-            (cards / '02-synthetic.yaml').write_text('synthetic scope')
+            (cards / '02-synthetic.yaml').write_text('title_en: Synthetic\n')
             keys = [f'Q{n}' for n in range(1, 14)]
             q4b = '\n'.join(json.dumps({'question_number': n}) for n in range(1, 14))
-            files = {'q4a.json': json.dumps(dict(grade=6, session_lessons=[{'sort_order': 20}])),
+            files = {'q4a.json': json.dumps(dict(grade=6, session_lessons=[{'name': 'Synthetic', 'sort_order': 20}])),
                      'q4b.jsonl': q4b, 'q4c.jsonl': '', 'q4e.jsonl': '', 'figures.txt': '',
                      'brief.txt': 'synthetic scope', 'fields.json': '[]',
                      'hashes.txt': '\n'.join(f'{key} synthetic' for key in keys),
