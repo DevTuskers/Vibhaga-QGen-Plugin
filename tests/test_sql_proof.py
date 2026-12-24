@@ -35,7 +35,7 @@ ACTOR = "00000000-0000-4000-8000-0000000000e2"
 Q2_COLS = ["session_exists", "questions", "not_flagged", "not_published", "no_band", "papered",
            "scope_mismatch", "parts", "answers", "signed_answers", "sub_answers",
            "signed_sub_answers", "unanswered_leaves", "ok"]
-Q3_COLS = ["actor_exists", "sessions", "active_refresh_tokens", "actor_is_admin", "ok"]
+Q3_COLS = ["actor_exists", "run_sessions", "sessions", "active_refresh_tokens", "actor_is_admin", "ok"]
 
 # Canned-output psql: records argv (one per line), asserts the read-only prefix on stdin, prints
 # $FAKE_PSQL_OUT, or exits $FAKE_PSQL_EXIT with a stderr line when set.
@@ -106,6 +106,7 @@ class SliceTests(unittest.TestCase):
         self.assertTrue(stmt.endswith(";"))
         self.assertNotIn(";", stmt[:-1])
         self.assertIn(":'actor_id'", stmt)
+        self.assertIn("qgen.q3_sessions(:'actor_id'::uuid, :'session_ids'::uuid[])", stmt)
 
     def test_write_token_and_multi_statement_refused(self):
         with self.assertRaises(SystemExit) as e:
@@ -144,7 +145,7 @@ class FailingTests(unittest.TestCase):
         self.assertIn("questions=0", sp.failing_q2b(counts))
 
     def test_q3_failing(self):
-        counts = {"actor_exists": 1, "sessions": 2, "active_refresh_tokens": 0,
+        counts = {"actor_exists": 1, "run_sessions": 1, "sessions": 2, "active_refresh_tokens": 0,
                   "actor_is_admin": 1}
         self.assertEqual(sp.failing_q3(counts), ["sessions=2"])
         counts["actor_is_admin"] = 0   # a student uid is not evidence for an admin sign-out
@@ -238,7 +239,7 @@ class EndToEnd(unittest.TestCase):
                   'FATAL:  password authentication failed for user "proof"\n'
                   "LINE 1: SELECT bogus\n"
                   "       ^\n")
-        rc, _, err = self.run_main("q3", "--actor", ACTOR,
+        rc, _, err = self.run_main("q3", "--actor", ACTOR, "--session", SID,
                                    extra={"FAKE_PSQL_EXIT": "2", "FAKE_PSQL_ERR": canned})
         self.assertEqual(rc, 1)
         self.assertIn('FATAL:  password authentication failed for user "<user>"', err)
@@ -253,7 +254,7 @@ class EndToEnd(unittest.TestCase):
                   '(203.0.113.7), port 6543 failed: Connection refused\n'
                   'psql: error: could not translate host name "auth.invalid.test" to address\n'
                   'FATAL:  password authentication failed for user "proof"\n')
-        rc, _, err = self.run_main("q3", "--actor", ACTOR,
+        rc, _, err = self.run_main("q3", "--actor", ACTOR, "--session", SID,
                                    extra={"FAKE_PSQL_EXIT": "2", "FAKE_PSQL_ERR": canned})
         self.assertEqual(rc, 1)
         self.assertNotIn("db.abc123.supabase.example.test", err)
@@ -266,26 +267,26 @@ class EndToEnd(unittest.TestCase):
         self.assertIn("Connection refused", err)     # the error wording survives
 
     def test_psql_missing_qgen_function_adds_the_setup_hint(self):
-        # on a project without the one-time step-11 setup qgen.q3 is absent
-        canned = ('ERROR:  function qgen.q3(uuid) does not exist\n'
-                  "LINE 1: ...FROM qgen.q3('00000000-0000-4000-8000-0000000000f0'::uuid) f\n"
+        # on a project without the one-time setup qgen.q3_sessions is absent
+        canned = ('ERROR:  function qgen.q3_sessions(uuid, uuid[]) does not exist\n'
+                  "LINE 1: ...FROM qgen.q3_sessions('00000000-0000-4000-8000-0000000000f0'::uuid) f\n"
                   "                 ^\n"
                   "HINT:  No function matches the given name and argument types.\n")
-        rc, _, err = self.run_main("q3", "--actor", ACTOR,
+        rc, _, err = self.run_main("q3", "--actor", ACTOR, "--session", SID,
                                    extra={"FAKE_PSQL_EXIT": "3", "FAKE_PSQL_ERR": canned})
         self.assertEqual(rc, 1)
-        self.assertIn("qgen.q3 missing", err)
-        self.assertIn("step 11", err)
+        self.assertIn("qgen.q3_sessions missing", err)
+        self.assertIn("docs/Q3-SETUP.md", err)
 
     def test_psql_permission_denied_adds_the_grant_hint(self):
         canned = ("ERROR:  permission denied for function q3\n"
-                  "LINE 1: ...qgen.q3(...\n"
+                  "LINE 1: ...qgen.q3_sessions(...\n"
                   "                 ^\n")
-        rc, _, err = self.run_main("q3", "--actor", ACTOR,
+        rc, _, err = self.run_main("q3", "--actor", ACTOR, "--session", SID,
                                    extra={"FAKE_PSQL_EXIT": "3", "FAKE_PSQL_ERR": canned})
         self.assertEqual(rc, 1)
-        self.assertIn("USAGE on schema qgen and EXECUTE on qgen.q3", err)
-        self.assertIn("step 11", err)
+        self.assertIn("USAGE on schema qgen and EXECUTE on qgen.q3_sessions", err)
+        self.assertIn("docs/Q3-SETUP.md", err)
 
     def test_q2_argv_never_carries_the_url(self):
         vals = [1, 4, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, "t"]
@@ -430,8 +431,8 @@ class EndToEnd(unittest.TestCase):
 
     # ---- q3 -----------------------------------------------------------------
     def test_q3_ok_t_exits_0(self):
-        vals = [1, 0, 0, 1, "t"]
-        rc, out, err = self.run_main("q3", "--actor", ACTOR,
+        vals = [1, 1, 0, 0, 1, "t"]
+        rc, out, err = self.run_main("q3", "--actor", ACTOR, "--session", SID,
                                      extra={"FAKE_PSQL_OUT": out_line(Q3_COLS, vals)})
         self.assertEqual(rc, 0, err)
         self.assertIn("q3: ok", out)
@@ -443,17 +444,26 @@ class EndToEnd(unittest.TestCase):
         self.assertNotIn("auth.invalid.test", argv)
 
     def test_q3_ok_f_exits_1_naming_sessions(self):
-        vals = [1, 2, 1, 1, "f"]
-        rc, out, _ = self.run_main("q3", "--actor", ACTOR,
+        vals = [1, 1, 2, 1, 1, "f"]
+        rc, out, _ = self.run_main("q3", "--actor", ACTOR, "--session", SID,
                                    extra={"FAKE_PSQL_OUT": out_line(Q3_COLS, vals)})
         self.assertEqual(rc, 1)
         self.assertIn("q3: NOT ok", out)
         self.assertIn("sessions=2", out)
         self.assertIn("active_refresh_tokens=1", out)
 
+    def test_q3_checks_every_session_named_and_needs_one(self):
+        rc, _, err = self.run_main("q3", "--actor", ACTOR, "--session", SID, ACTOR,
+                                   extra={"FAKE_PSQL_OUT": out_line(Q3_COLS, [1, 2, 0, 0, 1, "t"])})
+        self.assertEqual(rc, 0, err)
+        self.assertIn(f"session_ids={{{SID},{ACTOR}}}", self.argv_log.read_text())
+        self.assertEqual(sp.failing_q3({"actor_exists": 1, "run_sessions": 0, "sessions": 0,
+                                        "active_refresh_tokens": 0, "actor_is_admin": 1}), ["run_sessions=0"])
+        self.assertEqual(self.run_main("q3", "--actor", ACTOR, "--session", "nope")[0], 2)
+
     def test_q3_no_url_source_exits_3(self):
         # exit 3 — distinct from a failed proof — so callers map it to PENDING, not NOT ok
-        rc, _, err = self.run_main("q3", "--actor", ACTOR,
+        rc, _, err = self.run_main("q3", "--actor", ACTOR, "--session", SID,
                                    drop=("VIBHAGA_ADMIN_AUTH_DB_URL", "DATABASE_URL"))
         self.assertEqual(rc, 3)
         self.assertIn("VIBHAGA_ADMIN_AUTH_DB_URL", err)
@@ -462,15 +472,15 @@ class EndToEnd(unittest.TestCase):
 
     def test_q3_unreadable_auth_env_exits_3(self):
         # an --auth-env that resolves to nothing is the same "no URL source" verdict
-        rc, _, err = self.run_main("q3", "--actor", ACTOR,
+        rc, _, err = self.run_main("q3", "--actor", ACTOR, "--session", SID,
                                    "--auth-env", str(Path(self.tmp.name) / "missing.env"))
         self.assertEqual(rc, 3)
         self.assertIn("not a readable file", err)
 
     def test_q3_falls_back_to_the_content_db_chain(self):
         # merged project: with the transition-era var absent, q3 resolves like q2
-        vals = [1, 0, 0, 1, "t"]
-        rc, out, err = self.run_main("q3", "--actor", ACTOR,
+        vals = [1, 1, 0, 0, 1, "t"]
+        rc, out, err = self.run_main("q3", "--actor", ACTOR, "--session", SID,
                                      drop=("VIBHAGA_ADMIN_AUTH_DB_URL",),
                                      extra={"FAKE_PSQL_OUT": out_line(Q3_COLS, vals)})
         self.assertEqual(rc, 0, err)
@@ -483,8 +493,8 @@ class EndToEnd(unittest.TestCase):
     def test_q3_auth_env_file_beats_env_var(self):
         envfile = Path(self.tmp.name) / "auth.env"
         envfile.write_text("VIBHAGA_ADMIN_AUTH_DB_URL=postgres://proof:x@file.invalid.test/db\n")
-        vals = [1, 0, 0, 1, "t"]
-        rc, _, err = self.run_main("q3", "--actor", ACTOR, "--auth-env", str(envfile),
+        vals = [1, 1, 0, 0, 1, "t"]
+        rc, _, err = self.run_main("q3", "--actor", ACTOR, "--session", SID, "--auth-env", str(envfile),
                                    extra={"FAKE_PSQL_OUT": out_line(Q3_COLS, vals)})
         self.assertEqual(rc, 0, err)
         self.assertIn(f"auth DB URL from --auth-env {envfile}", err)
@@ -493,8 +503,8 @@ class EndToEnd(unittest.TestCase):
         # a file with only DATABASE_URL doubles as q2's --db-env on the merged project
         envfile = Path(self.tmp.name) / "db.env"
         envfile.write_text("DATABASE_URL=postgres://proof:x@file.invalid.test/db\n")
-        vals = [1, 0, 0, 1, "t"]
-        rc, _, err = self.run_main("q3", "--actor", ACTOR, "--auth-env", str(envfile),
+        vals = [1, 1, 0, 0, 1, "t"]
+        rc, _, err = self.run_main("q3", "--actor", ACTOR, "--session", SID, "--auth-env", str(envfile),
                                    extra={"FAKE_PSQL_OUT": out_line(Q3_COLS, vals)})
         self.assertEqual(rc, 0, err)
         self.assertIn(f"auth DB URL from --auth-env {envfile}", err)
@@ -502,13 +512,13 @@ class EndToEnd(unittest.TestCase):
     def test_q3_auth_env_file_without_either_key_exits_3(self):
         envfile = Path(self.tmp.name) / "empty.env"
         envfile.write_text("SOME_OTHER_KEY=x\n")
-        rc, _, err = self.run_main("q3", "--actor", ACTOR, "--auth-env", str(envfile))
+        rc, _, err = self.run_main("q3", "--actor", ACTOR, "--session", SID, "--auth-env", str(envfile))
         self.assertEqual(rc, 3)
         self.assertIn("no VIBHAGA_ADMIN_AUTH_DB_URL or DATABASE_URL line", err)
         self.assertNotIn("postgres://", err)
 
     def test_q3_bad_actor_exits_2(self):
-        rc, _, err = self.run_main("q3", "--actor", "nope")
+        rc, _, err = self.run_main("q3", "--actor", "nope", "--session", SID)
         self.assertEqual(rc, 2)
         self.assertIn("not a uuid", err)
 

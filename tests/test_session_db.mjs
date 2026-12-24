@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { claimsFor, pushFigure, claimsForWarn, pairRenderedFigures, groupStagedFigures, sqlProofQ3Argv } from "../tools/session-db.mjs";
+import { claimsFor, pushFigure, claimsForWarn, pairRenderedFigures, groupStagedFigures, sqlProofQ3Argv, authSessionInPage } from "../tools/session-db.mjs";
 import { assess } from "../tools/visual-metrics.mjs";
 
 test("claimsFor: --claims-dir resolves <id>-claims.txt (the vdd_templates name) too", () => {
@@ -133,10 +133,37 @@ test("groupStagedFigures: a staged figure that renders no svg takes NO pairing s
 });
 
 test("sqlProofQ3Argv: --auth-env goes along only when the URL came from an env FILE", () => {
-  const argv = sqlProofQ3Argv("/plugin", "00000000-0000-4000-8000-000000000042", "/adm/.env.local");
+  const argv = sqlProofQ3Argv("/plugin", "00000000-0000-4000-8000-000000000042", "session-uuid", "/adm/.env.local");
   assert.deepEqual(argv.slice(0, 3), ["/plugin/tools/sql-proof.py", "q3", "--actor"]);
   assert.deepEqual(argv.slice(-2), ["--auth-env", "/adm/.env.local"]);
   // URL from the process env → sql-proof inherits it; no file flag
-  const bare = sqlProofQ3Argv("/plugin", "actor-uuid", null);
+  const bare = sqlProofQ3Argv("/plugin", "actor-uuid", "session-uuid", null);
+  assert.deepEqual(bare.slice(2), ["--actor", "actor-uuid", "--session", "session-uuid"]);
   assert.ok(!bare.includes("--auth-env"));
+});
+
+test("authSessionInPage: reads a chunked cookie, returns no token, and ends only that session", async () => {
+  const claims = Buffer.from(JSON.stringify({ session_id: "sess-1", n: "ÿÿ>>" })).toString("base64url");
+  const token = `h.${claims}.s`;
+  const raw = "base64-" + Buffer.from(JSON.stringify({ access_token: token, user: { id: "user-1" } })).toString("base64url");
+  const jar = new Map([["sb-ref-auth-token.0", raw.slice(0, 40)], ["sb-ref-auth-token.1", raw.slice(40)], ["theme", "dark"]]);
+  const saved = { document: globalThis.document, localStorage: globalThis.localStorage, fetch: globalThis.fetch };
+  const calls = [];
+  const set = (k, value) => Object.defineProperty(globalThis, k, { value, configurable: true, writable: true });
+  set("document", {
+    get cookie() { return [...jar].map(([k, v]) => `${k}=${v}`).join("; "); },
+    set cookie(v) { jar.delete(v.split("=")[0]); },
+  });
+  set("localStorage", { length: 0, key: () => null, getItem: () => null, removeItem() {} });
+  set("fetch", async (url, init) => { calls.push([url, init]); return { status: 204 }; });
+  try {
+    assert.deepEqual(await authSessionInPage(null), { userId: "user-1", sessionId: "sess-1" });
+    assert.equal(calls.length, 0);
+    const out = await authSessionInPage({ url: "https://sb.invalid/", anonKey: "anon" });
+    assert.deepEqual(out, { userId: "user-1", sessionId: "sess-1", logoutStatus: 204 });
+    assert.equal(calls[0][0], "https://sb.invalid/auth/v1/logout?scope=local");
+    assert.equal(calls[0][1].headers.Authorization, `Bearer ${token}`);
+    assert.deepEqual([...jar.keys()], ["theme"]);
+    assert.equal(await authSessionInPage(null), null);
+  } finally { for (const [k, v] of Object.entries(saved)) set(k, v); }
 });

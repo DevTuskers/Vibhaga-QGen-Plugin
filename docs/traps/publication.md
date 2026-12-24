@@ -10,7 +10,9 @@
 **Actually:** sessions survive. A 12-day-old admin session with `not_after = NULL` was found live on
 2026-07-27's credentials, on an admin plane with **no network gate**.
 **The check:** re-query `auth.sessions` **and** `auth.refresh_tokens` for the user and confirm **zero
-rows**. This check paid for itself: it found a stale session from an unrelated incident.
+rows** for the sessions the run opened. The tools sign out with `scope=local`, because the admin account is
+shared: other sessions belong to people or other runs and must stay. The first check, over every session, paid
+for itself: it found a stale session from an unrelated incident.
 
 *Source: Vibhaga-Docs `.devin/skills/_maths-onboarding/TRAPS.md` T4 @08c09a9 — production ids scrubbed; paper-era references kept as history where the lesson is pipeline-neutral.*
 
@@ -122,7 +124,7 @@ the singular form.*
 policies**, so any role that is not BYPASSRLS sees zero rows — sessions or no sessions. A plain
 reader role cannot observe revocation at all.
 **The check:** Q3's `actor_exists = 1` guard is what caught it — the same reader saw zero users
-too, so `ok` went false instead of silently passing. The fix is `qgen.q3(actor uuid)`, a
+too, so `ok` went false instead of silently passing. The fix was `qgen.q3(actor uuid)` (now `qgen.q3_sessions`), a
 counts-only SECURITY DEFINER function owned by postgres (one-time setup: generate step 11); the
 reader gets USAGE on schema `qgen` + EXECUTE, never a grant on `auth.*` — and never BYPASSRLS.
 

@@ -94,8 +94,65 @@ export function groupStagedFigures(figs) {
  * file → the content-DB tail: DATABASE_URL env → Vibhaga-DB/.env on the merged project).
  * actorId on argv matches the ship-chain behaviour; the URL itself never goes on argv.
  */
-export function sqlProofQ3Argv(pluginDir, actorId, authEnv = null) {
-  const argv = [path.join(pluginDir, "tools", "sql-proof.py"), "q3", "--actor", actorId];
+export function sqlProofQ3Argv(pluginDir, actorId, authSessionId, authEnv = null) {
+  const argv = [path.join(pluginDir, "tools", "sql-proof.py"), "q3", "--actor", actorId, "--session", authSessionId];
   if (authEnv) argv.push("--auth-env", authEnv);
   return argv;
+}
+
+/**
+ * Runs INSIDE the page (page.evaluate), so it must stay self-contained. Reads the Supabase session
+ * from the sb-*-auth-token cookie (possibly chunked, "base64-" + base64url) or localStorage and
+ * returns only { userId, sessionId } — the token never leaves the page. With `signOut` =
+ * { url, anonKey } it also ends THAT ONE session (scope=local), adds logoutStatus, and clears the
+ * page's auth cookies and storage whatever the result. null when no session is found.
+ */
+export async function authSessionInPage(signOut) {
+  const b64 = (s) => atob(s.replace(/-/g, "+").replace(/_/g, "/"));
+  const decode = (raw) => {
+    try {
+      let v = raw;
+      try { v = decodeURIComponent(v); } catch (_) {}
+      if (v.startsWith("base64-")) v = b64(v.slice(7));
+      const j = JSON.parse(v);
+      return j?.user?.id && j.access_token ? j : null;
+    } catch (_) { return null; }
+  };
+  const groups = {};
+  for (const part of document.cookie.split("; ")) {
+    const eq = part.indexOf("=");
+    if (eq < 0) continue;
+    const m = part.slice(0, eq).trim().match(/^(sb-.+-auth-token)(?:\.(\d+))?$/);
+    if (m) (groups[m[1]] ??= {})[m[2] === undefined ? 0 : +m[2]] = part.slice(eq + 1);
+  }
+  let found = null;
+  for (const g of Object.values(groups))
+    found ??= decode(Object.keys(g).map(Number).sort((a, b) => a - b).map((i) => g[i]).join(""));
+  for (let i = 0; i < localStorage.length && !found; i++) {
+    const k = localStorage.key(i) ?? "";
+    if (/auth-token/.test(k)) found = decode(localStorage.getItem(k) ?? "");
+  }
+  let result = null;
+  if (found) {
+    let sessionId = null;
+    try { sessionId = JSON.parse(b64(found.access_token.split(".")[1])).session_id ?? null; } catch (_) {}
+    result = { userId: found.user.id, sessionId };
+  }
+  if (!signOut) return result;
+  if (found) {
+    try {
+      const res = await fetch(`${signOut.url.replace(/\/+$/, "")}/auth/v1/logout?scope=local`, {
+        method: "POST", headers: { apikey: signOut.anonKey, Authorization: `Bearer ${found.access_token}` } });
+      result.logoutStatus = res.status;
+    } catch (_) { result.logoutStatus = 0; }
+  }
+  for (const c of document.cookie.split(";")) {
+    const n = c.split("=")[0].trim();
+    if (n.startsWith("sb-")) document.cookie = `${n}=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/`;
+  }
+  for (let i = localStorage.length - 1; i >= 0; i--) {
+    const k = localStorage.key(i) ?? "";
+    if (/auth|sb-/.test(k)) localStorage.removeItem(k);
+  }
+  return result;
 }

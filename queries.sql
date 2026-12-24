@@ -164,24 +164,26 @@ SELECT *, (signal_mismatches = 0) AS ok FROM counts;
 
 -- ============================================================================================
 -- Q3 — Admin sign-out revocation proof for the actor             DATABASE: content
--- Variables: actor_id (uuid — the user id the tool signed in as; it prints it on logout).
+-- Variables: actor_id (uuid — the user id the tool signed in as), session_ids (uuid[] literal —
+-- the sessions THIS RUN opened, from each access token's session_id claim).
 -- The Admin Auth project is MERGED INTO the content project — there is ONE Supabase project now,
 -- and public.question_batches lives on it, so the old wrong_project guard is gone. Its job is done
 -- by actor_is_admin instead: the flag proves the actor is an ADMIN identity
 -- (raw_app_meta_data->>'vibhaga_role' = 'admin'). A student uid is not revocation evidence for an
 -- admin sign-out — it returns actor_exists = 1, actor_is_admin = 0 and reads NOT ok.
--- The counts come from qgen.q3(actor uuid) — a counts-only SECURITY DEFINER function owned by
--- postgres, installed once per skills/generate/SKILL.md step 11: RLS is enabled on auth.users /
+-- The counts come from qgen.q3_sessions(actor uuid, session_ids uuid[]) — a counts-only SECURITY DEFINER function owned by
+-- postgres, installed once per docs/Q3-SETUP.md: RLS is enabled on auth.users /
 -- auth.sessions / auth.refresh_tokens with NO policies, so a reader role (never BYPASSRLS) sees
 -- zero rows and a direct count would lie "revoked".
--- Counts only — never a token value, an email, or a row's contents. `sessions` deliberately counts
--- EVERY row, expired ones included: a global logout deletes them all, so any surviving row means
--- "not revoked".
+-- Counts only — never a token value, an email, or a row's contents. `sessions` counts the
+-- run's own sessions, expired ones included: its logout deletes them, so any surviving row means
+-- "not revoked". The account is shared, so sessions the run did not open are never counted or ended.
 -- ============================================================================================
 
-SELECT f.actor_exists, f.sessions, f.active_refresh_tokens, f.actor_is_admin,
-       (f.actor_exists = 1 AND f.actor_is_admin = 1 AND f.sessions = 0 AND f.active_refresh_tokens = 0) AS ok
-FROM qgen.q3(:'actor_id'::uuid) f;
+SELECT f.actor_exists, cardinality(:'session_ids'::uuid[]) AS run_sessions, f.sessions, f.active_refresh_tokens, f.actor_is_admin,
+       (f.actor_exists = 1 AND f.actor_is_admin = 1 AND cardinality(:'session_ids'::uuid[]) > 0
+        AND f.sessions = 0 AND f.active_refresh_tokens = 0) AS ok
+FROM qgen.q3_sessions(:'actor_id'::uuid, :'session_ids'::uuid[]) f;
 
 -- ============================================================================================
 -- Q4 — The critic's read of a playground batch                       DATABASE: content

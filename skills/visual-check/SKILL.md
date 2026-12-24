@@ -115,14 +115,15 @@ the port is a **`CLIPPED` = FAIL** verdict — and run the same in-page label me
 `<svg>` inside it (no claim set) — light AND dark. **Answer figures are already covered**: Web
 reveals answers behind `RevealAnswer`, but Admin's preview expands everything — there is no
 Reveal control to click, and the measurement walks every `<svg>` in the scrollport, answer
-figures included. Then read the actor's `user.id` out of the Supabase session **immediately
-after sign-in** (cookies — never a token), and whatever happens, **Sign out** runs under
-`finally` (a failed click is reported loudly and the session cookies are expired in-page).
+figures included. Then read the actor's `user.id` and session id out of the Supabase session **immediately
+after sign-in** (cookies — never a token), and whatever happens, sign-out runs under
+`finally` (it ends only this browser's session, never Admin's **Sign out** button, which ends every session on
+the shared account; a failure is reported loudly and the session cookies are expired in-page either way).
 Prove the revocation: queries.sql **Q3** on the merged (content) project — the Admin Auth project
 was folded into it. The URL resolves through `VIBHAGA_ADMIN_AUTH_DB_URL` (transition-era) or the
 content-DB chain, parsed into `PG*` env vars for psql (never on argv; `-f -` on stdin so
-`:'actor_id'` interpolates, `-c` does NOT), read-only — or a PENDING line when nothing resolves.
-Q3 counts through `qgen.q3(actor)`, a SECURITY DEFINER function installed by the
+`:'actor_id'` and `:'session_ids'` interpolate, `-c` does not), read-only — or a PENDING line when nothing resolves.
+Q3 counts this run's sessions through `qgen.q3_sessions(actor, session_ids)`, a SECURITY DEFINER function installed by the
 one-time setup in generate step 11 — `auth.*` has RLS with no policies, so a reader role
 selecting it directly sees zero rows and would report a false "revoked". Never select token
 values.

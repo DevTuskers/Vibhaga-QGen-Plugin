@@ -89,7 +89,7 @@ class AccessTests(unittest.TestCase):
     def test_headers_scoped_to_admin_not_supabase(self):
         a, p = self.clients()
         a.token(); a.call("POST", "/v1/admin/uploads", {}); a.logout()
-        p.fresh_token("get"); p.get_doc("job"); p.put_doc("job", [], None); p.publish("job", [], True); p.logout_global()
+        p.fresh_token("get"); p.get_doc("job"); p.put_doc("job", [], None); p.publish("job", [], True); p.logout()
         for _, url, h, _ in self.r.calls:
             with self.subTest(url=url):
                 if "/v1/admin/" in url:
@@ -144,7 +144,7 @@ class AccessTests(unittest.TestCase):
 
     def test_publish_supabase_scope_cannot_send_access_headers(self):
         _, p = self.clients()
-        for url, h in ((p.sb + "/v1/admin/uploads", p._auth()), (p.sb + "/auth/v1/logout?scope=global", {**p._auth(), "CF-Access-Client-Secret": "injected"})):
+        for url, h in ((p.sb + "/v1/admin/uploads", p._auth()), (p.sb + "/auth/v1/logout?scope=local", {**p._auth(), "CF-Access-Client-Secret": "injected"})):
             with self.assertRaises(publish.Refuse): p._json("POST", url, h, scope="supabase")
         self.assertEqual(self.r.calls, [])
 
@@ -622,8 +622,8 @@ class PublishGuardrailTests(unittest.TestCase):
         self.assertTrue(observed); self.assertEqual(observed[0]["question_ids"], ids)
         self.assertEqual(len(observed[0]["questions"][0]["answer_ids"]), 1)
         self.assertEqual(fake.publishes, [[i] for i in ids])
-        self.assertEqual(fake.grants, 3); self.assertEqual(fake.logouts, 1)
-        self.assertTrue(fake.calls[-1][1].endswith("/auth/v1/logout?scope=global"))
+        self.assertEqual(fake.grants, 3); self.assertEqual(fake.logouts, fake.grants)
+        self.assertTrue(fake.calls[-1][1].endswith("/auth/v1/logout?scope=local"))
         self.assertEqual(self.t77_calls, [(self.staged, ids, 3)])
         self.assertTrue(all(q["ingestion_metadata"]["needs_human_review"] is True for q in fake.doc["questions"]))
         self.assertEqual(sum("FROM auth.sessions" in s or "FROM auth.refresh_tokens" in s for s in self.logs), 2)
@@ -652,7 +652,7 @@ class PublishGuardrailTests(unittest.TestCase):
                 self.assertEqual(self.run_fake(UnexpectedStatus(self.doc)), 4)
                 self.assertIn(f"HTTP {status}", str(self.logs))
                 self.assertNotIn("fake-access-secret", str(self.logs)); self.assertNotIn("fake-jwt", str(self.logs))
-                self.assertEqual(self.fake.publishes, []); self.assertEqual(self.fake.logouts, 1)
+                self.assertEqual(self.fake.publishes, []); self.assertEqual(self.fake.logouts, self.fake.grants)
                 self.assertEqual(self.t77_calls, [])
 
     def test_signatures_zero_requires_explicit_acceptance(self):
@@ -666,7 +666,7 @@ class PublishGuardrailTests(unittest.TestCase):
     def test_publish_stops_on_access_denial_without_retry(self):
         self.assertEqual(self.run_fake(publish.FakeAdmin(self.doc, fail_publish_at=2, fail_status=403)), 5)
         self.assertEqual(len(self.fake.publishes), 2); self.assertTrue(self.ids.exists()); self.assertEqual(self.t77_calls, [])
-        self.assertEqual(self.fake.logouts, 1)
+        self.assertEqual(self.fake.logouts, self.fake.grants)
 
     def test_w7_self_test_28_checks_with_only_synthetic_inputs(self):
         docs = publish.HERE.parent.parent.parent
@@ -717,7 +717,7 @@ class PublishGuardrailTests(unittest.TestCase):
                 self.assertEqual(len(fake.publishes), 1)
                 self.assertNotIn("retrying once", str(self.logs))
                 self.assertIn("TLS", str(self.logs))
-                self.assertEqual(fake.logouts, 1)
+                self.assertEqual(fake.logouts, fake.grants)
                 self.assertEqual(self.t77_calls, [])
                 self.assertTrue(self.ids.exists())
 

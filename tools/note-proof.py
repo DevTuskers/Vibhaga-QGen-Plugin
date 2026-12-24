@@ -13,7 +13,7 @@ WORK holds the reviewed `en.md`, `si.md` and `diagrams.json`. In order, failing 
   3. a STUDENT password grant (DEV_LOGIN_EMAIL / DEV_LOGIN_PASSWORD from --student-env, default
      VIBHAGA_WEB env or <plugin>/../Vibhaga-Web/.env.local) whose JWT is not an admin and not the admin's uid, then
      `GET /v1/lessons/{lesson}/note` must be HTTP 404 with error code `not_found`;
-  4. global sign-out of both identities, then queries.sql Q3 for the admin (revocation).
+  4. sign-out of the sessions opened here, then queries.sql Q3 for the admin's (revocation).
 
 Prints one `key=value` line per proof and `note-proof: ok` or `note-proof: NOT ok — …`; `--out`
 writes the same as JSON. Never prints a credential, a token, an email or a note body.
@@ -195,8 +195,11 @@ def main(argv: list[str] | None = None, transport=None, student_get=body_404_tra
         for who in (stu, adm):
             if who.access:
                 who.logout()
-    if adm.user_id:
-        q3 = sp.run_proof(pg, sp.slice_proof(sp.QUERIES.read_text(), "Q3"), [("actor_id", adm.user_id)], "Q3")
+    if adm.user_id and None in adm.session_ids:
+        bad.append("Q3 skipped — the admin token named no session id")
+    elif adm.user_id:
+        q3 = sp.run_proof(pg, sp.slice_proof(sp.QUERIES.read_text(), "Q3"),
+                          sp.q3_variables(adm.user_id, adm.session_ids), "Q3")
         result["q3"] = q3
         if q3.get("ok") is not True:
             bad += [f"Q3 {b}" for b in sp.failing_q3(q3)] or ["Q3 not ok"]
