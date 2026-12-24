@@ -59,6 +59,7 @@ combined API calls below. This applies whether the lessons were supplied or sele
    → exit 0. Rubric defaults from content difficulty (easy→easy, medium→medium, hard→medium-hard); a mixed batch (`difficulty: medium` + per-question `difficulty: hard`) defaults to `--rubric by-band`, which checks each question against its own band (Hard: R only as (a), last leaf H); `--rubric` overrides. Build also runs warning-only `si-style.py` followed by blocking `unit-notation.py`; a figureless run skips figure stages.
 6. `session create --lesson-numbers <NN[,NN…]> --qcount <N> --scope "grade=<g>,subject=Mathematics,medium=<medium>" --lessons <ids> --difficulty <content band>
    --ledger $A/ledger.json` → the tool composes `G<g> · L<NN>+… · <Band> · <N>Q · <DD/MM/YY HH:mm>`.
+   `--lesson-numbers` takes the site number that `lessons` prints as `L<NN>`, not the scope card's `NN`.
    For an exam scope use `--scope "exam=ol,subject=Mathematics,medium=<medium>"`; the composed name starts `O/L`
    (or `A/L` for `exam=al`) — e.g. `O/L · L12+L23+L26+L31 · Medium · 10Q · 06/12/26 15:05`. Use `--name` only
    for a full manual string. Then `run-gates.py ship …` (takes ~5 min for 10 questions; run in the background, not
@@ -395,7 +396,7 @@ same two checkout paths in the critic's spawn prompt.
    The tool composes the owner-standard name (owner direction 2026-12-06, superseding the 2026-10-15 ruling):
    `<G<g>|O/L|A/L> · L<NN>+L<NN>+… · <Easy|Medium|Hard> · <N>Q · <DD/MM/YY HH:mm>`. The first segment is
    `G<g>` for `grade=<g>`, or the exam display name for `exam=<...>` (`ol` → `O/L`, `al` → `A/L`). Lesson
-   numbers are ascending, zero-padded to two digits, `L`-prefixed and `+`-joined. `·` is U+00B7 with a space each side, and the time
+   numbers are the site's (the `L<NN>` that `$T lessons` prints, not the scope card's `NN`), ascending, zero-padded to two digits, `L`-prefixed and `+`-joined. `·` is U+00B7 with a space each side, and the time
    is the session's creation time from `TZ=Asia/Colombo date '+%d/%m/%y %H:%M'` (24-hour). There is no
    subject or medium indicator and no extra words — e.g. `G8 · L26 · Easy · 10Q · 06/12/26 09:05` or
    `O/L · L12+L23+L26+L31 · Medium · 10Q · 06/12/26 15:05`. Use `--name` only for a full manual string.

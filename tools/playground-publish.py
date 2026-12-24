@@ -943,8 +943,11 @@ def cmd_lessons(api: PlaygroundApi, grade, exam, subject, log=print) -> int:
             raise Refuse("malformed lessons response (body withheld)", 5)
     rows = [it for it in data if (grade is None or it.get("grade") == grade) and (exam is None or it.get("exam") == exam) and (subject is None or it.get("subject") == subject)]
     rows.sort(key=lambda it: (it["sort_order"], it["name"]))
+    seen: dict = {}
     for it in rows:
-        log(f"{it['lesson_id']}  {it['sort_order']}  {it['name']}  |  {it.get('name_sinhala')}")
+        scope = (it.get("grade"), it.get("exam"), it.get("subject"))
+        seen[scope] = seen.get(scope, 0) + 1              # the number students see on the site
+        log(f"{it['lesson_id']}  {it['sort_order']}  {it['name']}  |  {it.get('name_sinhala')}  |  L{seen[scope]:02d}")
     log(f"lessons: {len(rows)} of {len(data)}")
     return 0
 
@@ -1373,7 +1376,7 @@ def main(argv=None) -> int:
     sess = sub.add_parser("session"); ssub = sess.add_subparsers(dest="sub")
     c = ssub.add_parser("create", parents=[common])
     c.add_argument("--name", help="full manual session name (1–200 chars); omit when using --lesson-numbers")
-    c.add_argument("--lesson-numbers", metavar="NN,NN,...", help="lesson numbers for the standard composed name; digits only, sorted ascending and deduplicated before use; requires --qcount and cannot be combined with --name")
+    c.add_argument("--lesson-numbers", metavar="NN,NN,...", help="site lesson numbers for the standard composed name (the L<NN> that `lessons` prints, not the scope-card number); digits only, sorted ascending and deduplicated before use; requires --qcount and cannot be combined with --name")
     c.add_argument("--qcount", type=int, help="question count N for the composed <N>Q segment; required with --lesson-numbers because the count is not derivable at session-create time")
     c.add_argument("--scope", required=True); c.add_argument("--lessons", required=True); c.add_argument("--difficulty", choices=DIFFICULTIES, required=True); c.add_argument("--ledger", required=True)
     sh = ssub.add_parser("show", parents=[common]); sh.add_argument("sid")

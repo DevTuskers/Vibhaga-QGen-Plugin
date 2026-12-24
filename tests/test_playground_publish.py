@@ -513,6 +513,10 @@ class PlaygroundTests(unittest.TestCase):
         lines = [l for l in self.logs if "|" in l]
         self.assertEqual(len(lines), 2)
         self.assertIn("Numbers", lines[0]) and self.assertIn("Fractions", lines[1])   # sort_order order
+        self.assertEqual([l.rsplit("|", 1)[1].strip() for l in lines], ["L01", "L02"])   # site position, not sort_order
+        self.logs.clear()
+        self.assertEqual(self.call(tool.cmd_lessons, None, None, None, write=False), 0)
+        self.assertTrue(any("Algebra" in l and l.endswith("L01") for l in self.logs))    # numbered per scope
         self.assertEqual(self.call(tool.cmd_lessons, 6, "ol", None, write=False), 2)              # grade+exam → 2
         bad = [dict(lessons[0], sort_order="x")]
         self.fake_obj = tool.FakePlayground({}, {}, lessons=bad)
