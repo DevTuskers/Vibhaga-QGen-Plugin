@@ -337,10 +337,6 @@ needs_review:
   - 8
   - 10
   why: Searched all-grade lessons/scope-cards for cube root, ඝනමූල and ඝන මූල. G8/G10 hits are exclusion probes, not teaching (maths/grade-08/scope-cards/08-Square-Root.yaml; maths/grade-10/scope-cards/02-Square-Root.yaml). Closest taught label is වර්ගමූලය (maths/grade-08/lessons/08-Square-Root.md; maths/grade-10/lessons/02-Square-Root.md), a square root, not a cube root.
-- en: significant figures
-  grades:
-  - 9
-  why: 'Searched all-grade lessons/scope-cards for standard form, significant figures, සම්මත ආකාර and scientific-notation definitions; G9 scope-card explicitly excludes significant-figure rounding (maths/grade-09/scope-cards/13-Round-Off-and-Scientific-Notation.yaml). Closest taught concept: විද්‍යාත්මක අංකනය (maths/grade-09/lessons/13-Round-Off-and-Scientific-Notation.md, A × 10ⁿ definition); standard form resolved separately, not a Sinhala label for significant figures.'
 - en: empty set symbol ∅
   grades:
   - 11
@@ -3380,7 +3376,7 @@ phrases:
     pattern: 'English unit symbols after numbers in Sinhala text: $4$ cm, 100 cm = 1 m, kg, g, mm'
     sources:
     - maths/grade-06/lessons/15-Length.md
-purpose: Authoritative English->Sinhala mathematical terminology for Vibhaga question-generation agents. Every si value is cited from Vibhaga-Maths-Corpus (lessons and/or scope-cards). Never source a term from machine translation or external dictionaries — a missing term goes on needs_review.
+purpose: Authoritative English->Sinhala mathematical terminology for Vibhaga question-generation agents. Every si value is cited from Vibhaga-Maths-Corpus (lessons and/or scope-cards), or from an owner ruling where the books print no term. Never source a term from machine translation or external dictionaries — a missing term goes on needs_review.
 schema_version: 1
 suspect_corpus_strings:
 - en: Platonic solid
@@ -17065,6 +17061,89 @@ terms:
         - maths/grade-10/lessons/02-Square-Root.md
         - maths/grade-10/lessons/08-Triangles.md
         - maths/grade-10/lessons/26-Chords-of-a-Circle.md
+  significant digit:
+    grades:
+      9:
+        alt:
+        - සැලකිය යුතු ඉලක්කම
+        si: සැලකිය යුතු ඉලක්කම්
+        sources:
+        - owner ruling 2026-12-25 (the textbooks print no term)
+      10:
+        alt:
+        - සැලකිය යුතු ඉලක්කම
+        si: සැලකිය යුතු ඉලක්කම්
+        sources:
+        - owner ruling 2026-12-25 (the textbooks print no term)
+      11:
+        alt:
+        - සැලකිය යුතු ඉලක්කම
+        si: සැලකිය යුතු ඉලක්කම්
+        sources:
+        - owner ruling 2026-12-25 (the textbooks print no term)
+    note: alias of significant figures
+  significant digits:
+    grades:
+      9:
+        alt:
+        - සැලකිය යුතු ඉලක්කම
+        si: සැලකිය යුතු ඉලක්කම්
+        sources:
+        - owner ruling 2026-12-25 (the textbooks print no term)
+      10:
+        alt:
+        - සැලකිය යුතු ඉලක්කම
+        si: සැලකිය යුතු ඉලක්කම්
+        sources:
+        - owner ruling 2026-12-25 (the textbooks print no term)
+      11:
+        alt:
+        - සැලකිය යුතු ඉලක්කම
+        si: සැලකිය යුතු ඉලක්කම්
+        sources:
+        - owner ruling 2026-12-25 (the textbooks print no term)
+    note: alias of significant figures
+  significant figure:
+    grades:
+      9:
+        alt:
+        - සැලකිය යුතු ඉලක්කම
+        si: සැලකිය යුතු ඉලක්කම්
+        sources:
+        - owner ruling 2026-12-25 (the textbooks print no term)
+      10:
+        alt:
+        - සැලකිය යුතු ඉලක්කම
+        si: සැලකිය යුතු ඉලක්කම්
+        sources:
+        - owner ruling 2026-12-25 (the textbooks print no term)
+      11:
+        alt:
+        - සැලකිය යුතු ඉලක්කම
+        si: සැලකිය යුතු ඉලක්කම්
+        sources:
+        - owner ruling 2026-12-25 (the textbooks print no term)
+    note: alias of significant figures
+  significant figures:
+    grades:
+      9:
+        alt:
+        - සැලකිය යුතු ඉලක්කම
+        si: සැලකිය යුතු ඉලක්කම්
+        sources:
+        - owner ruling 2026-12-25 (the textbooks print no term)
+      10:
+        alt:
+        - සැලකිය යුතු ඉලක්කම
+        si: සැලකිය යුතු ඉලක්කම්
+        sources:
+        - owner ruling 2026-12-25 (the textbooks print no term)
+      11:
+        alt:
+        - සැලකිය යුතු ඉලක්කම
+        si: සැලකිය යුතු ඉලක්කම්
+        sources:
+        - owner ruling 2026-12-25 (the textbooks print no term)
   similar triangles:
     grades:
       11:
