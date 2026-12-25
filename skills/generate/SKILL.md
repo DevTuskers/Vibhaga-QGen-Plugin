@@ -24,7 +24,8 @@ combined API calls below. This applies whether the lessons were supplied or sele
    (prints names only).
 2. Follow [coverage and lesson selection](#coverage-and-lesson-selection). For each chosen lesson,
    the writer reads `python3 tools/scope-cards.py brief <NN> --grade <g> --writer` and only the sections it plans
-   to use via `python3 tools/scope-cards.py lesson <NN> --grade <g> --section <N.M>`. The writer never opens a lesson
+   to use via `python3 tools/scope-cards.py lesson <NN> --grade <g> --section <N.M>` (for a section the brief
+   lists as `—`, pass its whole heading instead of a number). The writer never opens a lesson
    file directly and never reads card `worked_examples`, `exercises` or `activities`. Apply the [Room left and stop
    rule](#room-left-and-stop-rule).
 2b. **Creative signals** — [gather signals before sketching](#creative-signals-and-plan).

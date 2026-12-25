@@ -55,17 +55,32 @@ def brief(card, grade):
 
 def lesson_section(card, grade, section):
     text = run_scope(['python3', 'tools/scope-cards.py', 'lesson', card, '--grade', str(grade), '--section', section])
-    number = r'[ \t]*\.[ \t]*'.join(map(re.escape, section.split('.')))
-    heading = re.search(rf'^#{{1,6}}[ \t]+{number}(?:[ \t]+[^\r\n]*)?$', text, re.M)
+    if re.fullmatch(r'[\d.]+', section):
+        pattern = r'[ \t]*\.[ \t]*'.join(map(re.escape, section.split('.'))) + r'(?:[ \t]+[^\r\n]*)?'
+    else:
+        pattern = r'[ \t]+'.join(map(re.escape, section.split())) + r'[ \t]*'
+    heading = re.search(rf'^#{{1,6}}[ \t]+{pattern}$', text, re.M)
     if heading is None:
         raise SystemExit(f'selected section {section} has no matching lesson heading')
     return heading[0]
 
+def parse_sections(values):
+    """Numbers may share one comma-separated value; anything else is one whole heading."""
+    out=[]
+    for value in [values] if isinstance(values,str) else values or []:
+        numbers=re.fullmatch(r'[\d.,\s]+', value)
+        out.extend(x.strip() for x in (value.split(',') if numbers else [value]) if x.strip())
+    return out
+
 def default_sections(brief_text):
+    """Every numbered section, or every heading when the lesson numbers none (the 2027 books)."""
     out=[]
     for line in brief_text.splitlines():
         m=re.match(r'\s+(\d+\.\d+)\s', line)
         if m and m.group(1) not in out: out.append(m.group(1))
+    if not out:
+        listed=re.search(r'^sections \(\d+\):\n((?:  .*(?:\n|$))*)', brief_text, re.M)
+        out=list(dict.fromkeys(re.findall(r'^  — (.+)$', listed[1], re.M))) if listed else []
     return out
 
 def slugify(text, words=5):
@@ -117,9 +132,9 @@ def build(args):
         raise SystemExit('llm-context v1 supports one lesson card per external draft batch')
     lesson_key, card=cards[0]
     b=brief(card,args.grade)
-    sections=args.sections.split(',') if args.sections else default_sections(b)
+    sections=parse_sections(args.sections) or default_sections(b)
     if not sections:
-        raise SystemExit('could not infer lesson sections; pass --sections 1.1,1.2')
+        raise SystemExit('could not infer lesson sections; pass --sections 1.1,1.2 or --sections "<heading>"')
     lesson_parts=[]
     for sec in sections:
         lesson_parts.append(f'## Writer-safe lesson section {sec}\n\n'+lesson_section(card,args.grade,sec))
@@ -202,7 +217,7 @@ def main():
     ap.add_argument('--count',type=int,required=True)
     ap.add_argument('--difficulty-mix',required=True)
     ap.add_argument('--question-description-length',type=str.lower,choices=['small','medium','large'],default='small')
-    ap.add_argument('--sections',help='comma-separated writer-safe section numbers; default all headings in scope brief')
+    ap.add_argument('--sections',action='append',help='comma-separated section numbers, or one whole heading for a section without a number (repeatable); default all headings in scope brief')
     ap.add_argument('--plan')
     ap.add_argument('--signals')
     ap.add_argument('--dedup')
