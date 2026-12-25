@@ -1321,12 +1321,7 @@ not_taught:
     - maths/grade-10/scope-cards/13-Percentages.yaml
     grades:
     - 10
-  common factors and HCF:
-    cards:
-    - maths/grade-06/scope-cards/11-Factors-and-Multiples.yaml
-    grades:
-    - 6
-  common multiples and LCM:
+  common factors and the highest common factor:
     cards:
     - maths/grade-06/scope-cards/11-Factors-and-Multiples.yaml
     grades:
@@ -2463,7 +2458,7 @@ not_taught:
     - maths/grade-11/scope-cards/10-Share-Market.yaml
     grades:
     - 11
-  prime and composite numbers:
+  prime and composite numbers, and prime factorisation:
     cards:
     - maths/grade-06/scope-cards/11-Factors-and-Multiples.yaml
     grades:
@@ -2540,6 +2535,11 @@ not_taught:
     - maths/grade-10/scope-cards/24-Algebraic-Inequalities.yaml
     grades:
     - 10
+  quick divisibility rules for 7, 8, 11 or any number other than 2, 3, 4, 5, 6, 9 and 10:
+    cards:
+    - maths/grade-06/scope-cards/11-Factors-and-Multiples.yaml
+    grades:
+    - 6
   radian measure and conversion between radians and degrees:
     cards:
     - maths/grade-11/scope-cards/18-Trigonometry.yaml
@@ -3056,6 +3056,11 @@ not_taught:
     - maths/grade-10/scope-cards/08-Triangles.yaml
     grades:
     - 10
+  the least common multiple as a named idea or a method:
+    cards:
+    - maths/grade-06/scope-cards/11-Factors-and-Multiples.yaml
+    grades:
+    - 6
   the lowest common multiple (ල.පො.ගු.) of numbers or terms:
     cards:
     - maths/grade-08/scope-cards/07-Factors.yaml
@@ -3322,6 +3327,11 @@ not_taught:
     grades:
     - 6
     - 7
+  zero as a multiple:
+    cards:
+    - maths/grade-06/scope-cards/11-Factors-and-Multiples.yaml
+    grades:
+    - 6
 phrases:
   clock time:
     grades:
@@ -4201,13 +4211,11 @@ terms:
         sources:
         - maths/grade-06/lessons/07-Angles.md
         - maths/grade-06/lessons/08-Directions.md
-        - maths/grade-06/lessons/11-Factors-and-Multiples.md
         - maths/grade-06/lessons/12-Rectilinear-Plane-Figures.md
         - maths/grade-06/lessons/15-Length.md
         - maths/grade-06/lessons/17-Solids.md
         - maths/grade-06/lessons/25-Area.md
         - maths/grade-06/scope-cards/07-Angles.yaml
-        - maths/grade-06/scope-cards/11-Factors-and-Multiples.yaml
         - maths/grade-06/scope-cards/12-Rectilinear-Plane-Figures.yaml
         - maths/grade-06/scope-cards/15-Length.yaml
         - maths/grade-06/scope-cards/17-Solids.yaml
@@ -4425,13 +4433,11 @@ terms:
         sources:
         - maths/grade-06/lessons/07-Angles.md
         - maths/grade-06/lessons/08-Directions.md
-        - maths/grade-06/lessons/11-Factors-and-Multiples.md
         - maths/grade-06/lessons/12-Rectilinear-Plane-Figures.md
         - maths/grade-06/lessons/15-Length.md
         - maths/grade-06/lessons/17-Solids.md
         - maths/grade-06/lessons/25-Area.md
         - maths/grade-06/scope-cards/07-Angles.yaml
-        - maths/grade-06/scope-cards/11-Factors-and-Multiples.yaml
         - maths/grade-06/scope-cards/12-Rectilinear-Plane-Figures.yaml
         - maths/grade-06/scope-cards/15-Length.yaml
         - maths/grade-06/scope-cards/17-Solids.yaml
@@ -8121,6 +8127,10 @@ terms:
         - maths/grade-06/scope-cards/18-Algebraic-Symbols.yaml
   digital root:
     grades:
+      6:
+        si: ඉලක්කම් දර්ශකය
+        sources:
+        - maths/grade-06/lessons/11-Factors-and-Multiples.md
       7:
         si: ඉලක්කම් දර්ශකය
         sources:
@@ -8128,6 +8138,10 @@ terms:
     note: G7 L04 defines repeated digit addition until a value from 1 to 9 remains (textbook pp. 1–2).
   digital roots:
     grades:
+      6:
+        si: ඉලක්කම් දර්ශකය
+        sources:
+        - maths/grade-06/lessons/11-Factors-and-Multiples.md
       7:
         si: ඉලක්කම් දර්ශකය
         sources:
@@ -19311,13 +19325,11 @@ terms:
       6:
         si: ත්‍රිකෝණය
         sources:
-        - maths/grade-06/lessons/11-Factors-and-Multiples.md
         - maths/grade-06/lessons/12-Rectilinear-Plane-Figures.md
         - maths/grade-06/lessons/15-Length.md
         - maths/grade-06/lessons/17-Solids.md
         - maths/grade-06/lessons/25-Area.md
         - maths/grade-06/scope-cards/07-Angles.yaml
-        - maths/grade-06/scope-cards/11-Factors-and-Multiples.yaml
         - maths/grade-06/scope-cards/12-Rectilinear-Plane-Figures.yaml
         - maths/grade-06/scope-cards/15-Length.yaml
         - maths/grade-06/scope-cards/17-Solids.yaml
@@ -19444,13 +19456,11 @@ terms:
       6:
         si: ත්‍රිකෝණය
         sources:
-        - maths/grade-06/lessons/11-Factors-and-Multiples.md
         - maths/grade-06/lessons/12-Rectilinear-Plane-Figures.md
         - maths/grade-06/lessons/15-Length.md
         - maths/grade-06/lessons/17-Solids.md
         - maths/grade-06/lessons/25-Area.md
         - maths/grade-06/scope-cards/07-Angles.yaml
-        - maths/grade-06/scope-cards/11-Factors-and-Multiples.yaml
         - maths/grade-06/scope-cards/12-Rectilinear-Plane-Figures.yaml
         - maths/grade-06/scope-cards/15-Length.yaml
         - maths/grade-06/scope-cards/17-Solids.yaml
