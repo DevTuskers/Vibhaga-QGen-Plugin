@@ -827,6 +827,16 @@ questions:
                     rc, out = run_tool(doc)
                     self.assertEqual(rc, expected, out)
 
+    def test_cumulative_frequency_uses_the_textbooks_usual_spelling(self):
+        # G11 L15 prints සමුච්චිත throughout and සමුචිත once.
+        cases = [("සමුච්චිත සංඛ්‍යාතය", 0), ("සමුචිත සංඛ්‍යාතය", 1)]
+        for en in ("cumulative frequency", "cumulative frequencies"):
+            for si, expected in cases:
+                with self.subTest(en=en, si=si):
+                    doc = yaml.safe_dump({"grade": 11, "questions": [{"n": 1, "stem": en, "stem_si": si}]}, allow_unicode=True)
+                    rc, out = run_tool(doc)
+                    self.assertEqual(rc, expected, out)
+
     def test_clock_time_and_midnight_use_the_grade_6_lesson_words(self):
         # G6 L04 writes a length of time as කාලය and a time on the clock as වේලාව; it also inflects මධ්‍යම රාත්‍රිය.
         cases = [("time", "ගත වූ කාලය", 0), ("time", "පිටත් වන වේලාවන්", 0), ("time", "පිටත් වන මොහොත", 1),
