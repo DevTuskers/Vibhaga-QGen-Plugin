@@ -827,6 +827,16 @@ questions:
                     rc, out = run_tool(doc)
                     self.assertEqual(rc, expected, out)
 
+    def test_cumulative_frequency_uses_the_textbooks_usual_spelling(self):
+        # G11 L15 prints සමුච්චිත throughout and සමුචිත once.
+        cases = [("සමුච්චිත සංඛ්‍යාතය", 0), ("සමුචිත සංඛ්‍යාතය", 1)]
+        for en in ("cumulative frequency", "cumulative frequencies"):
+            for si, expected in cases:
+                with self.subTest(en=en, si=si):
+                    doc = yaml.safe_dump({"grade": 11, "questions": [{"n": 1, "stem": en, "stem_si": si}]}, allow_unicode=True)
+                    rc, out = run_tool(doc)
+                    self.assertEqual(rc, expected, out)
+
 
 if __name__ == "__main__":
     unittest.main()
