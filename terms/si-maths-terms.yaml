@@ -12107,6 +12107,8 @@ terms:
   midnight:
     grades:
       6:
+        alt:
+        - මධ්‍යම රාත්‍රි
         si: මධ්‍යම රාත්‍රී
         sources:
         - maths/grade-06/lessons/04-Time.md
@@ -19092,6 +19094,7 @@ terms:
       6:
         alt:
         - කාල
+        - වේලාව
         si: කාලය
         sources:
         - maths/grade-06/lessons/03-Mathematical-Operations-on-Whole-Numbers.md
