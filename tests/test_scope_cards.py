@@ -858,6 +858,16 @@ Final teaching prose remains visible.
         self.assertTrue(sc.is_exercise_heading(f"1.2 {sc.KW_EXERCISE}"))
         self.assertFalse(sc.is_exercise_heading(f"Chapter {sc.KW_EXERCISE_2027} notes"))
 
+    def test_2027_exercise_of_one_unnumbered_question_is_one_item(self):
+        def items(heading, body):
+            elems = sc.parse_elements(f"### Section\n\n#### {heading}\n\n{body}\n\n### Next\n\nTeaching prose.\n")
+            return sc.exercise_items(elems, 1)
+        one = "Name each angle\nin the figure."
+        self.assertEqual(items(sc.KW_EXERCISE_2027, one), ["Name each angle in the figure."])
+        self.assertEqual(items(sc.KW_EXERCISE_2027, f"{one}\n\n- (1) First.\n\n- (2) Second."),
+                         ["(1) First.", "(2) Second."])
+        self.assertEqual(items(f"1.2 {sc.KW_EXERCISE}", one), [])
+
     def test_practice_cards_after_a_fill_in_line_are_withheld_and_listed(self):
         cards = (f"**Round these numbers: {sc.KW_FILL_BLANKS}.**\n\n"
                  "<span>1</span>  \n<span>41</span>  \nSynthetic card line … one.\n\n"

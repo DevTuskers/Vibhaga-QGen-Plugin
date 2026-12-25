@@ -376,10 +376,11 @@ def body_excerpt(elems: list[dict], start: int, level: int, limit: int = EXCERPT
 def exercise_items(elems: list[dict], start: int) -> list[str]:
     """Top-level `- ` list items and numbered `(N)`/`N.` paragraphs in the exercise span.
     In a practice-card set the cards are the items: each opens with its number on a line alone,
-    then the number it practises. Continuation lines join the current item; figure/table blocks
-    are not body lines."""
+    then the number it practises. A 2027 set that is one unnumbered question over a figure is one
+    item. Continuation lines join the current item; figure/table blocks are not body lines."""
     end = exercise_span_end(elems, start)
     items: list[str] = []
+    lead: list[str] = []
     cards = is_fill_set(elems[start]["text"])
     after_card_number = False
     for el in elems[start + 1:end]:
@@ -399,6 +400,10 @@ def exercise_items(elems: list[dict], start: int) -> list[str]:
             items.append(t)
         elif items:
             items[-1] += " " + t
+        else:
+            lead.append(t)
+    if not items and lead and elems[start]["text"].strip(EDGE_PUNCT) == KW_EXERCISE_2027:
+        items = [" ".join(lead)]
     return [clip(clean(x), EXCERPT_ITEM) for x in items]
 
 

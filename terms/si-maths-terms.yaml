@@ -986,7 +986,7 @@ not_taught:
     - maths/grade-08/scope-cards/03-Angles.yaml
     grades:
     - 8
-  angle sums inside a triangle:
+  angle sums inside a triangle or around a point:
     cards:
     - maths/grade-06/scope-cards/07-Angles.yaml
     grades:
@@ -1333,11 +1333,14 @@ not_taught:
     - 6
   complementary and supplementary angle pairs:
     cards:
-    - maths/grade-06/scope-cards/07-Angles.yaml
     - maths/grade-07/scope-cards/09-Angles.yaml
     grades:
-    - 6
     - 7
+  complementary, supplementary and vertically opposite angles:
+    cards:
+    - maths/grade-06/scope-cards/07-Angles.yaml
+    grades:
+    - 6
   completing the square or quadratic formula:
     cards:
     - maths/grade-09/scope-cards/05-Algebraic-Expressions.yaml
@@ -2284,6 +2287,11 @@ not_taught:
     - maths/grade-10/scope-cards/25-Frequency-Distributions.yaml
     grades:
     - 10
+  naming an angle with the ∠ sign or by its vertex letter alone:
+    cards:
+    - maths/grade-06/scope-cards/07-Angles.yaml
+    grades:
+    - 6
   negative coefficients or subtracted terms beyond written form:
     cards:
     - maths/grade-07/scope-cards/12-Algebraic-Expressions.yaml
@@ -4564,6 +4572,10 @@ terms:
     note: alias of angle subtended by an arc
   anticlockwise rotation:
     grades:
+      6:
+        si: වාමාවර්ත භ්‍රමණය
+        sources:
+        - maths/grade-06/lessons/07-Angles.md
       7:
         si: වාමාවර්ත භ්‍රමණය
         sources:
@@ -6017,10 +6029,8 @@ terms:
         si: වෘත්තය
         sources:
         - maths/grade-06/lessons/01-Circles.md
-        - maths/grade-06/lessons/07-Angles.md
         - maths/grade-06/lessons/22-Data-Collection-and-Representation.md
         - maths/grade-06/scope-cards/01-Circles.yaml
-        - maths/grade-06/scope-cards/07-Angles.yaml
         - maths/grade-06/scope-cards/22-Data-Collection-and-Representation.yaml
         - maths/grade-06/scope-cards/25-Area.yaml
       7:
@@ -6059,10 +6069,8 @@ terms:
         si: වෘත්තය
         sources:
         - maths/grade-06/lessons/01-Circles.md
-        - maths/grade-06/lessons/07-Angles.md
         - maths/grade-06/lessons/22-Data-Collection-and-Representation.md
         - maths/grade-06/scope-cards/01-Circles.yaml
-        - maths/grade-06/scope-cards/07-Angles.yaml
         - maths/grade-06/scope-cards/22-Data-Collection-and-Representation.yaml
         - maths/grade-06/scope-cards/25-Area.yaml
       7:
@@ -6305,6 +6313,10 @@ terms:
     note: alias of clinometer
   clockwise rotation:
     grades:
+      6:
+        si: දක්ෂිණාවර්ත භ්‍රමණය
+        sources:
+        - maths/grade-06/lessons/07-Angles.md
       7:
         si: දක්ෂිණාවර්ත භ්‍රමණය
         sources:
@@ -8406,6 +8418,10 @@ terms:
         - maths/grade-08/lessons/24-Location-of-a-Place.md
   dynamic nature (of an angle):
     grades:
+      6:
+        si: ගතික ස්වභාවය
+        sources:
+        - maths/grade-06/lessons/07-Angles.md
       7:
         si: ගතික ස්වභාවය
         sources:
@@ -16269,9 +16285,7 @@ terms:
       6:
         si: ඍජු මුල්ල
         sources:
-        - maths/grade-06/lessons/07-Angles.md
         - maths/grade-06/lessons/12-Rectilinear-Plane-Figures.md
-        - maths/grade-06/scope-cards/07-Angles.yaml
         - maths/grade-06/scope-cards/12-Rectilinear-Plane-Figures.yaml
   right-angled triangle:
     grades:
@@ -17854,6 +17868,10 @@ terms:
         - maths/grade-09/lessons/13-Round-Off-and-Scientific-Notation.md
   static nature (of an angle):
     grades:
+      6:
+        si: ස්ථිතික ස්වභාවය
+        sources:
+        - maths/grade-06/lessons/07-Angles.md
       7:
         si: ස්ථිතික ස්වභාවය
         sources:
@@ -18072,11 +18090,9 @@ terms:
         - සරල රේඛා ඛණ්ඩ
         si: සරල රේඛා ඛණ්ඩය
         sources:
-        - maths/grade-06/lessons/07-Angles.md
         - maths/grade-06/lessons/08-Directions.md
         - maths/grade-06/lessons/12-Rectilinear-Plane-Figures.md
         - maths/grade-06/lessons/15-Length.md
-        - maths/grade-06/scope-cards/07-Angles.yaml
         - maths/grade-06/scope-cards/15-Length.yaml
       7:
         alt:
@@ -18118,11 +18134,9 @@ terms:
         - සරල රේඛා ඛණ්ඩ
         si: සරල රේඛා ඛණ්ඩය
         sources:
-        - maths/grade-06/lessons/07-Angles.md
         - maths/grade-06/lessons/08-Directions.md
         - maths/grade-06/lessons/12-Rectilinear-Plane-Figures.md
         - maths/grade-06/lessons/15-Length.md
-        - maths/grade-06/scope-cards/07-Angles.yaml
         - maths/grade-06/scope-cards/15-Length.yaml
       7:
         alt:
