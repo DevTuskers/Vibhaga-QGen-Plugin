@@ -26,7 +26,7 @@ Usage:
     scope-cards.py draft --grade 6 [--lessons 1,7] [--corpus PATH]
     scope-cards.py check --grade 6 [--corpus PATH]
     scope-cards.py brief <card> [<card>…] [--grade 6] [--corpus PATH] [--writer]
-    scope-cards.py lesson <NN> --grade 6 [--section N.M …] [--corpus PATH]
+    scope-cards.py lesson <NN> --grade 6 [--section N.M|HEADING …] [--corpus PATH]
     scope-cards.py draft|check --exam ol      # refused — O/L composition is plan OD-3
     scope-cards.py --self-test
 
@@ -39,7 +39,8 @@ A card argument is a path, or a lesson number NN resolved with `--grade` as
 `maths/grade-NN/scope-cards/NN-*.yaml` under the corpus. `brief` is a pure read — it never writes.
 `brief --writer` withholds card example, exercise and activity text. `lesson` prints Markdown
 without frontmatter, replacing every worked-example, exercise and activity span with a withholding
-marker; `--section` may be repeated to select sections.
+marker; `--section` may be repeated to select sections, by number or, for an unnumbered section,
+by its whole heading.
 
 Corpus resolution: `--corpus` → `VIBHAGA_CORPUS` → sibling `<plugin>/../Vibhaga-Maths-Corpus`.
 
@@ -68,6 +69,8 @@ ROOT = Path(__file__).resolve().parent.parent
 # are the ONLY Sinhala strings allowed in this public repo; no real lesson text may appear here.
 KW_EXAMPLE = "නිදසුන"          # worked-example heading: ####/### නිදසුන N
 KW_EXERCISE = "අභ්‍යාසය"       # exercise heading: #### N.M අභ්‍යාසය / #### මිශ්‍ර අභ්‍යාසය
+KW_EXERCISE_2027 = "මා උගත් දේ"  # exercise heading in the 2027 module books: #### මා උගත් දේ
+KW_FILL_BLANKS = "හිස්තැන් පුරවමු"  # ends the bold line over a practice-card set in the 2027 books
 KW_ACTIVITY = "ක්‍රියාකාරකම"  # activity heading: #### ක්‍රියාකාරකම N
 KW_SUMMARY = "සාරාංශය"         # summary heading: ###/## සාරාංශය
 KW_STEP = "පියවර"              # activity step marker: **පියවර N**
@@ -95,6 +98,7 @@ BULLET_RE = re.compile(r'^[-*]\s+')
 # `•` (optionally bold-wrapped, optionally doubled) — which is furniture, not content.
 GLYPH_BULLET_RE = re.compile(r'^\s*(?:\*\*)?[•●]+(?:\*\*)?\s*')
 ASCII_WORD_RE = re.compile(r'^[a-z ]+$')
+FILL_SET_RE = re.compile(rf'^\s*\*\*([^*]*{KW_FILL_BLANKS}[.!:]?)\*\*\s*$')
 NUMPARA_RE = re.compile(r'^\(\d+\)|^\d+[.)]\s')
 SECNUM_RE = re.compile(r'^\s*(\d+(?:\s*\.\s*\d+)*)(?:\s+|$)')
 NOISE_RE = re.compile(r'[\d\W_]+')
@@ -167,8 +171,8 @@ def dump_card(doc: dict) -> str:
 
 # -------------------------------------------------------------------------------------------------
 # Lesson parsing. The corpus format: `### N.M` section headings (`##`/`###` may carry සාරාංශය);
-# `####` sub-headings are worked examples (නිදසුන), exercises (N.M අභ්‍යාසය, මිශ්‍ර අභ්‍යාසය),
-# activities (ක්‍රියාකාරකම), `#### Figure —`/`#### Table —` blocks, or generic subsections. Every
+# `####` sub-headings are worked examples (නිදසුන), exercises (N.M අභ්‍යාසය, මිශ්‍ර අභ්‍යාසය;
+# මා උගත් දේ in the 2027 module books), activities (ක්‍රියාකාරකම), `#### Figure —`/`#### Table —` blocks, or generic subsections. Every
 # unit carries an `<a id>` anchor on the line(s) before it. Figure/Table blocks run: heading,
 # markdown or HTML table, image link, **Source:**, **Description:**, **Source text:** bullets,
 # **Concepts:** tag list. In two lessons (14, 15) worked examples sit at `###` level.
@@ -233,7 +237,8 @@ def consume_block(lines: list[str], i: int) -> tuple[list[str], list[str], int]:
 
 
 def parse_elements(body: str, with_lines: bool = False) -> list[dict]:
-    """Reduce the lesson body to an element stream: anchor / heading / figure / table / body."""
+    """Reduce the lesson body to an element stream: anchor / heading / figure / table / body.
+    The bold line that opens a 2027 practice-card set counts as a level-4 heading."""
     elems: list[dict] = []
     last_anchor = None
     lines = body.split("\n")
@@ -270,6 +275,12 @@ def parse_elements(body: str, with_lines: bool = False) -> list[dict]:
                     "anchor": last_anchor}, start, start + 1)
             i += 1
             continue
+        fill = FILL_SET_RE.match(line)
+        if fill:
+            append({"kind": "heading", "level": 4, "text": fill.group(1).strip(),
+                    "anchor": last_anchor}, start, start + 1)
+            i += 1
+            continue
         append({"kind": "body", "text": line}, start, start + 1)
         i += 1
     return elems
@@ -288,11 +299,21 @@ def clip(text: str, limit: int) -> str:
     return text[:limit]
 
 
+def is_fill_set(text: str) -> bool:
+    return text.strip(EDGE_PUNCT).endswith(KW_FILL_BLANKS)
+
+
+def is_exercise_heading(text: str) -> bool:
+    """Either book generation's exercise heading. The 2027 one is an everyday phrase, so it counts
+    only when it is the whole heading."""
+    return KW_EXERCISE in text or text.strip(EDGE_PUNCT) == KW_EXERCISE_2027 or is_fill_set(text)
+
+
 def classify_heading(text: str) -> str | None:
     """A specialized heading kind, or None for a plain/generic heading."""
     if KW_EXAMPLE in text:
         return "example"
-    if KW_EXERCISE in text:
+    if is_exercise_heading(text):
         return "exercise"
     if KW_ACTIVITY in text:
         return "activity"
@@ -304,6 +325,10 @@ def section_number(text: str) -> str | None:
     if not m:
         return None
     return re.sub(r"\s+", "", m.group(1))
+
+
+def heading_key(text: str) -> str:
+    return nfc(" ".join(text.split()))
 
 
 def section_title(text: str, number: str | None) -> str:
@@ -331,7 +356,7 @@ def exercise_span_end(elems: list[dict], start: int) -> int:
     while j < len(elems):
         el = elems[j]
         if el["kind"] == "heading":
-            if el["level"] <= 3 or KW_EXERCISE in el["text"] or KW_ACTIVITY in el["text"]:
+            if el["level"] <= 3 or is_exercise_heading(el["text"]) or KW_ACTIVITY in el["text"]:
                 return j
         j += 1
     return len(elems)
@@ -350,14 +375,25 @@ def body_excerpt(elems: list[dict], start: int, level: int, limit: int = EXCERPT
 
 def exercise_items(elems: list[dict], start: int) -> list[str]:
     """Top-level `- ` list items and numbered `(N)`/`N.` paragraphs in the exercise span.
-    Continuation lines join the current item; figure/table blocks are not body lines."""
+    In a practice-card set the cards are the items: each opens with its number on a line alone,
+    then the number it practises. Continuation lines join the current item; figure/table blocks
+    are not body lines."""
     end = exercise_span_end(elems, start)
     items: list[str] = []
+    cards = is_fill_set(elems[start]["text"])
+    after_card_number = False
     for el in elems[start + 1:end]:
         if el["kind"] != "body":
             continue
         t = el["text"].strip()
-        if BULLET_RE.match(t):
+        if cards:
+            opens_card = not after_card_number and clean(t).isdigit()
+            if opens_card:
+                items.append(f"{clean(t)}.")
+            elif items:
+                items[-1] += " " + t
+            after_card_number = opens_card
+        elif BULLET_RE.match(t):
             items.append(re.sub(BULLET_RE, "", t))
         elif NUMPARA_RE.match(t):
             items.append(t)
@@ -425,7 +461,7 @@ def is_digit_token(w: str) -> bool:
     return re.fullmatch(r"\d+(?:[.,]\d+)?", w.strip(EDGE_PUNCT)) is not None
 
 
-STRUCT_KEYWORDS = (KW_EXAMPLE, KW_EXERCISE, KW_ACTIVITY, KW_STEP, KW_FIGURE, KW_SUMMARY)
+STRUCT_KEYWORDS = (KW_EXAMPLE, KW_EXERCISE, KW_EXERCISE_2027, KW_ACTIVITY, KW_STEP, KW_FIGURE, KW_SUMMARY)
 
 
 def starts_with_keyword(t: str) -> bool:
@@ -1197,7 +1233,7 @@ def resolve_lesson_arg(spec: str, args) -> Path:
 def redact_lesson(body: str, selected_sections: list[str] | None = None) -> str:
     lines = body.split("\n")
     elems = parse_elements(body, with_lines=True)
-    selected = set(selected_sections or [])
+    selected = {heading_key(s) for s in selected_sections or []}
 
     def range_end_line(start: int, end: int) -> int:
         if end <= start:
@@ -1232,10 +1268,12 @@ def redact_lesson(body: str, selected_sections: list[str] | None = None) -> str:
         for index, element in enumerate(elems):
             if element["kind"] != "heading":
                 continue
-            number = section_number(element["text"])
-            if number not in selected:
+            key = section_number(element["text"])
+            if key is None and element["level"] in (2, 3) and classify_heading(element["text"]) is None:
+                key = heading_key(element["text"])
+            if key not in selected:
                 continue
-            found.add(number)
+            found.add(key)
             end = section_end(index)
             start_line = element["line_start"]
             if index and elems[index - 1]["kind"] == "anchor":
@@ -1343,7 +1381,8 @@ def main(argv=None) -> int:
     ap.add_argument("--writer", action="store_true",
                     help="brief only: withhold worked examples, exercises and activities")
     ap.add_argument("--section", action="append", default=[],
-                    help="lesson only: print this numbered section (repeatable, e.g. 13.5)")
+                    help="lesson only: print this section (repeatable): its number, e.g. 13.5, "
+                         "or its whole heading when it has no number")
     ap.add_argument("--self-test", action="store_true", help="offline smoke run over tests/fixtures/scope-corpus")
     args = ap.parse_args(argv)
     if args.self_test:

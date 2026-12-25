@@ -842,6 +842,60 @@ Final teaching prose remains visible.
             self.assertNotIn("Synthetic example-only sentence.", r.stdout)
             self.assertIn(f"[1.2 {sc.KW_EXERCISE} — withheld from the writer]", r.stdout)
 
+    def test_2027_exercise_heading_is_withheld_and_listed(self):
+        book_2027 = self.LESSON.replace(f"#### 1.2 {sc.KW_EXERCISE}", f"#### {sc.KW_EXERCISE_2027}")
+        with tempfile.TemporaryDirectory() as tmp:
+            corpus = self.make_corpus(tmp)
+            (corpus / "maths" / "grade-06" / "lessons" / "01-Alpha.md").write_text(book_2027, encoding="utf-8")
+            r = self.lesson(corpus)
+            self.assertEqual(r.returncode, 0, r.stderr)
+            self.assertIn(f"[{sc.KW_EXERCISE_2027} — withheld from the writer]", r.stdout)
+            self.assertNotIn("Synthetic exercise-only sentence.", r.stdout)
+            self.assertIn("Second-section teaching prose remains visible.", r.stdout)
+
+    def test_2027_exercise_phrase_inside_a_longer_heading_is_not_an_exercise(self):
+        self.assertTrue(sc.is_exercise_heading(sc.KW_EXERCISE_2027))
+        self.assertTrue(sc.is_exercise_heading(f"1.2 {sc.KW_EXERCISE}"))
+        self.assertFalse(sc.is_exercise_heading(f"Chapter {sc.KW_EXERCISE_2027} notes"))
+
+    def test_practice_cards_after_a_fill_in_line_are_withheld_and_listed(self):
+        cards = (f"**Round these numbers: {sc.KW_FILL_BLANKS}.**\n\n"
+                 "<span>1</span>  \n<span>41</span>  \nSynthetic card line … one.\n\n"
+                 "<span>2</span>  \n<span>87</span>  \nSynthetic card line … two.\n\n")
+        text = self.LESSON.replace("### 1.3 Final section", cards + "### 1.3 Final section")
+        with tempfile.TemporaryDirectory() as tmp:
+            corpus = self.make_corpus(tmp)
+            (corpus / "maths" / "grade-06" / "lessons" / "01-Alpha.md").write_text(text, encoding="utf-8")
+            r = self.lesson(corpus)
+            self.assertEqual(r.returncode, 0, r.stderr)
+            self.assertNotIn("Synthetic card line", r.stdout)
+            self.assertNotIn("87", r.stdout)
+            self.assertIn("Final teaching prose remains visible.", r.stdout)
+        elems = sc.parse_elements(text)
+        start = next(i for i, e in enumerate(elems) if e["kind"] == "heading" and sc.is_fill_set(e["text"]))
+        self.assertEqual(sc.exercise_items(elems, start),
+                         ["1. 41 Synthetic card line … one.", "2. 87 Synthetic card line … two."])
+
+    def test_an_ordinary_line_that_asks_to_fill_blanks_stays_a_body_line(self):
+        for line in (f"- (1) Table: {sc.KW_FILL_BLANKS}.", f"Table: {sc.KW_FILL_BLANKS}.",
+                     f"**{sc.KW_FILL_BLANKS}** and more prose"):
+            self.assertEqual([e["kind"] for e in sc.parse_elements(line)], ["body"], line)
+
+    def test_unnumbered_section_is_selected_by_its_whole_heading(self):
+        text = self.LESSON.replace("### 1.2 Second section", "### Second section")
+        with tempfile.TemporaryDirectory() as tmp:
+            corpus = self.make_corpus(tmp)
+            (corpus / "maths" / "grade-06" / "lessons" / "01-Alpha.md").write_text(text, encoding="utf-8")
+            r = self.lesson(corpus, "--section", "Second  section")
+            self.assertEqual(r.returncode, 0, r.stderr)
+            self.assertIn("Second-section teaching prose remains visible.", r.stdout)
+            self.assertNotIn("First-section teaching prose", r.stdout)
+            self.assertNotIn("Synthetic exercise-only sentence.", r.stdout)
+            for bad in ("Second", "First section", f"{sc.KW_EXAMPLE} 2"):
+                r = self.lesson(corpus, "--section", bad)
+                self.assertEqual(r.returncode, 2, bad)
+                self.assertIn("section(s) not found", r.stderr)
+
 
 if __name__ == "__main__":
     unittest.main()

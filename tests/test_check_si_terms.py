@@ -750,11 +750,13 @@ questions:
                 ("average", "මධ්‍යන්‍යය"), ("statistical modes", "මාතය")],
             9: [("radii", "අරය"), ("slope", "අනුක්‍රමණය"),
                 ("angle bisectors", "කෝණ සමච්ඡේදකය"),
-                ("simultaneous equations", "සමගාමී සමීකරණ")],
+                ("simultaneous equations", "සමගාමී සමීකරණ"),
+                ("significant figures", "සැලකිය යුතු ඉලක්කම්")],
             10: [("arithmetic progression", "සමාන්තර ශ්‍රේඪි"),
                  ("three-figure bearings", "දිගංශය"), ("pie graph", "වට ප්‍රස්තාරය")],
             11: [("dependent event", "පරායත්ත සිද්ධි"), ("quartile", "චතුර්ථක"),
-                 ("compound interest", "වැල් පොලී"), ("plane figures", "තල රූපය")],
+                 ("compound interest", "වැල් පොලී"), ("plane figures", "තල රූපය"),
+                 ("significant digits", "සැලකිය යුතු ඉලක්කම")],
         }
         for grade, rows in cases.items():
             questions = [{"n": i, "stem": en, "stem_si": si}
