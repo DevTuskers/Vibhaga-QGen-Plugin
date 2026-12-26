@@ -191,6 +191,8 @@ def main(argv=None):
             'and the unknown across candidates, not just the story, operands or wording. '
             'R is one fact or reading, M is dependent steps or a figure read first, H needs real reverse reasoning, '
             'a decision, justification, misconception or unfamiliar mathematical move. Hard ends with an H leaf. '
+            'A reverse step, comparison or claim check that the lesson teaches is M when any reason is one short '
+            'calculation, or R when it is one idea in at most two computation steps with no written reason. '
             f'Apply the Grade {args.grade} spatial benchmark supplied below to each stem and its parts. '
             'Record figure as a builder or hand-draw if the student needs a visual given or scaffolding '
             'for a geometry, construction, graph, angle, shape or spatial task. Use none only when '

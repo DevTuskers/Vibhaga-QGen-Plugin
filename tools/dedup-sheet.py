@@ -114,6 +114,18 @@ def live_rows(pg: dict[str, str], lesson_id: str, runner) -> list[dict]:
         die(f"Q1c returned invalid JSON: {exc}", 1)
 
 
+def unique_item_id(item_id: str, used: set[str]) -> str:
+    """Number a repeated card id (`#2`, `#3`), ignoring zero-width joiners as task-map.py does."""
+    def bare(value):
+        return re.sub("[\u200c\u200d]", "", value).strip()
+    candidate, count = item_id, 1
+    while bare(candidate) in used:
+        count += 1
+        candidate = f"{item_id}#{count}"
+    used.add(bare(candidate))
+    return candidate
+
+
 def render_lesson(key: str, number: int, card: dict, rows: list[dict], plan, similar) -> list[str]:
     generated = card.get("generated") or {}
     curated = card.get("curated") or {}
@@ -131,8 +143,10 @@ def render_lesson(key: str, number: int, card: dict, rows: list[dict], plan, sim
         ("Activities", "ACT", activities),
     ):
         lines += [f"### {label}"]
+        used: set[str] = set()
         for index, item in enumerate(items, 1):
             item_id = display_value(item, "id", "number", "key", "heading") or str(index)
+            item_id = unique_item_id(item_id, used)
             heading = display_value(item, "heading", "title", "name", "section") or f"{label[:-1]} {index}"
             body = display_value(item, "excerpt", "text", "description", "content")
             lines.append(f"- `L{number:02d}·{marker}{item_id}` **{heading}** — {excerpt(body)}")

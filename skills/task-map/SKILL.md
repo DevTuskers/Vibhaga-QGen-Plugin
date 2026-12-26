@@ -59,9 +59,12 @@ sheet or `task-map.yaml` as the writer. If the mapper cannot run, record that in
    block: it may be a supporting part, never the main one.
 3. Aim for at least four moves in a batch of ten, no move on more than a third of the lines, and no two lines on the
    same square.
-4. Keep the band. A move sets the kind of thinking, not the level. For Medium, `reverse`, `compare` and `judge-claim`
-   are M when the lesson teaches the step being undone, compared or tested, and the reason is one short calculation.
-   They are H when the student must find an unfamiliar method.
+4. Keep the band. A move sets the kind of thinking, not the level. Rate `reverse`, `compare` and `judge-claim` like
+   this (owner ruling 2026-12-26):
+   - **R** (Easy): the lesson teaches the step, and the part is one idea in at most two computation steps with no
+     written reason.
+   - **M**: the lesson teaches the step being undone, compared or tested, and any reason is one short calculation.
+   - **H**: the student must find an unfamiliar method.
 
 Then pick the **spark**, the idea that gives the question its setting:
 
@@ -81,10 +84,14 @@ Then pick the **spark**, the idea that gives the question its setting:
 - Mix the sparks: no single spark for more than half of a batch.
 - "Imagine" and "suppose" mark invented numbers honestly. They do not make a question new.
 
-Write `skill`, `move`, `steps` and `spark` (plus `signal` or `link` when used) on every `plan-items.yaml` item. For a
+Write `skill`, `move`, `steps` and `spark` (plus `signal` or `link` when used) on every item of a handwritten `plan-items.yaml`. For a
 multi-part question, label the part that carries its main idea (usually the last M part). Then run
 `python3 tools/task-map.py check --map "$A/task-map.yaml" --plan "$A/plan-items.yaml"`.
 `check` tests the labels, not novelty, the band or stem length. Fix every FAIL. Answer every WARN in the plan line's `differs because` note.
+It warns when `steps` match a used entry word for word; a reworded repeat is still yours to catch.
+
+Do not run `check` on a Gemini-drafted pool (`EXTERNAL_LLMS=Yes`): its items carry `task_chain` and a signal, not these
+labels. Compare each `task_chain` with **Steps already used** yourself.
 
 ## 4. Limits
 

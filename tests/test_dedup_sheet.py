@@ -73,6 +73,14 @@ class DedupSheetTests(unittest.TestCase):
                          "L26·ACT1", row["question_id"], "Synthetic stem", "කෘතිම කොටස"):
             self.assertIn(expected, rendered)
 
+    def test_repeated_card_headings_get_distinct_ids(self):
+        card = {"generated": {"exercises": [
+            {"heading": "අභ්\u200dයාසය", "text": "one"}, {"heading": "අභ්යාසය", "text": "two"},
+            {"heading": "අභ්\u200dයාසය", "text": "three"}]}}
+        lines = [line for line in dedup.render_lesson("L26", 26, card, [], None, None) if "·EX" in line]
+        self.assertEqual([line.split("`")[1].replace("\u200d", "") for line in lines],
+                         ["L26·EXඅභ්යාසය", "L26·EXඅභ්යාසය#2", "L26·EXඅභ්යාසය#3"])
+
     def test_plan_lines_are_paired_with_similar_neighbours(self):
         plan = [{"key": "Q1", "stem": "Synthetic plan", "parts": ["First task"]}]
         similar = {"results": [{"key": "Q1", "neighbours": [

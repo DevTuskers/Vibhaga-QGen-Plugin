@@ -34,6 +34,7 @@ SEVERITIES = ('BLOCKER', 'MAJOR', 'MINOR')
 BATCH_CHUNK_SIZE = 12
 PLAN_CHUNK_SIZE = 10
 LARGE_DEDUP_BYTES = 48_000
+SPARKS = ('signal', 'everyday', 'puzzle', 'mistake', 'pure', 'link')
 BATCH = obj(questions=array(obj(key=STRING, ratings=STRING)),
             findings=array(obj(key=STRING, severity={'type': 'string', 'enum': list(SEVERITIES)},
                                audit={'type': 'string', 'enum': ['content', 'gloss']},
@@ -184,9 +185,13 @@ def plan_inputs(args):
               [('plan-items.yaml', 'plan'), ('similar-plan.json', 'similar'),
                ('dedup-sheet.md', 'dedup')]}
     plan = yaml.safe_load(inputs['plan-items.yaml'])
+    # A line with no spark comes from an older or Gemini-drafted plan, where every line used a signal.
+    sparks = [item.get('spark') or 'signal' for item in plan]
+    if unknown := [spark for spark in sparks if spark not in SPARKS]:
+        raise ValueError(f"unknown spark {unknown[0]!r}: use one of {', '.join(SPARKS)}")
     if args.signals:
         inputs['signals.md'] = read(args.signals)
-    elif any(item.get('spark', 'signal') == 'signal' for item in plan):
+    elif 'signal' in sparks:
         raise ValueError('--signals is required: a plan line uses the signal spark (or names no spark)')
     keys = [item['key'] for item in plan]
     if not keys or len(keys) != len(set(keys)) or not all(re.fullmatch(r'Q[1-9]\d*', k) for k in keys):

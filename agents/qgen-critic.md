@@ -117,7 +117,10 @@ localization separately; do not add labels to an approach or final to mask the U
 Also note, as MINOR at most: your own **R/M/H rating of every part** (plan appendix rubric:
 R = one fact or reading; M = ≥2 dependent steps, an unfamiliar context, or a figure read first;
 H = ≥3 steps, or reverse reasoning, justification, a decision after the arithmetic, two lessons in
-one step, or resisting a misconception). You do not see the actor's ratings — the lead compares, and
+one step, or resisting a misconception). A reverse step, comparison or claim check whose step the lesson
+teaches is not H by itself: rate it M when any reason is one short calculation, or R when it is one idea in at
+most two computation steps with no written reason. It is H when the student must find an unfamiliar
+method (owner ruling 2026-12-26). You do not see the actor's ratings — the lead compares, and
 a gap of more than one level becomes a MINOR. Use the card's `difficulty_hooks` as anchors.
 
 ## 4. Severity

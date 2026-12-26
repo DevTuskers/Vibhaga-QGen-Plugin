@@ -119,6 +119,21 @@ class TaskMapTests(unittest.TestCase):
             code, _, _ = self.render(MAP.replace(old, new))
             self.assertEqual(code, 2, new)
 
+    def test_skill_names_with_digits_are_refused(self):
+        code, text, _ = self.render(MAP.replace("name: Write the rule", "name: Share 45 mangoes"))
+        self.assertEqual(code, 2)
+        self.assertIn("skill name must be abstract", text)
+
+    def test_sheet_with_a_repeated_id_is_refused(self):
+        with self.assertRaisesRegex(ValueError, "lists L01·WE1 twice"):
+            tm.sheet_items("## L01 · alpha\n- `L01·WE1` a\n- `L01·WE1` b\n")
+
+    def test_steps_matching_a_used_entry_warn(self):
+        for steps in ("spot the multiplier → write the rule", "Spot the  multiplier -> write the rule."):
+            code, text = self.check(self.item(steps=steps))
+            self.assertEqual(code, 0)
+            self.assertIn("Q1: these steps are already used in alpha", text)
+
     def test_nearly_full_threshold(self):
         lesson = {"skills": {"a": "A"}, "blocked": {("a", "read-data"), ("a", "compare"), ("a", "forward")}}
         moves = [m for m in tm.MOVES if ("a", m) not in lesson["blocked"]]
@@ -163,6 +178,8 @@ class TaskMapTests(unittest.TestCase):
         first_cells = lambda part: re.findall(r"^\| `([a-z-]+)` \|", part, re.M)
         self.assertEqual(first_cells(menu), list(tm.MOVES))
         self.assertEqual(first_cells(sparks), list(tm.SPARKS))
+        critic = (ROOT / "tools/llm-critic.py").read_text(encoding="utf-8")
+        self.assertIn(f"SPARKS = {tm.SPARKS!r}", critic)
 
 
 if __name__ == "__main__":

@@ -111,7 +111,8 @@ class LlmCriticTests(unittest.TestCase):
             result = {'items': [dict(key='Q1', plan='OK', copy_band_signal='Different chain', accessibility='OK',
                                      accessibility_check='All facts stated')], 'required_unchecked': [], 'notes': []}
             for name, fields, code in (('pure', '\n  spark: pure', 0), ('signal', '\n  spark: signal', 2),
-                                       ('legacy', '', 2)):
+                                       ('legacy', '', 2), ('blank', '\n  spark:', 2),
+                                       ('unknown', '\n  spark: Signal', 2)):
                 plan = root / f'{name}.yaml'
                 plan.write_text('- key: Q1' + fields)
                 with patch.object(critic, 'call_gemini', return_value=(result, {})) as api, \
@@ -120,7 +121,7 @@ class LlmCriticTests(unittest.TestCase):
                                                          str(root / name / 'plan.md')]), code, name)
                 if code:
                     api.assert_not_called()
-                    self.assertIn('--signals is required', err.getvalue())
+                    self.assertIn('unknown spark' if name == 'unknown' else '--signals is required', err.getvalue())
                 else:
                     system, user = api.call_args.args[1]
                     self.assertNotIn('signals.md', json.loads(user['content'])['artifacts'])

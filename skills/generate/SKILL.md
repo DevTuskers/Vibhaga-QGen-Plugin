@@ -300,7 +300,9 @@ same two checkout paths in the critic's spawn prompt.
      factors and pick the most" — it is M, and the critic will rate it so. Give each H part one real trigger:
      an unfamiliar situation the lesson never shows, a reverse step (given the result, find the input), a
      decision after the arithmetic, or a "why / why not" justification. Write the trigger into the plan line
-     (`H: reverse`, `H: decide`, `H: justify`, `H: new context`).
+     (`H: reverse`, `H: decide`, `H: justify`, `H: new context`). A reverse step, comparison or claim check is a
+     trigger only when the student must find an unfamiliar method (owner ruling 2026-12-26). When the lesson teaches
+     the step, rate it by the [move levels](../task-map/SKILL.md#3-choose-squares-then-sparks-step-3).
 ### Plan-stage critics
 
 3b. **One combined plan and accessibility call (default).**
@@ -440,11 +442,15 @@ same two checkout paths in the critic's spawn prompt.
 11. **Prove it by SQL:** `python3 tools/sql-proof.py q2 <sid> --expected <N> --staged $A/staged.json --ids-file $A/ids.json --out $A/q2.json`
     must report `q2: ok` (flagged, published, paperless, in scope, no signatures or unanswered leaves),
     `q2b: ok` (bilingual completeness), and `q2c: ok` (stored signal URL and key match the staged values).
-    After these pass, if any question cites a signal, record consumption with an ID file that lists only the
-    questions carrying a `signal_key` in `staged.json`:
-    `python3 tools/signal-bank.py consume --ids-file "$A/ids.json" --signals "$A/signals.md" --grade <g> --lesson <NN>`.
+    After these pass, if any question cites a signal, record consumption for only the published
+    questions carrying a `signal_key` in `staged.json`. One question without a signal rolls back the whole call:
+    ```sh
+    python3 -c 'import json, sys; staged, ids = (json.load(open(p, encoding="utf-8")) for p in sys.argv[1:]); print(json.dumps([q["question_id"] for q in staged["questions"] if q.get("signal_key") and q["question_id"] in ids]))' \
+      "$A/staged.json" "$A/ids.json" > "$A/signal-ids.json"
+    python3 tools/signal-bank.py consume --ids-file "$A/signal-ids.json" --signals "$A/signals.md" --grade <g> --lesson <NN>
+    ```
     This starts a two-month cooldown; a used signal is never drawable for a grade+lesson it has served.
-    For multi-lesson grade runs, use a copy of the published ID list for each signal's fitting lesson,
+    For multi-lesson grade runs, use a copy of `signal-ids.json` for each signal's fitting lesson,
     assigning each question to its signal's one lesson scope. For exam runs or an unavailable bank,
     note the skip in RUN.md; it does not change the publish proof.
     Q3 is now automatic: every **write**
@@ -531,7 +537,7 @@ same two checkout paths in the critic's spawn prompt.
 - [ ] 2 coverage-before.json saved · lessons picked (None/Thin + card) __ ; dedup: existing.json rows = __ ; stems compared: __
 - [ ] 2a task-map.md rendered: __ of __ squares used per lesson (or why skipped)
 - [ ] 2b signals.md (or: no signal lines) · banked: __ drawn · __ new · __ kept of __ · __ searches · __ categories · __ Sri Lankan
-- [ ] 3 plan: N lines, each with skill × move, spark + students/teachers rubric, task-map check 0 FAIL, rule 3 checked · similar-plan.json saved, every line names its closest row
+- [ ] 3 plan: N lines, each with skill × move, spark + students/teachers rubric, task-map check 0 FAIL (handwritten plan), rule 3 checked · similar-plan.json saved, every line names its closest row
 - [ ] 3b both combined plan audits OK on the selected N · report and usage saved under critic/
 - [ ] 4 content.yaml + second-method results per leaf in notes.md
 - [ ] 5 run-gates build exit 0 — gates.json: audit + vdd-check per figure (hand-drawn too), staged.json, ids.json = N ids, check-answers, markdown-gate 0 BLOCKED, layout 0 FAIL, mode 1, lint

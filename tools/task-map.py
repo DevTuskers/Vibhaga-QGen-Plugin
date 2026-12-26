@@ -48,14 +48,17 @@ def is_card_item(value: str) -> bool:
 
 
 def sheet_items(text: str) -> dict[str, set[str]]:
-    """Lesson key → item ids. Repeated card headings share one id, so this is a set."""
+    """Lesson key → item ids. dedup-sheet.py numbers repeated card headings, so a duplicate means a stale sheet."""
     lessons: dict[str, set[str]] = {}
     current = None
     for line in text.splitlines():
         if match := LESSON.match(line):
             current = lessons.setdefault(match[1], set())
         elif current is not None and (match := ITEM.match(line)):
-            current.add(item_id(match[1]))
+            item = item_id(match[1])
+            if item in current:
+                raise ValueError(f"sheet lists {item} twice; rebuild it with tools/dedup-sheet.py")
+            current.add(item)
     if not lessons:
         raise ValueError("no lesson sections found in the dedup sheet")
     return lessons
@@ -77,6 +80,9 @@ def load_map(path: Path) -> dict[str, dict]:
             sid, name = (skill.get("id"), skill.get("name")) if isinstance(skill, dict) else (None, None)
             if not isinstance(sid, str) or not SLUG.fullmatch(sid) or not name or sid in skills:
                 raise ValueError(f"{key}: each skill needs a unique slug id and a name")
+            # Digits are the cheap sign that source numbers were copied into text the writer reads.
+            if re.search(r"\d", str(name)):
+                raise ValueError(f"{key}: skill name must be abstract, with no digits: {name}")
             skills[sid] = " ".join(str(name).split())
         if not skills:
             raise ValueError(f"{key}: no skills listed")
@@ -105,7 +111,6 @@ def load_map(path: Path) -> dict[str, dict]:
             steps = " ".join(str(row.get("steps") or "").split()) if isinstance(row, dict) else ""
             if not steps or not row.get("item"):
                 raise ValueError(f"{key}: chain {row!r} needs an item and its steps")
-            # Digits are the cheap sign that source numbers were copied into text the writer reads.
             if len(steps) > CHAIN_LIMIT or re.search(r"\d", steps):
                 raise ValueError(f"{key}: chain steps must be abstract: no digits, at most {CHAIN_LIMIT} characters: {steps}")
             chains.append((item_id(row["item"]), steps))
@@ -134,6 +139,11 @@ def usage(lesson: dict) -> tuple[Counter, Counter]:
     for item, cell in set(lesson["tasks"]):
         (book if is_card_item(item) else live)[cell] += 1
     return live, book
+
+
+def same_steps(value) -> str:
+    """Steps as compared: case, spacing and arrow style do not make a chain different."""
+    return " → ".join(" ".join(step.split()) for step in re.split(r"→|->", str(value).casefold().rstrip(". ")))
 
 
 def fullness(lesson: dict) -> tuple[int, int]:
@@ -169,6 +179,7 @@ def check_plan(lessons: dict[str, dict], plan) -> tuple[list[str], list[str]]:
     if not isinstance(plan, list) or not plan or not all(isinstance(i, dict) and i.get("key") for i in plan):
         raise ValueError("plan must be a nonempty list of keyed items")
     fails, warns, seen, sparks = [], [], {}, Counter()
+    used_steps = {same_steps(steps): key for key, lesson in lessons.items() for _, steps in lesson["chains"]}
     for item in plan:
         name, skill, move, spark = item["key"], item.get("skill"), item.get("move"), item.get("spark")
         tags = item.get("lessons") or list(lessons)
@@ -182,6 +193,8 @@ def check_plan(lessons: dict[str, dict], plan) -> tuple[list[str], list[str]]:
             fails.append(f"{name}: move {move!r} is not one of {', '.join(MOVES)}")
         if not str(item.get("steps") or "").strip():
             fails.append(f"{name}: write its `steps` and compare them with the map's used steps")
+        elif home := used_steps.get(same_steps(item["steps"])):
+            warns.append(f"{name}: these steps are already used in {home}; change the task")
         if spark not in SPARKS:
             fails.append(f"{name}: spark {spark!r} is not one of {', '.join(SPARKS)}")
         else:

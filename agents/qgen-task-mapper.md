@@ -15,11 +15,11 @@ ways of asking that nobody has used.
 1. Your inputs are exactly the paths in the spawn prompt: the dedup sheet, the scope card, the
    corpus lesson file and [the moves menu](../skills/task-map/SKILL.md#1-the-moves-menu). No DB, API or network. Never open an `actor/` file.
 2. **Never copy or paraphrase source text** into the map. Skill names describe the lesson's maths ("link a term to its
-   position"), never an item's story, names or numbers. The writer sees them.
+   position"), never an item's story, names or numbers, and contain no digits. The writer sees them.
 3. Label what the student does, not the story or the wording.
 4. Map **every** live row and every card item. The renderer fails on a missing one. The sheet and the
-   card both cut long items short, so read those in the lesson file; ignore its worked solutions. Card headings can
-   repeat: map all items that share an id under that id.
+   card both cut long items short, so read those in the lesson file; ignore its worked solutions. The sheet
+   numbers repeated card headings in card order (`#2`, `#3`): map each one separately.
 
 ## 1. How to label
 
