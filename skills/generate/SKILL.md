@@ -28,8 +28,9 @@ combined API calls below. This applies whether the lessons were supplied or sele
    lists as `—`, pass its whole heading instead of a number). The writer never opens a lesson
    file directly and never reads card `worked_examples`, `exercises` or `activities`. Apply the [Room left and stop
    rule](#room-left-and-stop-rule).
-2b. **Creative signals** — [gather signals before sketching](#creative-signals-and-plan).
-3. Sketch and filter a reserve pool using the [plan commands](#creative-signals-and-plan).
+2a. **Task map** — [see which ways of asking are still free](#task-map-signals-and-plan), then choose tasks before stories.
+2b. **Sparks** — [gather signals only for the lines that will use one](#task-map-signals-and-plan).
+3. Sketch and filter a reserve pool using the [plan commands](#task-map-signals-and-plan).
    For a single-lesson grade run with `EXTERNAL_LLMS=Yes`, Gemini drafts about 2.5×N signal-anchored candidates.
    Otherwise sketch locally.
 3b. Run [one combined plan and accessibility round](#plan-stage-critics). Select N lines OK under both
@@ -129,8 +130,8 @@ Optional generation history: [docs/MIGRATION.md](../../docs/migration/archive/hi
 3. **Dedup before you author, against everything.** Apply [Copy check](#copy-check). `questions list --lesson-id <id>
    --all` returns every tagged row, including drafts, flagged, papered or paperless (0018 PD-4). `similar` also
    searches untagged rows and other lessons. Run it before authoring and critic Q4e after publish; scores only rank,
-   so the verdict is yours and the critic's. Plans are anchored to creative signals first (§2 step 2b), which
-   makes a collision rare; the dedup check still runs on every line.
+   so the verdict is yours and the critic's. Plans start from free squares on the [task map](../task-map/SKILL.md)
+   (§2 step 2a), which makes a collision rarer; the dedup check still runs on every line.
 4. **Every staged question carries `ingestion_metadata.needs_human_review: true`, and no `exam` key.** `build-staged`
    writes the flag; `playground-publish` refuses both before a save (0014 PD-1 guard-rail 4; 0018 PD-6).
 5. **Record ids before they matter (T9).** The session id goes into the ledger the moment `session create` returns; the
@@ -222,20 +223,24 @@ same two checkout paths in the critic's spawn prompt.
    the plan line. Coverage reads the API (Hyperdrive, ~75 s stale — T5): it chooses lessons; it never proves rows.
    `python3 $T lessons --grade 6 --subject Mathematics` → the `lesson_id`.
 
-### Creative signals and plan
+### Task map, signals and plan
 
-2b. **Creative signals, before the plan** — [`creative-signals`](../creative-signals/SKILL.md). For a grade
-   lesson, first run `python3 tools/signal-bank.py draw --grade <g> --lesson <NN> --limit <ceil(1.6N)>`.
+2a. **Task map, before any story** — [`task-map`](../task-map/SKILL.md). Build the sheet, have the independent
+   [`qgen-task-mapper`](../../agents/qgen-task-mapper.md) label it, and render `$A/task-map.md`. The writer reads
+   only that grid. Choose a free skill × move square for each planned line, then its spark.
+2b. **Signals, for the lines whose spark is `signal`** — [`creative-signals`](../creative-signals/SKILL.md). Skip this
+   step when no line uses one. With `EXTERNAL_LLMS=Yes`, every candidate still needs a signal. Below, N counts
+   only the signal lines. For a grade lesson, first run `python3 tools/signal-bank.py draw --grade <g> --lesson <NN> --limit <ceil(1.6N)>`.
    Drawn signals are pre-verified for source, not for this lesson: apply all five §3 filters to the
    current card and re-check the source fact for staleness on any row marked `reused`. Web-search only
-   for the shortfall toward ≈1.6×N, including gaps in the ≥ 3 categories and ≥ 3 Sri Lankan signals rules.
+   for the shortfall toward ≈1.6×N, including gaps in creative-signals §1's category and Sri Lankan mix.
    Write and bank `$A/signals.md` (creative-signals §5). For a multi-lesson grade run, draw and bank
    per lesson within the same batch budget, keeping each signal under the lesson it fits; use
    lesson-specific copies for the bank calls and one combined `signals.md` for planning. Exam runs
    have no numeric grade scope for the bank; collect by web search.
-3. **Plan — one line per candidate** in `notes.md`, before any authoring, each anchored to one kept signal.
+3. **Plan — one line per candidate** in `notes.md`, before any authoring, each with a skill, move and spark from the task map.
    Record the target lesson coverage and band split. Tag every candidate with its lessons and difficulty band:
-   `Q<n> · lessons: <keys> · band: <easy | medium | hard> · <skill / section> · <R/M/H per part> · signal: S<k> · students: <why it is interesting> · teachers: <what it adds> · closest: <question_id> (<score>) — differs because <task, not numbers> · figure: <template | hand-draw | none>`
+   `Q<n> · lessons: <keys> · band: <easy | medium | hard> · <skill> × <move> · <R/M/H per part> · spark: <signal: S<k> | everyday | puzzle | mistake | pure | link: <lesson>> · students: <why it is interesting> · teachers: <what it adds> · closest: <question_id> (<score>) — differs because <task, not numbers> · figure: <template | hand-draw | none>`
    With `EXTERNAL_LLMS=Yes` for a single-lesson grade run, draft the unreviewed pool with one automatic re-ask if grounding or diversity fails:
    `python3 tools/llm-plan.py --run "$A" --grade <g> --card <key>=<NN> --difficulty-mix easy=<a>,medium=<b>,hard=<c> --external-llms yes`.
    The tool uses only kept signals, resolved inputs and the writer-safe brief. It rounds up per
@@ -251,13 +256,14 @@ same two checkout paths in the critic's spawn prompt.
    |---|---|---|---|
    | Each point, mark, measurement or reading | Element/point ID or — | Where given in both media or — | Part label or — |
 
-   The signal's data picks the task chain (creative-signals §6); a lesson task retold in a new story is still a
-   copy.
+   The map square picks the task, and a signal's data may shape it further (creative-signals §6); a lesson task
+   retold in a new story is still a copy.
    **Similarity check (decision 0026), before step 4.** For a handwritten plan, write each candidate as
-   `{key, stem, parts, signal, lessons, band, figure, figure_reason}` in the `$A/plan-items.yaml` list. Use a stable `Q<n>` key,
-   a one-sentence stem and one line per part. Copy the signal ID, proposed lesson keys (a list, e.g.
+   `{key, stem, parts, skill, move, steps, spark, lessons, band, figure, figure_reason}` (plus `signal` or `link` when the spark uses one) in the `$A/plan-items.yaml` list. Use a stable `Q<n>` key,
+   a one-sentence stem and one line per part. Copy the signal ID if any, proposed lesson keys (a list, e.g.
    `lessons: [L02, L03]`) and proposed difficulty (`band: medium`) from the corresponding plan line
-   into the item so the critic can check them without reading `notes.md`. For at most 20 candidates, run
+   into the item so the critic can check them without reading `notes.md`. Run `task-map.py check`
+   ([task-map §3](../task-map/SKILL.md#3-choose-squares-then-sparks-step-3)) and fix every FAIL. For at most 20 candidates, run
    `python3 $T similar --grade <g> --subject Mathematics --items $A/plan-items.yaml --out $A/similar-plan.json`
    (`--exam <slug>` for an exam pool). For a larger handwritten pool, keep the full `plan-items.yaml` for
    dedup and review. Split copies of its items into lists of at most 20, preserving their original `Q<n>`
@@ -304,7 +310,7 @@ same two checkout paths in the critic's spawn prompt.
      --dedup "$A/dedup-sheet.md" --signals "$A/signals.md" --run-inputs "$A/run-inputs.md" \
      --card "<scope-card path>" --report "wt/<topic>/critic/plan-r1.md"
    ```
-   Repeat `--card` for every bound lesson. The script reads only these purpose-built artifacts and
+   Omit `--signals` when no line uses the `signal` spark. Repeat `--card` for every bound lesson. The script reads only these purpose-built artifacts and
    calls both profiles in a new context, never actor notes or hints (T25). It reviews up to 10 plans
    per call (fewer for large dedup sheets), retains the full copy-check evidence and combines the
    decisions in one report. A truncated response is retried in smaller chunks. Use `--max-tokens`
@@ -434,7 +440,8 @@ same two checkout paths in the critic's spawn prompt.
 11. **Prove it by SQL:** `python3 tools/sql-proof.py q2 <sid> --expected <N> --staged $A/staged.json --ids-file $A/ids.json --out $A/q2.json`
     must report `q2: ok` (flagged, published, paperless, in scope, no signatures or unanswered leaves),
     `q2b: ok` (bilingual completeness), and `q2c: ok` (stored signal URL and key match the staged values).
-    After these pass, record consumption with
+    After these pass, if any question cites a signal, record consumption with an ID file that lists only the
+    questions carrying a `signal_key` in `staged.json`:
     `python3 tools/signal-bank.py consume --ids-file "$A/ids.json" --signals "$A/signals.md" --grade <g> --lesson <NN>`.
     This starts a two-month cooldown; a used signal is never drawable for a grade+lesson it has served.
     For multi-lesson grade runs, use a copy of the published ID list for each signal's fitting lesson,
@@ -522,8 +529,9 @@ same two checkout paths in the critic's spawn prompt.
 - [ ] resolved inputs: all five values and supplied/defaulted sources recorded here and in run-inputs.md
 - [ ] 1 scope statement in notes.md (card file + lesson file + sha256)
 - [ ] 2 coverage-before.json saved · lessons picked (None/Thin + card) __ ; dedup: existing.json rows = __ ; stems compared: __
-- [ ] 2b signals.md · banked: __ drawn · __ new · __ kept of __ · __ searches · __ categories · __ Sri Lankan
-- [ ] 3 plan: N lines, each with signal + students/teachers rubric, rubric checked, rule 3 checked · similar-plan.json saved, every line names its closest row
+- [ ] 2a task-map.md rendered: __ of __ squares used per lesson (or why skipped)
+- [ ] 2b signals.md (or: no signal lines) · banked: __ drawn · __ new · __ kept of __ · __ searches · __ categories · __ Sri Lankan
+- [ ] 3 plan: N lines, each with skill × move, spark + students/teachers rubric, task-map check 0 FAIL, rule 3 checked · similar-plan.json saved, every line names its closest row
 - [ ] 3b both combined plan audits OK on the selected N · report and usage saved under critic/
 - [ ] 4 content.yaml + second-method results per leaf in notes.md
 - [ ] 5 run-gates build exit 0 — gates.json: audit + vdd-check per figure (hand-drawn too), staged.json, ids.json = N ids, check-answers, markdown-gate 0 BLOCKED, layout 0 FAIL, mode 1, lint
@@ -603,8 +611,8 @@ For an Easy question, "new" means one of these: a context the lesson does not us
 
 ## 5. Verify (definition of done, per run)
 
-1. `RUN.md` is fully ticked; `signals.md` exists; `notes.md` holds the scope statement, the dedup evidence, one
-   signal-anchored plan line per question and
+1. `RUN.md` is fully ticked; `signals.md` exists if any line uses a signal; `notes.md` holds the scope statement, the dedup evidence, one
+   plan line per question with its square and spark, and
    one look line per figure.
 2. `validate` exits 0 on the final staged doc; every warning is fixed or explained.
 3. Every figure: `channel: constructed` claim set with a `stem:` header, `audit-claim-set.py` exit 0, `vdd-check.mjs`

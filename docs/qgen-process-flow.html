@@ -112,18 +112,18 @@ const phases = [
 ["skip","cover","Next eligible lesson · no cap",[[628,150],[628,107],[550,107]],"retry","l","b",[620,103]],
 ["skip","endroom","None left",null,"stop"]
 ],"AGENTS.md; generate §§0–2; scope-cards skill; qgen-setup.py:71–134; scope-cards.py:668–746; playground-publish.py:1033–1074."],
-["signals","Creative signals","Lead","Find contexts that make the maths interesting without adding background knowledge.","#08785f","#e5f8ef",116,
+["signals","Task map & sparks","Independent mapper + lead","Choose a free way of asking from task-map.md first, then a spark. The steps below run only for lines whose spark is a signal.","#08785f","#e5f8ef",116,
 [
 ["search",0,58,"step","Search sources","Lean budget: about 6 web searches and 4 page reads across six categories."],
 ["fit",1,58,"decision","Signal fits?","Keep only sourced, school-appropriate and accessible contexts containing the lesson's maths without excluded concepts."],
-["signal",2,58,"artifact","signals.md","Keep at least 3 categories and at least 3 Sri Lankan signals per batch. Use factual figures accurately; frame invented values as hypothetical."],
+["signal",2,58,"artifact","signals.md","With 3 or more signal lines, use at least 3 categories and make about a third Sri Lankan. Use factual figures accurately; frame invented values as hypothetical."],
 ["reject",3,58,"loop","Drop / replace","Drop unsuitable signals and look for better fits before planning; no fixed retry maximum."]
 ],[
 ["search","fit"],["fit","signal","Yes"],["fit","reject","No",[[330,13],[770,13]],"retry","t","t",[550,15]],["reject","search","Try another source · lean ~6 searches / 4 reads",[[770,104],[112,104]],"retry","b","b",[445,104]]
-],"creative-signals skill §§1–8; generate:200–219; TRAPS T155 and T-QG-26."],
+],"task-map skill; creative-signals skill §§1–8; generate steps 2a–2b; TRAPS T155 and T-QG-26."],
 ["plan","Plan & deduplicate","Lead + tools","Compare what students do, not surface wording, numbers or similarity scores.","#5f479f","#f0eafe",268,
 [
-["sketch",0,53,"step","Sketch candidates","N primaries plus max(2, ceil(N/4)) reserves. Every line cites a signal, student/teacher rubric, task chain, band, lesson tags and figure route."],
+["sketch",0,53,"step","Sketch candidates","N primaries plus max(2, ceil(N/4)) reserves. Every line has a skill × move square, a spark, student/teacher rubric, task chain, band, lesson tags and figure route."],
 ["items",1,53,"artifact","plan-items.yaml","Stable keys, one short stem and line per part. The detailed plan lives in notes.md."],
 ["similar",2,53,"step","Find neighbours","similar top 5 by default, k 1–10. Published pool includes cross-lesson and untagged rows. Read full task chains and name the closest neighbour; rerun on authored content."],
 ["vectors",3,53,"decision","Missing|vectors?","A missing/stale vector warns: refresh the scoped pool then rerun similar. A low score never proves novelty."],
@@ -144,7 +144,7 @@ const phases = [
 ],"generate:206–242,499–517; dedup-sheet.py:31–65,90–113,173–214 (0 OK, 1 SQL failure, 2 input/refusal); playground-publish.py:970–1030."],
 ["plan-review","Plan-stage critics","Two fresh critics","Only candidates rated OK by both critics can be authored.", "#93446e","#fbeaf3",275,
 [
-["plancrit",0,53,"step","qgen-critic","Mode: plan. Checks scope, rubric, sourced signal and novelty versus all tagged/live work and source items. Gives an abstract REPLACE reason only."],
+["plancrit",0,53,"step","qgen-critic","Mode: plan. Checks scope, rubric, spark (sourced if a signal) and novelty versus all tagged/live work and source items. Gives an abstract REPLACE reason only."],
 ["access",0,150,"step","qgen-accessibility-|critic","Runs alongside plan critic. OK/REPLACE per line: rural familiarity, self-contained facts, and no difficulty from unfamiliar context."],
 ["both",1,53,"decision","N OK in|target mix?","Round 1 includes primaries and reserves. Pick any N jointly OK, prefer primaries, but swap for the requested lesson/band mix."],
 ["r1",2,53,"decision","Round left?","Normal budget: two plan rounds total. The Devin workflow accepts a third only with explicit owner approval, replacements only; generate SKILL itself says stop at two."],

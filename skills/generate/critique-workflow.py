@@ -92,7 +92,7 @@ def jobs_for(cfg):
         prompt = (
             "Mode: plan\n"
             f"Critique the plan per your profile. Paths: plan-items {plan['items']}; "
-            f"similar-plan {plan['similar']}; dedup-sheet {plan['dedup']}; signals {plan['signals']}; "
+            f"similar-plan {plan['similar']}; dedup-sheet {plan['dedup']}; signals {plan.get('signals', 'none')}; "
             f"cards {json.dumps(plan['cards'], sort_keys=True)}; write the report to {report}."
             + inputs
             + previous_prompt(cfg.get("previous", {}).get("plan", {}))
@@ -102,7 +102,7 @@ def jobs_for(cfg):
             report = reports["accessibility"]
             prompt = (
                 "Mode: plan\n"
-                f"Critique the plan's accessibility per your profile. Paths: signals {plan['signals']}; "
+                f"Critique the plan's accessibility per your profile. Paths: signals {plan.get('signals', 'none')}; "
                 f"plan-items {plan['items']}; notes {plan.get('notes', 'none')}; "
                 f"cards {json.dumps(plan['cards'], sort_keys=True)}; write the report to {report}."
                 + inputs
