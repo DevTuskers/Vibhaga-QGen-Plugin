@@ -54,7 +54,7 @@ plan and batch configs. It is passed by path to the plan, accessibility and cont
 
 | Stage | Required | Optional |
 | --- | --- | --- |
-| `plan` | `plan` object with `items`, `similar`, `dedup`, `signals` (paths) and `cards` (list of scope-card paths); `reports`: `{"plan": "<path>", "accessibility": "<path>"}` | `plan.notes` path; `previous`: `{"plan": {"report": "<path>"}}` and/or `{"accessibility": {"report": "<path>"}}` |
+| `plan` | `plan` object with `items`, `similar`, `dedup` (paths) and `cards` (list of scope-card paths); `reports`: `{"plan": "<path>", "accessibility": "<path>"}` | `plan.signals` path (required when any line uses the `signal` spark); `plan.notes` path; `previous`: `{"plan": {"report": "<path>"}}` and/or `{"accessibility": {"report": "<path>"}}` |
 | `batch` | `batch_id`, `corpus`, `db_env`, `vc`, `figures` (boolean), `chunks` (list of objects below) | `admin` and `web` together for non-sibling checkouts; `gloss: true` for the full agent fallback |
 
 When `reports.accessibility` is set, the plan round also spawns the

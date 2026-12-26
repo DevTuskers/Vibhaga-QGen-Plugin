@@ -183,5 +183,21 @@ class SignalBankTest(unittest.TestCase):
             self.assertIn(key, run("draw", lesson="05"))
 
 
+class SignalIdsCommandTests(unittest.TestCase):
+    def test_documented_command_keeps_only_published_signal_questions(self):
+        skill = (Path(__file__).resolve().parents[1] / "skills/generate/SKILL.md").read_text(encoding="utf-8")
+        code = next(line for line in skill.splitlines() if "signal_key" in line and "python3 -c" in line).split("'")[1]
+        ids = [f"00000000-0000-4000-8000-00000000001{n}" for n in range(3)]
+        with tempfile.TemporaryDirectory() as tmp:
+            staged, published = Path(tmp) / "staged.json", Path(tmp) / "ids.json"
+            staged.write_text(json.dumps({"questions": [
+                {"question_id": ids[0], "signal_key": "synthetic"}, {"question_id": ids[1]},
+                {"question_id": ids[2], "signal_key": "unpublished"}]}))
+            published.write_text(json.dumps(ids[:2]))
+            done = subprocess.run([sys.executable, "-c", code, str(staged), str(published)],
+                                  capture_output=True, text=True, check=True)
+        self.assertEqual(json.loads(done.stdout), ids[:1])
+
+
 if __name__ == "__main__":
     unittest.main()

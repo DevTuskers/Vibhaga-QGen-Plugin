@@ -5,7 +5,7 @@ description: Use Gemini as a controlled external draft writer inside the generat
 
 # External-LLM authoring inside generate
 
-For the pre-approval candidate pool, follow [generate's plan step](../generate/SKILL.md#creative-signals-and-plan).
+For the pre-approval candidate pool, follow [generate's plan step](../generate/SKILL.md#task-map-signals-and-plan).
 Use the bilingual drafting commands below only **after** generate steps 1–3b passed
 ([T-QG-27](../../docs/traps/authoring.md#t-qg-27)). Gemini drafts; it does not replace the lead,
 independent critics, gates, or human review.

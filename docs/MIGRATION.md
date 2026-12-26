@@ -34,6 +34,11 @@ the migration tables and generation history. No workflow or validation rules cha
 
 2026-12-06: Grade 10 Lesson 2 external-LLM run — 10 bilingual Medium Square Root questions (28 answer parts; no diagrams), drafted with SubQ and repaired with Gemini under writer-safe corpus context; published flagged. Q2/Q2b/Q2c/Q3/T77 passed, session visual checks passed in light and dark themes, embeddings refreshed, and final content and term-gloss critics were satisfied after one out-of-scope radical-manipulation major and one Sinhala fluency minor were repaired. No workflow or validation rules changed.
 
+2026-12-26: Planning now starts from a task map (skill × way of asking, plus the abstract steps already used), and
+creative signals became one of six optional sparks. Added `task-map.py`, the `task-map` skill and the `qgen-task-mapper`
+profile. The copy check is unchanged. Plan-only trials of 14 lines per lesson, one independent critic each: a 31-question
+lesson had 4 copies with the grid alone and 3 after the used-steps list was added; a 7-question lesson had 2 with the grid alone.
+
 ## Archive — not required before a generation run
 
 - <a name="tools"></a>[Tools](migration/archive/history.md#tools)

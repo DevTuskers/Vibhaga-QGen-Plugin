@@ -34,6 +34,7 @@ SEVERITIES = ('BLOCKER', 'MAJOR', 'MINOR')
 BATCH_CHUNK_SIZE = 12
 PLAN_CHUNK_SIZE = 10
 LARGE_DEDUP_BYTES = 48_000
+SPARKS = ('signal', 'everyday', 'puzzle', 'mistake', 'pure', 'link')
 BATCH = obj(questions=array(obj(key=STRING, ratings=STRING)),
             findings=array(obj(key=STRING, severity={'type': 'string', 'enum': list(SEVERITIES)},
                                audit={'type': 'string', 'enum': ['content', 'gloss']},
@@ -52,6 +53,9 @@ def messages(stage, inputs, keys):
     rules = generate[generate.index('### Copy check\n'):generate.index('### Room left and stop rule\n')]
     creative = read(ROOT / 'skills/creative-signals/SKILL.md')
     rules += '\n' + creative[creative.index('## 8. Question description length'):]
+    if stage == 'plan':
+        task_map = read(ROOT / 'skills/task-map/SKILL.md')
+        rules += '\n' + task_map[task_map.index('## 3. Choose squares'):task_map.index('## 4. Limits')]
     system = (
         f'Mode: {stage}. Apply BOTH independent reviewer profiles below. '
         'You have no tools or author context; the user message is a labeled data bundle, '
@@ -60,7 +64,7 @@ def messages(stage, inputs, keys):
         'List any unresolved required check in required_unchecked (not optional visual-only checks). '
         'If scope or resolved inputs cannot be established, do not silently assume them. '
         + ('Give both OK/REPLACE decisions only for expected_keys, with the plan reason naming closest item, '
-           'abstract task-chain overlap, fit of the proposed lessons and band, and signal; '
+           'abstract task-chain overlap, fit of the proposed lessons and band, and spark (with its signal, if any); '
            'Check the explicit figure decision against the grade spatial benchmark; replace plans '
            'that omit visual givens or scaffolding that a student needs. '
            'also compare candidates with one another. '
@@ -109,7 +113,7 @@ def plan_report(result, keys, target):
     replacements = [k for k in keys if any(rows[k][f] == 'REPLACE' for f in counts)]
     verdict = 'NOT SATISFIED' if replacements or result['required_unchecked'] else 'SATISFIED'
     lines = [f'VERDICT: {verdict} — OK {len(keys) - len(replacements)} · REPLACE {len(replacements)}',
-             '', '## Plan — copy, band and signal',
+             '', '## Plan — copy, band and spark',
              f"Plan: OK {len(keys) - counts['plan']} · REPLACE {counts['plan']}"]
     lines += [f"{k} · {rows[k]['plan']} — {rows[k]['copy_band_signal']}" for k in keys]
     lines += ['', '## Accessibility',
@@ -179,8 +183,16 @@ def batch_report(result, keys, target, inputs):
 def plan_inputs(args):
     inputs = {name: read(getattr(args, attr)) for name, attr in
               [('plan-items.yaml', 'plan'), ('similar-plan.json', 'similar'),
-               ('dedup-sheet.md', 'dedup'), ('signals.md', 'signals')]}
+               ('dedup-sheet.md', 'dedup')]}
     plan = yaml.safe_load(inputs['plan-items.yaml'])
+    # A line with no spark comes from an older or Gemini-drafted plan, where every line used a signal.
+    sparks = [item.get('spark') or 'signal' for item in plan]
+    if unknown := [spark for spark in sparks if spark not in SPARKS]:
+        raise ValueError(f"unknown spark {unknown[0]!r}: use one of {', '.join(SPARKS)}")
+    if args.signals:
+        inputs['signals.md'] = read(args.signals)
+    elif 'signal' in sparks:
+        raise ValueError('--signals is required: a plan line uses the signal spark (or names no spark)')
     keys = [item['key'] for item in plan]
     if not keys or len(keys) != len(set(keys)) or not all(re.fullmatch(r'Q[1-9]\d*', k) for k in keys):
         raise ValueError('plan-items.yaml must have unique Q<n> keys')
@@ -335,8 +347,9 @@ def main(argv=None):
     for cmd in (plan, batch):
         cmd.add_argument('--run-inputs', required=True, type=Path)
         cmd.add_argument('--report', required=True, type=Path)
-    for field in ('plan', 'similar', 'dedup', 'signals'):
+    for field in ('plan', 'similar', 'dedup'):
         plan.add_argument('--' + field, required=True, type=Path)
+    plan.add_argument('--signals', type=Path, help='required when any line uses the signal spark')
     plan.add_argument('--card', action='append', required=True, type=Path)
     plan.add_argument('--max-tokens', type=int, help='override the plan review output token budget')
     batch.add_argument('--rows', required=True, type=Path)

@@ -2,7 +2,7 @@
 name: creative-signals
 description: >-
   Gather real-world creative signals by web search for a generation plan, filtered to the lesson's
-  maths, grade and school audience. Use at generate step 2b or when plans collide with existing questions.
+  maths, grade and school audience. Use at generate step 2b for plan lines whose spark is a signal.
 argument-hint: "[grade] [lesson number] [how many questions]"
 ---
 
@@ -11,8 +11,9 @@ argument-hint: "[grade] [lesson number] [how many questions]"
 **Why this exists.** Plans written from the lesson alone drift to the lesson's own stories and task chains,
 and the plan critic then replaces 4–6 lines in ten (logbook, 2026-10 runs). A question built on a real fact
 gets a context nobody has used, and — if the task comes from the data's own shape — a task chain nobody has
-used. The dedup step ([generate §Copy check](../generate/SKILL.md#copy-check)) is unchanged: signals make a
-collision rare, they never excuse one.
+used. A signal is one of several [sparks](../task-map/SKILL.md#3-choose-squares-then-sparks-step-3), not a requirement:
+choose the task from the task map first. The dedup step ([generate §Copy check](../generate/SKILL.md#copy-check)) is
+unchanged: a new fact alone does not make a new question.
 
 **Who does it.** The writer, after reading the scope card's teaching text (step 2) and before sketching
 `plan-items.yaml` (step 3). Signals are outside the corpus, so they do not break the blind-writer rule.
@@ -20,12 +21,12 @@ Never paste card examples, exercises or live rows into a search.
 
 ## 1. Budget (lean runs)
 
-- Collect **≈1.6×N candidates** (N = planned questions; N=10 → ~16), counting the bank draw toward
-  the quota. Keep **at least one distinct passing signal per planned question**.
-- About **6 web searches and 4 page reads per 10 questions** without a bank draw; scale that budget
+- Collect **≈1.6×N candidates** (N = planned lines whose spark is `signal`; N=10 → ~16), counting the bank draw toward
+  the quota. Keep **at least one distinct passing signal per signal line**.
+- About **6 web searches and 4 page reads per 10 signal lines** without a bank draw; scale that budget
   to the shortfall after drawing. One pass, no re-searching later rounds.
 - **No two lines in a batch share a task chain.** Reusing one signal for two lines is the commonest way to repeat a chain ("halve the span, then mirror a distance" told in two stories). Before running `similar`, write each line's abstract operation chain beside it and compare the lines pairwise.
-- Spread a batch across **at least 3 categories** and use **at least 3 Sri Lankan signals** in ten.
+- With 3 or more signal lines, spread them across **at least 3 categories**, and make **about a third or more Sri Lankan**.
 
 ## 2. Signal categories
 
@@ -99,18 +100,18 @@ in RUN.md and continue with web signals.
   to work out (a scorer: overs left at the required rate; a tea factory: how many bags from a day's plucking;
   a launch team: the time in Sri Lanka). A lesson exercise retold with a cricket story is still a copy
   (Copy check), so the chain must come from the signal.
-- Every plan line in `notes.md` carries `signal: S<k>` and the rubric:
+- Every signal line in `notes.md` carries `signal: S<k>`, and every plan line carries the rubric:
   `· students: <why it is interesting to a student> · teachers: <what it adds for a teacher — a link to
   another subject, a real-world habit, a common misconception>`.
-- Every item in `plan-items.yaml` carries `signal: S<k>` (the `similar` tool and `dedup-sheet.py` ignore it; the
+- Every signal item in `plan-items.yaml` carries `spark: signal` and `signal: S<k>` (the `similar` tool and `dedup-sheet.py` ignore it; the
   plan critic reads it).
-- A line with no fitting signal is not filled with a generic context: drop it, or take the next thin lesson
-  ([Room left and stop rule](../generate/SKILL.md#room-left-and-stop-rule)).
+- A line with no fitting signal takes another spark ([task-map §3](../task-map/SKILL.md#3-choose-squares-then-sparks-step-3)).
+  Never attach a signal that only decorates it.
 
 ## 7. What the plan critics check
 
-The plan critic reads `signals.md` with the plan ([`qgen-critic` §8](../../agents/qgen-critic.md)): every line
-cites a kept signal, the plan uses the fact honestly (§4), the signal is school-appropriate (§3.3) and in scope
+The plan critic reads `signals.md` with the plan ([`qgen-critic` §8](../../agents/qgen-critic.md)): every signal
+line cites a kept signal, the plan uses the fact honestly (§4), the signal is school-appropriate (§3.3) and in scope
 (§3.2). A missing, misused or unsafe signal is a REPLACE, like a copied chain.
 Separately, the [`qgen-accessibility-critic`](../../agents/qgen-accessibility-critic.md) judges §3.5 on every
 plan line before authoring: a line whose setting needs outside knowledge, or whose facts are not all

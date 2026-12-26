@@ -88,6 +88,17 @@ class CritiqueWorkflowTests(unittest.TestCase):
         self.assertEqual(kwargs["vm_mode"], "shared")
         self.assertNotIn("mode", kwargs)
 
+    def test_plan_without_signals_says_none(self):
+        self.run_round({
+            "stage": "plan", "round": 1,
+            "reports": {"plan": str(self.critic / "plan-r1.md"),
+                        "accessibility": str(self.critic / "access/plan-access-r1.md")},
+            "plan": {"items": "/test/plan.yaml", "similar": "/test/similar.json",
+                     "dedup": "/test/dedup.md", "cards": ["/test/card.yaml"]},
+        })
+        for prompt, _ in self.events[2:]:
+            self.assertIn("signals none; ", prompt)
+
     def test_figures_dispatch_both_critics_in_parallel(self):
         self.run_round(self.batch(figures=True))
         registered, parallel, (content, content_args), (diagram, diagram_args) = self.events
