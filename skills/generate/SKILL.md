@@ -479,6 +479,8 @@ same two checkout paths in the critic's spawn prompt.
    - Run `doc get` again first: the reviewer may have clicked Go live since your last copy.
    - Put only the corrected questions in the staged file, each with `needs_human_review: true`. `doc put` keeps the
      others as they are. Never flag live siblings to get past its refusal.
+   - Edit the copies from `doc get`; don't rebuild a subset with `build-staged.py`. A rebuild renumbers `sort_order` from
+     0, `doc put` restores the original positions, and `publish` then refuses because the file differs from the server.
    - Republishing hides a live question until someone clicks Go live, and clears the approvals on changed answers. Tell
      the admin both before you publish, and pass the dry run's `signatures_at_risk` number to `--accept-signatures`.
    - Check a comment's claims about the textbook against the corpus. If they differ, say so. An explicit owner
