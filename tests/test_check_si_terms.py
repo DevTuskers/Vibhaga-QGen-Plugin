@@ -110,7 +110,8 @@ questions:
         for en, good, bad in (("ones", "එක ස්ථානයේ", "එකස්ථානයේ"), ("tens", "දහය ස්ථානයේ", "දස ස්ථානයේ"),
                               ("hundreds", "සිය ස්ථානයේ", "සියස්ථානයේ"),
                               ("thousands", "දහස් ස්ථානයේ", "දහස්ථානයේ"),
-                              ("ten thousands", "දසදහස් ස්ථානයේ", "දස දහස්ථානයේ")):
+                              ("ten thousands", "දසදහස් ස්ථානයේ", "දස දහස්ථානයේ"),
+                              ("ten-thousands", "දසදහස් ස්ථානයේ", "දහස් ස්ථානයේ")):
             with self.subTest(en=en):
                 self.assertEqual(run_tool(doc.format(en, good), "--grade", "6")[0], 0)
                 self.assertEqual(run_tool(doc.format(en, bad), "--grade", "6")[0], 1)

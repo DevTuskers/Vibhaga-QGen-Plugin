@@ -18632,6 +18632,17 @@ terms:
         si: බදු
         sources:
         - maths/grade-10/lessons/13-Percentages.md
+  ten-thousands place:
+    grades:
+      6:
+        alt:
+        - දසදහස් ස්ථාන
+        si: දසදහස් ස්ථානය
+        sources:
+        - owner ruling 2026-12-28 (overrides the textbook spelling)
+        - maths/grade-06/lessons/02-Place-Value.md
+        - maths/grade-06/scope-cards/02-Place-Value.yaml
+    note: alias of ten thousands place
   ten thousands place:
     grades:
       6:
