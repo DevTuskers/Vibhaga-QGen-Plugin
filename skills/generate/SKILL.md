@@ -476,12 +476,22 @@ same two checkout paths in the critic's spawn prompt.
    and flagged publish steps. Put only the corrected question IDs in `$A/ids.json` and use it for
    both publish and proof. If the question is already live, ask an admin to decide whether to
    take it offline before editing. Never clear a flag or sign an answer.
+   - Run `doc get` again first: the reviewer may have clicked Go live since your last copy.
+   - Put only the corrected questions in the staged file, each with `needs_human_review: true`. `doc put` keeps the
+     others as they are. Never flag live siblings to get past its refusal.
+   - Edit the copies from `doc get`; don't rebuild a subset with `build-staged.py`. A rebuild renumbers `sort_order` from
+     0, `doc put` restores the original positions, and `publish` then refuses because the file differs from the server.
+   - Republishing hides a live question until someone clicks Go live, and clears the approvals on changed answers. Tell
+     the admin both before you publish, and pass the dry run's `signatures_at_risk` number to `--accept-signatures`.
+   - Check a comment's claims about the textbook against the corpus. If they differ, say so. An explicit owner
+     ruling still wins; record it in the dictionary as a ruling, not as a textbook citation.
    Run `python3 tools/sql-proof.py q2 <sid> --selected-only --expected <N> --staged "$A/staged.json" --ids-file "$A/ids.json" --out "$A/q2.json"`,
    where `<N>` is the number of corrected IDs. Require `q2: ok`, `q2b: ok`, and `q2c: ok` before
    resolving. The whole-session proof (including the one in `run-gates ship`) expects every
    sibling to still be flagged, so don't use it for corrections in a partially reviewed batch.
 3. Once the correction is verified, run `comments resolve <comment_id> --reply "What was corrected"`
-   with the same tool. If you need clarification instead, run `comments reply <question_id> <comment_id>
+   with the same tool. If you did not follow part of the comment, reply with the reason and leave it open
+   until the reviewer agrees. If you need clarification instead, run `comments reply <question_id> <comment_id>
    --text "What needs clarification?"` and leave the root open. Comment writes use the normal
    logout/Q3 workflow. Keep feedback files private; report counts and any items still open.
 

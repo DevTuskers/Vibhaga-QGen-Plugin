@@ -38,6 +38,16 @@ class CheckContentTests(unittest.TestCase):
         part["approach_si"] = part["approach_si"].replace("{,}", r"\,").replace("සත්‍ය", "තථ්‍ය").replace(" දැඩිවම", "")
         other = {"n": 2, "stem": "$8{,}642$", "stem_si": "සත්‍ය අගය $8{,}642$ වේ."}
         self.assertEqual(list(audit.findings({"questions": [q, other]}, None)), [])
+
+    def test_ungrouped_long_integers_warn_once_per_question(self):
+        q = {"n": 1, "stem": "There are $12345$ beads.", "stem_si": "පබළු $12345$ ක් ඇත."}
+        self.assertEqual(list(audit.findings({"questions": [q]}, None)),
+                         [r"WARN Q1: group digits with \, in 12345"])
+        for number in (r"12\,345", "1234", "10110_2", "10110_{two}", "3.14159", "12345.5"):
+            q = {"n": 1, "stem": f"Read ${number}$.", "stem_si": f"${number}$ කියවන්න."}
+            with self.subTest(number=number):
+                self.assertFalse([x for x in audit.findings({"questions": [q]}, None) if "group digits" in x])
+
     def test_difficulty_and_bilingual_noun_regressions(self):
         q = {"n": 1, "stem": "There are $12$ pins. Remove $3$ pins.",
              "stem_si": "පින් $12$ ක් තිබේ. පින් $3$ ක් ඉවත් කරන්න.",

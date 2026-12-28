@@ -256,6 +256,12 @@ sign. Fix any BLOCKED field in the source and rebuild before shipping. See the
   to the question's context where natural and vary instruction verbs and framing.
   `stem_quality.py` blocks identical or near-identical repeated sub-parts in either language.
 
+- **Group digits in numbers of five or more digits** with `\,`: `$12\,345$`, never `$12345$` or `$12,345$`.
+  Do this in both languages, and also group four-digit numbers in the same question. `check-content.py` warns
+  on an ungrouped number. Leave numbers in another base and codes as they are.
+- **Ask for the right quantity.** The *place value* (ස්ථානීය අගය) of the hundreds place is $100$. The *value
+  represented by* the digit $7$ there (නිරූපිත අගය) is $700$. If the answer is $700$, ask for the value represented.
+
 - ⭐ **Lay the stem and every part out for a phone.** A single newline is a line break; a blank
   line is a paragraph break (`remark-breaks`). One idea or step per paragraph:
 
@@ -319,6 +325,9 @@ The Sinhala side is not a translation of the English. Write it as a Sinhala math
    * *Contextual meaning of "base":* for cones and pyramids in the syllabus, the base is `ආධාරකය` (or `ආධාරක වෘත්තය`); for plane figures and prisms, it is `පාදය`; for containers/tanks/vessels, it is `පතුල` (never translate a container's bottom as `ආධාරකය`).
    * *Formal register:* Always use formal written Sinhala (`නැත`, not spoken `නැහැ`). Never open an approach with announcement prefixes (`පිළිතුර:`, `Answer:`).
    * *Never Sinhala inside KaTeX `\text{}`:* prose and maths are separate nodes (D7, S4 §0.4, S8 §0.8); KaTeX cannot render Sinhala script reliably and it breaks accessibility. `precritic-lint.py` blocks any field with Sinhala in `\text{}`.
+   * *Place names (owner ruling, 2026-12-28):* write two words: `එක ස්ථානය`, `දහය ස්ථානය`, `සිය ස්ථානය`, `දහස් ස්ථානය`,
+     `දසදහස් ස්ථානය`. `දස` is only a prefix (`දසදහස්`), never the tens place. The textbook prints joined forms
+     (`දසස්ථානය`, `දහයස්ථානය`); the ruling wins in questions. For counts write `සිය $4$ ක්, දහය $5$ ක් සහ එක $2$ ක්`.
 2. **Short sentences.** One idea per sentence. Split "… වන අතර එය …" into two sentences: `$3 + 4 = 7$ වේ.` / `$7$, $8$ ට වඩා කුඩා ය.`
 3. **Active verbs.** Prefer active phrasing (`බෙදා දෙයි` / `බෙදා දුන්නේ ය`, `සාදයි` / `සාදා ඇත`, `ගනී`, `නමයි` / `නමා ඇත`) to mechanical passive constructions (`බෙදා දෙනු ලැබේ`, `සාදනු ලැබේ`, `ගනු ලැබේ`, `නමනු ලැබේ`), unless the syllabus or context naturally requires the passive.
 4. **Sinhala word order.** Write the count after the noun with ක්: `පවුල් $3$ක්`, not `$3$ පවුල්`. Units stay in English after their number exactly as in the English stem: `$100$ m ක දිව් පථයක`, never `m $100$ ක පථයක` — a unit symbol before its number is a machine-translation word-order bug. Put the verb last. Ask questions with ද: `… කීය ද?`, `… කුමක් ද?`.

@@ -45,6 +45,7 @@ SMALL_STEP = re.compile(r"\s*(\d{1,2})\s*([+−-])\s*(\d{1,2})\s*=\s*(\d{1,3})\s
 REASONING = re.compile(r"\b(?:why|explain|justify|prove|compare|show that|fewest|minimum|maximum)\b", re.I)
 GROUP_SEPARATOR = r"\\,[ \t]*|\\ |[\u2009\u202f\u00a0]|\{,\}|,"
 GROUPED_INTEGER = re.compile(rf"(?<![\d.,])\d{{1,3}}(?:(?:{GROUP_SEPARATOR})\d{{3}})+(?!\d)")
+UNGROUPED_INTEGER = re.compile(r"(?<![\w.,])\d{5,}(?![\w.]*\w)")
 EXACT_SI = {
     term: re.compile(rf"\b{term}\s+(?:එකතුව|අගය|මුළු\s+අගය)\b") for term in ("තථ්‍ය", "සත්‍ය")
 }
@@ -111,11 +112,12 @@ def findings(doc, grade, draft=False):
         if band in ("medium", "hard") and small_arithmetic_only(nodes):
             yield f"FAIL {path}: only one small addition/subtraction per leaf; use Easy unless the task demands more"
 
-        grouping, exact_terms = set(), set()
+        grouping, exact_terms, ungrouped = set(), set(), set()
         for node, location, prompt_field, trail, has_figure in nodes:
             for field in (prompt_field, "approach", "final"):
                 en, si = node.get(field), node.get(field + "_si")
                 for text in (en or "", si or ""):
+                    ungrouped.update(UNGROUPED_INTEGER.findall(text))
                     for numeral in GROUPED_INTEGER.findall(text):
                         grouping.update("comma" if sep in (",", "{,}") else "space"
                                         for sep in re.findall(GROUP_SEPARATOR, numeral))
@@ -147,6 +149,8 @@ def findings(doc, grade, draft=False):
                         continue
                 for severity, message in spatial.preview_findings(q, trail, grade):
                     yield f"{severity} {location}: {message}"
+        if ungrouped:
+            yield f"WARN {path}: group digits with \\, in {', '.join(sorted(ungrouped))}"
         if len(grouping) > 1:
             yield f"WARN {path}: inconsistent digit grouping (comma and spaced)"
         if len(exact_terms) > 1:
