@@ -158,6 +158,10 @@ this step. Refer to an earlier result by naming its value and meaning, not just 
 - **Bad (EN):** “Multiply the numbers: $7 \times 4 = 28$.” (No rule or reason for multiplying.)
 - **Bad (SI):** “සංඛ්‍යා දෙක ගුණ කරමු: $7 \times 4 = 28$.” (Neither the area rule nor the link to the shape is given.)
 
+**Place-value steps show the reasoning.** To find a digit's place, name the places from the right up to that
+digit, then multiply: `$7 \times 100 = 700$`. To build a number from its places, write one product per line,
+including the zero place, then the full sum.
+
 `run-gates build` checks for opening prose in each approach. This catches calculation-only
 starts, not whether the prose states a correct rule and a meaningful reason; the critic
 must verify both. While working, give calculated quantities their units, or define a

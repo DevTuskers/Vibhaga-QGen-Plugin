@@ -3394,7 +3394,7 @@ phrases:
     pattern: 'English unit symbols after numbers in Sinhala text: $4$ cm, 100 cm = 1 m, kg, g, mm'
     sources:
     - maths/grade-06/lessons/15-Length.md
-purpose: Authoritative English->Sinhala mathematical terminology for Vibhaga question-generation agents. Every si value is cited from Vibhaga-Maths-Corpus (lessons and/or scope-cards), or from an owner ruling where the books print no term. Never source a term from machine translation or external dictionaries — a missing term goes on needs_review.
+purpose: Authoritative English->Sinhala mathematical terminology for Vibhaga question-generation agents. Every si value is cited from Vibhaga-Maths-Corpus (lessons and/or scope-cards), or from an owner ruling where the books print no term or the owner chose a different form. Never source a term from machine translation or external dictionaries — a missing term goes on needs_review.
 schema_version: 1
 suspect_corpus_strings:
 - en: Platonic solid
@@ -10519,9 +10519,11 @@ terms:
     grades:
       6:
         alt:
-        - සියස්ථාන
-        si: සියස්ථානය
+        - සිය ස්ථාන
+        - සියයේ ස්ථාන
+        si: සිය ස්ථානය
         sources:
+        - owner ruling 2026-12-28 (overrides the textbook spelling)
         - maths/grade-06/lessons/02-Place-Value.md
         - maths/grade-06/lessons/03-Mathematical-Operations-on-Whole-Numbers.md
         - maths/grade-06/lessons/14-Types-of-Numbers-and-Number-Patterns.md
@@ -18633,17 +18635,22 @@ terms:
   ten thousands place:
     grades:
       6:
-        si: දස දහස්ථානය
+        alt:
+        - දසදහස් ස්ථාන
+        si: දසදහස් ස්ථානය
         sources:
+        - owner ruling 2026-12-28 (overrides the textbook spelling)
         - maths/grade-06/lessons/02-Place-Value.md
         - maths/grade-06/scope-cards/02-Place-Value.yaml
   tens place:
     grades:
       6:
         alt:
-        - දසස්ථාන
-        si: දසස්ථානය
+        - දහය ස්ථාන
+        - දහයේ ස්ථාන
+        si: දහය ස්ථානය
         sources:
+        - owner ruling 2026-12-28 (overrides the textbook spelling)
         - maths/grade-06/lessons/02-Place-Value.md
         - maths/grade-06/lessons/03-Mathematical-Operations-on-Whole-Numbers.md
         - maths/grade-06/lessons/13-Decimals.md
@@ -19014,9 +19021,10 @@ terms:
     grades:
       6:
         alt:
-        - දහස්ථාන
-        si: දහස්ථානය
+        - දහස් ස්ථාන
+        si: දහස් ස්ථානය
         sources:
+        - owner ruling 2026-12-28 (overrides the textbook spelling)
         - maths/grade-06/lessons/02-Place-Value.md
         - maths/grade-06/lessons/03-Mathematical-Operations-on-Whole-Numbers.md
         - maths/grade-06/lessons/14-Types-of-Numbers-and-Number-Patterns.md
@@ -19789,13 +19797,34 @@ terms:
         sources:
         - maths/grade-10/lessons/03-Fractions.md
     note: alias of unit fraction
+  ones place:
+    grades:
+      6:
+        alt:
+        - එක ස්ථාන
+        si: එක ස්ථානය
+        sources:
+        - owner ruling 2026-12-28 (overrides the textbook spelling)
+        - maths/grade-06/lessons/02-Place-Value.md
+        - maths/grade-06/lessons/03-Mathematical-Operations-on-Whole-Numbers.md
+        - maths/grade-06/lessons/06-Estimation-and-Rounding-Off.md
+        - maths/grade-06/lessons/11-Factors-and-Multiples.md
+        - maths/grade-06/lessons/13-Decimals.md
+        - maths/grade-06/lessons/14-Types-of-Numbers-and-Number-Patterns.md
+        - maths/grade-06/scope-cards/02-Place-Value.yaml
+        - maths/grade-06/scope-cards/03-Mathematical-Operations-on-Whole-Numbers.yaml
+        - maths/grade-06/scope-cards/11-Factors-and-Multiples.yaml
+        - maths/grade-06/scope-cards/13-Decimals.yaml
+        - maths/grade-06/scope-cards/14-Types-of-Numbers-and-Number-Patterns.yaml
+    note: alias of units place
   units place:
     grades:
       6:
         alt:
-        - එකස්ථාන
-        si: එකස්ථානය
+        - එක ස්ථාන
+        si: එක ස්ථානය
         sources:
+        - owner ruling 2026-12-28 (overrides the textbook spelling)
         - maths/grade-06/lessons/02-Place-Value.md
         - maths/grade-06/lessons/03-Mathematical-Operations-on-Whole-Numbers.md
         - maths/grade-06/lessons/06-Estimation-and-Rounding-Off.md
