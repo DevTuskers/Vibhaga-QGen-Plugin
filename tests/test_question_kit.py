@@ -137,6 +137,28 @@ class QuestionKitTest(unittest.TestCase):
             self.assertTrue(kit_figures.two_tiles("Q1", "Tiles are 24 cm by 18 cm.", 24, 18, "Tiles", "Two tiles.", stacked=stacked))
         self.assertTrue(kit_figures.division_ladder("Q2", "A division.", [2, "B"], [["N"], [9], [3]], [(18, 2, 9), (9, 3, 3)], "Division", "A ladder."))
 
+    def test_plane_figure_draws_arcs_and_keeps_angle_labels_at_home(self):
+        import math
+        import kit_figures
+        from vdd_templates import TemplateError
+        rim = lambda r, d: (r * math.cos(math.radians(d)), r * math.sin(math.radians(d)))
+        sector = kit_figures.plane_figure(
+            "Q1", "A sector.", {"O": (0, 0), "A": rim(9, -30), "B": rim(9, 210)}, lines=["OA", "OB"], arcs={"p": ("O", "A", 240)},
+            shade=[["O", "A", "+p", "O"]], angles={"AOB": -1}, labels={"OA": "9 cm", "p": "x cm", "AOB": "240°"}, letters="OAB",
+            derive=[("9 + 9", 18)], title="Sector", desc="A sector.")
+        arc = next(e for e in sector.doc["elements"] if e["type"] == "arc")
+        self.assertAlmostEqual(arc["end"] - arc["start"], 240, 1)
+        self.assertTrue(next(e for e in sector.doc["elements"] if e["type"] == "angleMark")["reflex"])
+        tri = {"A": (0, 0), "B": (8, 0), "C": (2.5, 5)}
+        built = kit_figures.plane_figure("Q2", "A triangle.", tri, lines=["AB", "BC", "CA"], angles={"ABC": 1}, labels={"ABC": "42°"},
+                                         ticks={"AB": 1}, letters="ABC", derive=[("180 - 42", 138)], title="Triangle", desc="A triangle.")
+        at = next(e for e in built.doc["elements"] if e.get("value") == "42°")["at"]
+        home = {k: math.dist(at, v) for k, v in built.anchors.items()}
+        self.assertEqual(min(home, key=home.get), "B")
+        with self.assertRaises(TemplateError):    # no room for a label in such a thin angle
+            kit_figures.plane_figure("Q3", "Thin.", {"A": (0, 0), "B": (9, 0), "C": (9, 1)}, lines=["AB", "BC", "CA"], angles={"BAC": 1},
+                                     labels={"BAC": "6°"}, derive=[("1 + 1", 2)], title="Thin", desc="Thin.")
+
 
 if __name__ == "__main__":
     unittest.main()
