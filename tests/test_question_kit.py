@@ -1,0 +1,117 @@
+"""question-kit.py with a small made-up kit: no lesson text, no model, no network."""
+import importlib.util
+import json
+import sys
+import tempfile
+import unittest
+from contextlib import redirect_stdout
+from io import StringIO
+from pathlib import Path
+
+import yaml
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+KIT = '''
+from question_kit import Kit, leaf, question
+kit = Kit(grade=7, lesson_key="L99", lesson_id="00000000-0000-4000-8000-000000000099", title="Made-up kit")
+for name, band in (("add", "easy"), ("plus", "easy"), ("total", "easy")):
+    kit.skill(name, band=band, source="none", space=[(a, b) for a in range(11, 16) for b in range(21, 26)],
+              core=lambda a, b: [["sum", a, b]], truth=lambda a, b: [len(range(a)) + len(range(b))])
+    for word in ("one", "two"):
+        @kit.scene(name)
+        def _(a, b, name=name, word=word):
+            return question(f"{name} {word} ${a}$ ${b}$", f"එකතුව ${a}$ ${b}$", leaf("", "", [f"Add. ${a} + {b}$"],
+                [f"එකතු කරමු. ${a} + {b}$"], f"${a + b}$", f"${a + b}$", level="R", check=f"{a} + {b} == {a + b}", ans=a + b + BUG))
+'''
+
+
+def load_tool():
+    spec = importlib.util.spec_from_file_location("question_kit", ROOT / "tools" / "question-kit.py")
+    module = importlib.util.module_from_spec(spec)
+    sys.modules["question_kit"] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+def write_kit(folder, bug=0):
+    folder.mkdir(exist_ok=True)
+    path = folder / "kit.py"
+    path.write_text(KIT.replace("BUG", str(bug)), encoding="utf-8")
+    return path
+
+
+def draw(tool, kit, run, seed, n=6):
+    return tool.main(["draw", str(kit), "--n", str(n), "--seed", str(seed), "--run", str(run)])
+
+
+def cores(run):
+    return [json.dumps(c) for d in json.loads((run / "drawn.json").read_text()) for c in d["cores"]]
+
+
+class QuestionKitTest(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        quiet = redirect_stdout(StringIO())
+        quiet.__enter__()
+        self.addCleanup(quiet.__exit__, None, None, None)
+        self.tool, self.tmp = load_tool(), Path(folder.name)
+        self.addCleanup(sys.modules.pop, "question_kit", None)
+
+    def test_batch_has_no_repeat_and_two_per_skill(self):
+        tool, tmp_path = self.tool, self.tmp
+        kit = write_kit(tmp_path)
+        self.assertTrue(draw(tool, kit, tmp_path / "r1", 1) == 0)
+        found = cores(tmp_path / "r1")
+        self.assertTrue(len(found) == len(set(found)) == 6)          # three skills share one fingerprint space
+        rows = yaml.safe_load((tmp_path / "r1" / "content.yaml").read_text(encoding="utf-8"))["questions"]
+        self.assertTrue([r["mechanic"] for r in rows[:3]] != [r["mechanic"] for r in rows[:1]] * 3)
+        self.assertTrue(draw(tool, kit, tmp_path / "r2", 1, n=7) == 1)   # the cap is two per skill
+
+    def test_same_seed_gives_same_questions(self):
+        tool, tmp_path = self.tool, self.tmp
+        kit = write_kit(tmp_path)
+        draw(tool, kit, tmp_path / "a", 5)
+        draw(tool, kit, tmp_path / "b", 5)
+        self.assertTrue((tmp_path / "a/content.yaml").read_text() == (tmp_path / "b/content.yaml").read_text())
+
+    def test_ledger_stops_repeats_until_the_space_is_empty(self):
+        tool, tmp_path = self.tool, self.tmp
+        kit, seen = write_kit(tmp_path), []
+        for seed in range(1, 5):
+            run = tmp_path / f"r{seed}"
+            self.assertTrue(draw(tool, kit, run, seed) == 0)
+            seen += cores(run)
+            self.assertTrue(tool.main(["commit", str(kit), "--run", str(run), "--batch", f"b{seed}"]) == 0)
+            self.assertTrue(tool.main(["commit", str(kit), "--run", str(run), "--batch", f"b{seed}"]) == 1)
+        self.assertTrue(len(seen) == len(set(seen)) == 24)
+        self.assertTrue(draw(tool, kit, tmp_path / "last", 9) == 1)       # one of the 25 is left
+
+    def test_numbers_of_a_live_question_are_blocked(self):
+        tool, tmp_path = self.tool, self.tmp
+        kit = write_kit(tmp_path)
+        (tmp_path / "live.json").write_text('[{"numbers": [11, 21, 99]}]')
+        used = tool.Used(tmp_path)
+        self.assertTrue(("sum", 11, 21) in used and ("sum", 11, 22) not in used)
+
+    def test_audit_catches_a_wrong_answer(self):
+        tool, tmp_path = self.tool, self.tmp
+        self.assertTrue(tool.main(["audit", str(write_kit(tmp_path))]) == 0)
+        self.assertTrue(tool.main(["audit", str(write_kit(tmp_path / "bad", bug=1))]) == 1)
+        self.assertTrue(draw(tool, tmp_path / "bad" / "kit.py", tmp_path / "r", 1) == 1)
+
+    def test_layout_splits_sentences_and_keeps_line_breaks(self):
+        tool = self.tool
+        self.assertTrue(tool.lay_out("One. Two. Three.", 2) == "One. Two.\n\nThree.")
+        self.assertTrue(tool.lay_out("$1$,\n$2$", 1) == "$1$,\n$2$")
+
+    def test_figures_build(self):
+        import kit_figures
+        for stacked in (False, True):
+            self.assertTrue(kit_figures.two_tiles("Q1", "Tiles are 24 cm by 18 cm.", 24, 18, "Tiles", "Two tiles.", stacked=stacked))
+        self.assertTrue(kit_figures.division_ladder("Q2", "A division.", [2, "B"], [["N"], [9], [3]], [(18, 2, 9), (9, 3, 3)], "Division", "A ladder."))
+
+
+if __name__ == "__main__":
+    unittest.main()
