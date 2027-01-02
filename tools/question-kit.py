@@ -28,6 +28,7 @@ import random
 import re
 import sys
 from collections import Counter
+from dataclasses import replace
 from functools import lru_cache
 from pathlib import Path
 
@@ -80,7 +81,7 @@ def leaf(text, text_si, approach, approach_si, final, final_si, *, level, check,
 
 
 def question(stem, stem_si, *leaves, figure=None):
-    """`figure` is a function (figure_id, stem) → {"en": Built, "si": Built}."""
+    """`figure` is a function (figure_id, stem) → {"en": Built, "si": Built}. `draw` names the files."""
     return dict(stem=lay_out(stem, 2), stem_si=lay_out(stem_si, 2), leaves=list(leaves), figure=figure)
 
 
@@ -280,6 +281,11 @@ def order(picked):
     return out
 
 
+def named(built, fid):
+    """The same drawing under the id `fid`, whatever id the kit gave it."""
+    return replace(built, figure_id=fid, claims=re.sub(rf"(?<!\w){re.escape(built.figure_id)}(?!\w)", fid, built.claims))
+
+
 def cmd_draw(kit, path, args):
     picked = choose(kit, Used(path.parent), args.n, args.seed)
     if len(picked) < args.n:
@@ -305,8 +311,8 @@ def cmd_draw(kit, path, args):
                             for j, x in enumerate(q["leaves"])]
         if q["figure"]:
             for side, built in q["figure"](f"Q{n}", q["stem"]).items():
-                fid = f"Q{n}" if side == "en" else f"Q{n}_si"
-                built.write(run / "figures")
+                fid = f"Q{n}" if side == "en" else f"Q{n}.si"    # the name that visual-check looks for
+                named(built, fid).write(run / "figures")
                 figures[fid] = f"figures/{fid}.json"
                 row["figure" if side == "en" else "figure_si"] = fid
         questions.append(row)

@@ -131,6 +131,18 @@ class QuestionKitTest(unittest.TestCase):
         self.assertTrue(tool.lay_out("One. Two. Three.", 2) == "One. Two.\n\nThree.")
         self.assertTrue(tool.lay_out("$1$,\n$2$", 1) == "$1$,\n$2$")
 
+    def test_sinhala_figure_gets_the_name_that_the_gates_expect(self):
+        kit = write_kit(self.tmp / "kit")
+        make = ('figure=lambda f, s: {"en": tiles(f, s, b, a, "Tiles", "Two tiles."), '
+                '"si": tiles(f, s, b, a, "Tiles", "Two tiles.")})')
+        kit.write_text(("from kit_figures import two_tiles as tiles\n" + kit.read_text(encoding="utf-8"))
+                       .replace("ans=a + b + 0))", "ans=a + b + 0), " + make), encoding="utf-8")
+        self.assertEqual(draw(self.tool, kit, self.tmp / "run", 1, n=2), 0)
+        row = yaml.safe_load((self.tmp / "run" / "content.yaml").read_text(encoding="utf-8"))["questions"][0]
+        self.assertEqual((row["figure"], row["figure_si"]), ("Q1", "Q1.si"))
+        claims = (self.tmp / "run" / "figures" / "Q1.si-claims.txt").read_text(encoding="utf-8")
+        self.assertIn("Q1.si", claims)
+
     def test_figures_build(self):
         import kit_figures
         for stacked in (False, True):
