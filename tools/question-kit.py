@@ -110,7 +110,8 @@ class Used:
 
     def __contains__(self, core):
         if core not in self.seen:
-            self.seen[core] = bool(flat(core)) and any(flat(core) <= item for item in self.items)
+            nums = flat(core)
+            self.seen[core] = bool(nums) and any(nums <= item for item in self.items)
         return self.seen[core] or core in self.cores
 
 

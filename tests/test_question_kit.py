@@ -136,6 +136,62 @@ class QuestionKitTest(unittest.TestCase):
         for stacked in (False, True):
             self.assertTrue(kit_figures.two_tiles("Q1", "Tiles are 24 cm by 18 cm.", 24, 18, "Tiles", "Two tiles.", stacked=stacked))
         self.assertTrue(kit_figures.division_ladder("Q2", "A division.", [2, "B"], [["N"], [9], [3]], [(18, 2, 9), (9, 3, 3)], "Division", "A ladder."))
+        # kind, size and extra → items in shapes 1, 2 and 3, counted from the drawn elements
+        for kind, size, extra, first, step in (("chain", 3, 1, 4, 2), ("chain", 4, 0, 4, 3), ("chain", 5, 2, 7, 4), ("chain", 6, 2, 8, 5),
+                                               ("fence", 2, 1, 5, 3), ("columns", 4, 7, 11, 4), ("arms", 3, 0, 4, 3), ("tables", 3, 0, 8, 6)):
+            b = kit_figures.growing_shapes("Q3", "A pattern.", kind, size, extra, "Pattern", "Three shapes.")
+            drawn = sum(e["type"] in ("line", "circle") for e in b.doc["elements"])
+            self.assertEqual(drawn, 3 * first + 3 * step, (kind, size, extra))
+        self.assertIn("-3", kit_figures.number_boxes("Q4", "A sequence.", [12, "?", -3, -18], "Boxes", "A row.").claims)
+
+    def test_pictures_of_base_two(self):
+        import kit_figures as kf
+        text = lambda b: [str(e.get("text", e.get("latex", e.get("tex", "")))).strip("$") for e in b.doc["elements"] if "fontSize" in e]
+        b = kf.on_off_row("Q1", "Lamps.", [1, 0, 1, 1], "Lamps", "Four lamps.")
+        self.assertIn("derive 11 * 1 = 11", b.claims)
+        self.assertEqual(text(b), ["8", "4", "2", "1"])
+        self.assertEqual(text(kf.on_off_row("Q1", "Lamps.", [1, 0, 1], "Lamps", "Three lamps.", values=False)), [])
+        b = kf.remainder_ladder("Q2", "A division.", 13, "Ladder", "A ladder.", hide=(1,))
+        self.assertEqual(text(b), ["2", "13", "2", "6", "1", "2", "3", "?", "2", "1", "1", "0", "1"])
+        self.assertIn("derive 2 * 6 + 1 = 13", b.claims)
+        for rows, answer, sign, squares in ((["1A1", "11"], "1000", "+", 1), (["1101", "110"], None, "-", 0)):
+            b = kf.column_work("Q3", "Columns.", rows, answer, sign, "Columns", "Columns.")
+            self.assertEqual(sum(e["type"] == "polygon" for e in b.doc["elements"]), squares)
+            self.assertEqual(text(b), [*"".join(rows), *(answer or ""), sign])
+
+    def test_pictures_of_fractions(self):
+        import kit_figures as kf
+        b = kf.part_boxes("Q1", "A whole with 6 boxes.", [[[2, 1, 0], [1, 1, 0]]], "Boxes", "Six boxes.")
+        fills = [e["fill"]["color"] for e in b.doc["elements"] if "fill" in e]
+        self.assertEqual([fills.count(c) for c in (kf.DARK, kf.LIGHT, kf.vc.WHITE)], [1, 3, 2])
+        for bends in (False, True):
+            p = kf.stops_on_a_path("Q2", "A path.", [("A", 0), ("B", .25), ("C", .75), ("D", 1)], "Path", "A path.", bends=bends).anchors
+            self.assertAlmostEqual(2 * kf.vc.dist(p["A"], p["B"]), kf.vc.dist(p["B"], p["C"]), places=0)
+        why = kf.stops_on_a_path("Q2", "A path.", [("A", 0), ("B", .25), ("C", .75), ("D", 1)], "Path", "A path.", why="(1/4) / (1/2)").claims
+        self.assertIn("derive (1/4) / (1/2) = 0.500000000000", why)
+        self.assertIn("derive 5 - 2 = 3", kf.marked_tank("Q3", "A tank.", 5, 2, "Tank", "A tank.").claims)
+        self.assertIn("derive 4 * 3 * 2 = 24", kf.cut_again("Q4", "A sheet.", 4, 3, 2, 1, "Sheet", "A sheet.").claims)
+        self.assertTrue(kf.done_from_both_ends("Q5", "A wall.", .25, .5, "Wall", "A wall."))
+
+    def test_percentage_bars_and_price_tag(self):
+        import kit_figures as kf
+        b = kf.part_bars("Q1", "Two bars.", [("(1)", [(100, r"100\%", "blue")]), ("(2)", [(80, "", "blue"), (20, r"20\%", "gap")])], [("100 - 20", 80)], "Bars", "Two bars.")
+        self.assertIn("derive 100 - 20 = 80", b.claims)
+        self.assertTrue(kf.part_bars("Q2", "A bar.", [("", [(30, "30", "green", "150"), (4, "", "grey", "4"), (6, "", "blue", "6")])], [("30 + 4 + 6", 40)], "Bar", "One bar."))
+        self.assertTrue(kf.part_bars("Q4", "Two bars.", [("(1)", [(90, "90", "blue")]), ("(2)", [(120, "?", "orange")])], [("90 + 30", 120)], "Bars", "Two bars.", ref=90))
+        self.assertIn("derive 1500 / 100 = 15", kf.price_tag("Q3", "A tag.", r"1\,500", r"-15\%", [("1500 / 100", 15)], "Tag", "A tag.").claims)
+
+    def test_area_plan(self):
+        import kit_figures as kf
+        b = kf.area_plan("Q1", "A rectangle.", [(0, 0, 100, 90, "blue"), (100, 0, 50, 90, "green"), (0, 90, 150, 40, "gap")],
+                         [("t", 0, 100, 0, "x"), ("t", 100, 150, 0, "8"), ("l", 0, 90, 0, "x + 11"), ("r", 90, 130, 150, "6")], [("6 + 8", 14)], "Plan", "Three parts.",
+                         cells=[(0, 0, 100, 90, "x^2"), (100, 0, 50, 90, "8x")], cuts=[(0, 45, 100, 45)])
+        els = b.doc["elements"]
+        self.assertIn("derive 6 + 8 = 14", b.claims)
+        self.assertEqual(sum(e["type"] == "polygon" for e in els), 3)
+        self.assertEqual(sum(e.get("stroke", {}).get("style") == "dashed" for e in els), 2)
+        wide = next(e for e in els if e.get("latex") == "x + 11")
+        self.assertLess(wide["at"][0], min(x for e in els if e["type"] == "polygon" for x, _ in e["points"]) - 30)
 
     def test_solid_figures_build(self):
         import kit_figures as k
