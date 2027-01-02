@@ -173,6 +173,20 @@ class QuestionKitTest(unittest.TestCase):
         row = k.round_solid("Q1", "x", [("cup", 6, 14), ("beside", 4), ("cylinder", 4, 12)], {"r": "6 cm", "h": "14 cm", "r2": "4 cm", "h2": "12 cm"}, "S", "S.")
         xs = {e["id"]: [q[0] for q in e["points"]] for e in row.doc["elements"] if e["id"] in ("rim0", "rim2")}
         self.assertLess(max(xs["rim0"]), min(xs["rim2"]))                            # the pieces stand side by side
+        style = lambda b: {e["id"]: e.get("stroke", {}).get("style") for e in b.doc["elements"]}
+        height = lambda b, name, end: next(e for e in b.doc["elements"] if e["id"] == name)["points"][end][1]
+        mould = k.square_pyramid("Q1", "x", 10, 12, {"a": "10 cm", "l": "13 cm", "h": "h"}, "S", "S.", turned=True)
+        self.assertGreater(height(mould, "VA", 0), height(mould, "VA", 1))             # the apex is below the opening
+        self.assertTrue(all(style(mould)[e] != "dashed" for e in ("AB", "BC", "CD", "DA", "VC")) and style(mould)["VDout"] == "dashed")
+        self.assertRaises(ValueError, k.square_pyramid, "Q1", "x", 20, 5, {}, "S", "S.", turned=True)
+        packed = k.square_pyramid("Q1", "x", 10, 14, {}, "S", "S.", boxed=True)
+        self.assertEqual([style(packed)[f"wall{i}"] == "dashed" for i in range(4)], [False, False, False, True])
+        for turn in (150, 190, 216, 290):                                            # the text of a large sector stands inside it, not in the gap
+            cut = {e["id"]: e for e in k.paper_sector("Q1", "x", 30, turn, {"l": "30 cm"}, "S", "S.").doc["elements"]}
+            (cx, cy), (qx, qy), (lx, ly) = *cut["CQ"]["points"], cut["lab1"]["at"]
+            self.assertEqual(((qx - cx) * (ly - cy) - (qy - cy) * (lx - cx)) < 0, turn > 180)
+        jar = k.round_solid("Q1", "x", [("cylinder", 20, 26), ("beside", 8), ("sphere", 6)], {"r": "20 cm", "r2": "6 cm"}, "S", "S.", water=16)
+        self.assertTrue({"wfront0", "wback0"} <= ids(jar) and "shaded" not in jar.claims)
         from vdd_variation import repeated_figures       # the same solid twice in one run: another view, never the same picture
         for draw in (lambda q: k.round_solid(q, "x", [("sphere", 7)], {"r": "r"}, "S", "S."), lambda q: k.round_solid(q, "x", [("cone", 7, 9)], {"l": "l", "h": "h"}, "S", "S."),
                      lambda q: k.square_pyramid(q, "x", 10, 12, {"h": "h"}, "S", "S."), lambda q: k.pyramid_net(q, "x", 10, 25, {"l": "l"}, "S", "S."),

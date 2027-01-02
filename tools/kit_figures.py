@@ -260,7 +260,7 @@ def round_solid(fid, stem, parts, labels, title, desc, paint=None, water=None):
            one above the other · ("beside", size) the same, but the next piece stands on the right, on the same floor
     labels: {name: text} with r, d, h, l (add the number of the part, from 0, when it is not the only or first
            one: "h1"), R (inner radius of a shell or hole), H = total height, depth = `paint`, `water` or a drilled hole.
-    paint: coloured top part of a sphere or dome, measured down from the top · water: depth of water in a cup; with a painted
+    paint: coloured top part of a sphere or dome, measured down from the top · water: depth of water in a cup or a cylinder; with a painted
     sphere, any value draws the water line on which the painted part floats."""
     arms = (-52, -20, -75, -36, -64, -8, -88, -44, -28) if any(p[0] == "sphere" for p in parts) else (-52,)
     views = [(flat, move, arm) for arm in arms for flat in (FLAT, .19, .35) for move in (None, MIRROR)]
@@ -364,6 +364,12 @@ def _round_solid(fid, stem, parts, labels, title, desc, paint, water, flat, move
             if open_top or (parts[i + 1][1] * k < r - 1):
                 f.ellipse(f"rim{i}", (0.0, top), r, 0, 360)
             f.label(h_txt, (r, y), (r, top), (1, 0))
+            if what == "cylinder" and water:
+                m = (0.0, y - water * k)
+                low = f.ellipse(f"wfloor{i}", o, r, 0, 180)
+                f.el.pop()                              # the floor is drawn already; only its points are needed
+                f.shade(f.ellipse(f"wfront{i}", m, r, 0, 180) + low[::-1], WATER)
+                f.ellipse(f"wback{i}", m, r, 180, 360, dashed=True)
             if what == "tin":
                 f.el.append(vc.circle((0.0, y - h / 2), r, id=f"ball{i}"))
                 f.ellipse(f"ballf{i}", (0.0, y - h / 2), r, 0, 180)
@@ -447,14 +453,15 @@ def _round_solid(fid, stem, parts, labels, title, desc, paint, water, flat, move
     return f.built("round_solid", fid, stem, shown, title, desc)
 
 
-def square_pyramid(fid, stem, a, h, labels, title, desc):
+def square_pyramid(fid, stem, a, h, labels, title, desc, turned=False, boxed=False):
     """A right pyramid on a square base with side a and height h, seen from the front and the right.
-    labels: a, h, l (height of a side face, to the middle of an edge), e (slant edge). V, O, M, B, C are the drawn points."""
+    labels: a, h, l (height of a side face, to the middle of an edge), e (slant edge). V, O, M, B, C are the drawn points.
+    turned: the open square on top and the apex below, as for a mould. boxed: inside the cuboid with the same base and height."""
     views = [(way, move) for way in ((.42, .30), (.30, .38), (.54, .24)) for move in (None, MIRROR)]
-    return _fresh(fid, views, lambda *view: _square_pyramid(fid, stem, a, h, labels, title, desc, *view))
+    return _fresh(fid, views, lambda *view: _square_pyramid(fid, stem, a, h, labels, title, desc, turned, boxed, *view))
 
 
-def _square_pyramid(fid, stem, a, h, labels, title, desc, way, move):
+def _square_pyramid(fid, stem, a, h, labels, title, desc, turned, boxed, way, move):
     f = _Solid(move=move)
     dx, dy = way
     k = min(225 / (a * (1 + dx)), 215 / (h + a * dy / 2))
@@ -464,12 +471,25 @@ def _square_pyramid(fid, stem, a, h, labels, title, desc, way, move):
     A, B = (0.0, 0.0), (s, 0.0)
     C, D = (s + s * dx, -s * dy), (s * dx, -s * dy)
     O, M = ((A[0] + C[0]) / 2, (A[1] + C[1]) / 2), ((B[0] + C[0]) / 2, (B[1] + C[1]) / 2)
-    V = (O[0], O[1] - h * k)
+    V = (O[0], O[1] + (h * k if turned else -h * k))
     f.named("AB", A, B)
     for name, p, q in (("BC", B, C), ("VA", V, A), ("VB", V, B), ("VC", V, C)):
         f.named(name, p, q)
-    for name, p, q in (("CD", C, D), ("DA", D, A), ("VD", V, D)):
-        f.named(name, p, q, dashed=True)
+    for name, p, q in (("CD", C, D), ("DA", D, A)):
+        f.named(name, p, q, dashed=not turned)
+    if turned:                                      # the back edge is seen through the opening, then the front face hides it
+        if (1 + dx) * (h * k - s * dy / 2) <= 1.1 * (1 - dx) * (h * k + s * dy / 2):
+            raise ValueError("square_pyramid: too flat to draw turned over in this view")
+        P = vc.lerp(D, V, s * dy / (s * dy / 2 + h * k))
+        f.line("VDin", D, P)
+        f.line("VDout", P, V, dashed=True)
+    else:
+        f.named("VD", V, D, dashed=True)
+    if boxed:
+        up = [(x, y - h * k) for x, y in (A, B, C, D)]
+        for i, (low, high) in enumerate(zip((A, B, C, D), up)):
+            f.line(f"wall{i}", low, high, dashed=i == 3, width=1.4)
+            f.line(f"lid{i}", high, up[(i + 1) % 4], width=1.4)
     if "h" in labels:
         f.named("VO", V, O, dashed=True)
         f.named("OM", O, M, dashed=True)
@@ -479,9 +499,10 @@ def _square_pyramid(fid, stem, a, h, labels, title, desc, way, move):
         f.named("VM", V, M)
         f.label(labels["l"], V, M, (1, 0), beside=False, ts=(.5, .58, .42, .34))
     f.label(labels.get("e"), V, A, (-1, -.5))
-    f.label(labels.get("a"), A, B, (0, 1))
+    f.label(labels.get("a"), *((C, D, (0, -1)) if turned else (A, B, (0, 1))))
     f.ratio(stem, "VO", "AB", h, a) if "h" in labels else None
-    return f.built("square_pyramid", fid, stem, "a right pyramid on a square base", title, desc)
+    what = "a right pyramid on a square base" + (", turned over, with its open square on top" if turned else ", inside a cuboid of the same base and height" if boxed else "")
+    return f.built("square_pyramid", fid, stem, what, title, desc)
 
 
 def pyramid_net(fid, stem, a, l, labels, title, desc):
@@ -525,7 +546,7 @@ def paper_sector(fid, stem, radius, angle, labels, title, desc):
 def _paper_sector(fid, stem, radius, angle, labels, title, desc, turn):
     f = _Solid()
     f.used.discard("dashed")
-    R = 150 if angle <= 180 else 118
+    R = 150 if angle <= 180 else 140
     up = turn - 90
     a0, a1 = up - angle / 2, up + angle / 2
     C = (0.0, 0.0)
@@ -542,6 +563,7 @@ def _paper_sector(fid, stem, radius, angle, labels, title, desc, turn):
             d = 24 + 12 + 20 * abs(bx) + 9 * abs(by)
             f.el.append(vc.text((bx * d, by * d), labels["angle"]))
         f.claims.append((f'label "{labels["angle"]}" names C', "inferred", "the angle of the sector"))
-    f.label(labels.get("l"), C, Q, (math.cos(math.radians(a1 + 90)), math.sin(math.radians(a1 + 90))), ts=(.7, .62, .8, .55))
+    out = a1 + (90 if angle <= 180 else -90)            # in a large sector the text goes inside: in the gap it would seem to name the gap
+    f.label(labels.get("l"), C, Q, (math.cos(math.radians(out)), math.sin(math.radians(out))), ts=(.7, .62, .8, .55) if angle <= 180 else (.6, .52, .44, .36, .28, .2, .12))
     f.label(labels.get("arc"), vc.polar(C, R, up - 3), vc.polar(C, R, up + 3), vc.polar((0, 0), 1, up), ts=(.5,))
     return f.built("paper_sector", fid, stem, f"a sector of a circle with an angle of {angle:g} degrees", title, desc)
