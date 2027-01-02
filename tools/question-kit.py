@@ -28,6 +28,7 @@ import random
 import re
 import sys
 from collections import Counter
+from functools import lru_cache
 from pathlib import Path
 
 import yaml
@@ -122,6 +123,14 @@ def usable(skill, used):
             and any(only is None or only(*p) for _, only in skill["scenes"])]
 
 
+@lru_cache
+def gate(name):
+    spec = importlib.util.spec_from_file_location(name.replace("-", "_"), TOOLS / f"{name}.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
 def numbers(text):
     return sorted(re.findall(r"\d+", text))
 
@@ -134,6 +143,16 @@ def problems(skill, p, q) -> list[str]:
         out.append(f"answers {[x['ans'] for x in q['leaves']]} but truth {truth}")
     if not {x["level"] for x in q["leaves"]} <= LEVELS[skill["band"]]:
         out.append("level outside the band")
+    answers = gate("check-answers")
+    for i, x in enumerate(q["leaves"]):
+        if x["check"] and not answers.NONE_CHECK.fullmatch(x["check"]):
+            try:
+                if answers.evaluate_check(x["check"], skill["name"])[1] is not True:
+                    out.append(f"{i}.check is not true: {x['check']}")
+            except Exception as exc:  # a refused check must be reported, whatever the reason
+                out.append(f"{i}.check refused: {exc}")
+        out += [f"{i}.{field}: false working {link}" for field, status, link
+                in answers.check_worked_math(x["approach"], x["approach_si"]) if status == "false"]
     texts = [("stem", q["stem"], q["stem_si"])] if q["stem"] else []
     for i, x in enumerate(q["leaves"]):
         texts += [(f"{i}.{k}", x[k], x[k + "_si"]) for k in TEXT if x[k]]
@@ -146,7 +165,9 @@ def problems(skill, p, q) -> list[str]:
             out.append(f"{where}: Sinhala inside maths")
         if en.count("$") % 2 or si.count("$") % 2:
             out.append(f"{where}: unpaired $")
-    return out
+    fields = [{"id": where, "field": "question_text" if where == "stem" else f"sq:{where}".replace(".", ":"),
+               "text": text} for where, en, si in texts for text in (en, si)]
+    return out + [line for line in gate("check-layout").findings(fields)[0] if line.startswith("FAIL")]
 
 
 def cmd_count(kit, path, _args):
@@ -159,7 +180,11 @@ def cmd_count(kit, path, _args):
         total += min(n, 1000)
         print(f"{s['name']:20}{s['band']:8}{len(s['scenes']):>7}{n:>11}  {s['source']}")
     print(f"{len(kit.skills)} skills · {sum(len(s['scenes']) for s in kit.skills.values())} scenes · "
-          f"{len(every)} different fingerprints left ({total} questions with at most 1000 from one skill)")
+          f"{len(every)} different fingerprints left ({total} with at most 1000 from one skill)")
+    words = [s["name"] for s in kit.skills.values() if not any(flat(c) for p in s["space"][:20] for c in cores_of(s, p))]
+    if words:
+        print(f"Not checked against live.json or textbook.json, because the fingerprint holds no number of its own "
+              f"(list what is already used in the kit): {', '.join(words)}")
     return 0
 
 
