@@ -136,6 +136,120 @@ class QuestionKitTest(unittest.TestCase):
         for stacked in (False, True):
             self.assertTrue(kit_figures.two_tiles("Q1", "Tiles are 24 cm by 18 cm.", 24, 18, "Tiles", "Two tiles.", stacked=stacked))
         self.assertTrue(kit_figures.division_ladder("Q2", "A division.", [2, "B"], [["N"], [9], [3]], [(18, 2, 9), (9, 3, 3)], "Division", "A ladder."))
+        # kind, size and extra → items in shapes 1, 2 and 3, counted from the drawn elements
+        for kind, size, extra, first, step in (("chain", 3, 1, 4, 2), ("chain", 4, 0, 4, 3), ("chain", 5, 2, 7, 4), ("chain", 6, 2, 8, 5),
+                                               ("fence", 2, 1, 5, 3), ("columns", 4, 7, 11, 4), ("arms", 3, 0, 4, 3), ("tables", 3, 0, 8, 6)):
+            b = kit_figures.growing_shapes("Q3", "A pattern.", kind, size, extra, "Pattern", "Three shapes.")
+            drawn = sum(e["type"] in ("line", "circle") for e in b.doc["elements"])
+            self.assertEqual(drawn, 3 * first + 3 * step, (kind, size, extra))
+        self.assertIn("-3", kit_figures.number_boxes("Q4", "A sequence.", [12, "?", -3, -18], "Boxes", "A row.").claims)
+
+    def test_pictures_of_base_two(self):
+        import kit_figures as kf
+        text = lambda b: [str(e.get("text", e.get("latex", e.get("tex", "")))).strip("$") for e in b.doc["elements"] if "fontSize" in e]
+        b = kf.on_off_row("Q1", "Lamps.", [1, 0, 1, 1], "Lamps", "Four lamps.")
+        self.assertIn("derive 11 * 1 = 11", b.claims)
+        self.assertEqual(text(b), ["8", "4", "2", "1"])
+        self.assertEqual(text(kf.on_off_row("Q1", "Lamps.", [1, 0, 1], "Lamps", "Three lamps.", values=False)), [])
+        b = kf.remainder_ladder("Q2", "A division.", 13, "Ladder", "A ladder.", hide=(1,))
+        self.assertEqual(text(b), ["2", "13", "2", "6", "1", "2", "3", "?", "2", "1", "1", "0", "1"])
+        self.assertIn("derive 2 * 6 + 1 = 13", b.claims)
+        for rows, answer, sign, squares in ((["1A1", "11"], "1000", "+", 1), (["1101", "110"], None, "-", 0)):
+            b = kf.column_work("Q3", "Columns.", rows, answer, sign, "Columns", "Columns.")
+            self.assertEqual(sum(e["type"] == "polygon" for e in b.doc["elements"]), squares)
+            self.assertEqual(text(b), [*"".join(rows), *(answer or ""), sign])
+
+    def test_pictures_of_fractions(self):
+        import kit_figures as kf
+        b = kf.part_boxes("Q1", "A whole with 6 boxes.", [[[2, 1, 0], [1, 1, 0]]], "Boxes", "Six boxes.")
+        fills = [e["fill"]["color"] for e in b.doc["elements"] if "fill" in e]
+        self.assertEqual([fills.count(c) for c in (kf.DARK, kf.LIGHT, kf.vc.WHITE)], [1, 3, 2])
+        for bends in (False, True):
+            p = kf.stops_on_a_path("Q2", "A path.", [("A", 0), ("B", .25), ("C", .75), ("D", 1)], "Path", "A path.", bends=bends).anchors
+            self.assertAlmostEqual(2 * kf.vc.dist(p["A"], p["B"]), kf.vc.dist(p["B"], p["C"]), places=0)
+        why = kf.stops_on_a_path("Q2", "A path.", [("A", 0), ("B", .25), ("C", .75), ("D", 1)], "Path", "A path.", why="(1/4) / (1/2)").claims
+        self.assertIn("derive (1/4) / (1/2) = 0.500000000000", why)
+        self.assertIn("derive 5 - 2 = 3", kf.marked_tank("Q3", "A tank.", 5, 2, "Tank", "A tank.").claims)
+        self.assertIn("derive 4 * 3 * 2 = 24", kf.cut_again("Q4", "A sheet.", 4, 3, 2, 1, "Sheet", "A sheet.").claims)
+        self.assertTrue(kf.done_from_both_ends("Q5", "A wall.", .25, .5, "Wall", "A wall."))
+
+    def test_percentage_bars_and_price_tag(self):
+        import kit_figures as kf
+        b = kf.part_bars("Q1", "Two bars.", [("(1)", [(100, r"100\%", "blue")]), ("(2)", [(80, "", "blue"), (20, r"20\%", "gap")])], [("100 - 20", 80)], "Bars", "Two bars.")
+        self.assertIn("derive 100 - 20 = 80", b.claims)
+        self.assertTrue(kf.part_bars("Q2", "A bar.", [("", [(30, "30", "green", "150"), (4, "", "grey", "4"), (6, "", "blue", "6")])], [("30 + 4 + 6", 40)], "Bar", "One bar."))
+        self.assertTrue(kf.part_bars("Q4", "Two bars.", [("(1)", [(90, "90", "blue")]), ("(2)", [(120, "?", "orange")])], [("90 + 30", 120)], "Bars", "Two bars.", ref=90))
+        self.assertIn("derive 1500 / 100 = 15", kf.price_tag("Q3", "A tag.", r"1\,500", r"-15\%", [("1500 / 100", 15)], "Tag", "A tag.").claims)
+
+    def test_area_plan(self):
+        import kit_figures as kf
+        b = kf.area_plan("Q1", "A rectangle.", [(0, 0, 100, 90, "blue"), (100, 0, 50, 90, "green"), (0, 90, 150, 40, "gap")],
+                         [("t", 0, 100, 0, "x"), ("t", 100, 150, 0, "8"), ("l", 0, 90, 0, "x + 11"), ("r", 90, 130, 150, "6")], [("6 + 8", 14)], "Plan", "Three parts.",
+                         cells=[(0, 0, 100, 90, "x^2"), (100, 0, 50, 90, "8x")], cuts=[(0, 45, 100, 45)])
+        els = b.doc["elements"]
+        self.assertIn("derive 6 + 8 = 14", b.claims)
+        self.assertEqual(sum(e["type"] == "polygon" for e in els), 3)
+        self.assertEqual(sum(e.get("stroke", {}).get("style") == "dashed" for e in els), 2)
+        wide = next(e for e in els if e.get("latex") == "x + 11")
+        self.assertLess(wide["at"][0], min(x for e in els if e["type"] == "polygon" for x, _ in e["points"]) - 30)
+
+    def test_solid_figures_build(self):
+        import kit_figures as k
+        labels = lambda **kw: {n: str(v) for n, v in kw.items()}
+        drawn = [k.round_solid("Q1", "r 7 cm, h 24 cm", parts, labels(**names), "Solid", "A solid.", **more) for parts, names, more in (
+            ([("cone", 7, 24)], dict(r="7 cm", h="24 cm", l="l"), {}), ([("cone", 35, 12)], dict(d="70 cm", h="12 cm", l="37 cm"), {}),
+            ([("sphere", 14)], dict(r="14 cm"), {}), ([("sphere", 21)], dict(r="21 cm", depth="5 cm"), dict(paint=5)),
+            ([("dome", 9)], dict(d="18 cm"), {}), ([("bowl", 9)], dict(r="9 cm"), {}), ([("shell", 21, 17.5)], dict(r="21 cm", R="17.5 cm"), {}),
+            ([("bowl", 21), ("cone", 21, 20)], dict(r="21 cm", H="41 cm", l1="l"), {}),
+            ([("cylinder", 7, 10), ("cone", 7, 24)], dict(r="7 cm", h="10 cm", h1="24 cm"), {}),
+            ([("cylinder", 7, 20), ("dome", 7)], dict(r="7 cm", h="20 cm", H="27 cm"), {}),
+            ([("cup", 21, 28)], dict(r="21 cm", h="28 cm", depth="8 cm"), dict(water=8)),
+            ([("bowl", 14), ("gap", 12), ("dome", 14)], dict(r="14 cm"), {}))]
+        drawn += [k.square_pyramid("Q2", "a 10 cm, h 12 cm", 10, 12, labels(a="10 cm", h="12 cm", l="13 cm"), "Pyramid", "A pyramid."),
+                  k.square_pyramid("Q2", "a 16 cm", 16, 10, labels(a="16 cm", e="17 cm"), "Pyramid", "A pyramid."),
+                  k.pyramid_net("Q3", "a 10 cm", 10, 25, labels(a="10 cm", l="25 cm"), "Net", "A net."),
+                  k.pyramid_net("Q3", "a 20 cm", 20, 11, labels(a="20 cm", w="42 cm"), "Net", "A net.")]
+        drawn += [k.paper_sector("Q4", "30 cm", 30, t, labels(l="30 cm", angle=f"{t}°"), "Sector", "A sector.") for t in (60, 120, 216, 300)]
+        self.assertIn("ratio len VO / len OR = 3.4286", drawn[0].claims)
+        self.assertTrue(all("dashed" in json.dumps(d.doc) for d in drawn[:14]))      # hidden edges
+        for bad in (lambda: k.round_solid("Q1", "x", [("cone", 10, 2)], {}, "S", "S."), lambda: k.square_pyramid("Q1", "x", 10, 3, {}, "S", "S."),
+                    lambda: k.paper_sector("Q1", "x", 30, 45, {}, "S", "S.")):
+            self.assertRaises(ValueError, bad)
+        drilled = k.round_solid("Q1", "x", [("drilled", 10, 24, 6, 16)], {"r": "10 cm", "h": "24 cm", "R": "6 cm", "depth": "16 cm"}, "S", "S.")
+        self.assertEqual({"holeL0", "holeR0", "deep0"}, {e["id"] for e in drilled.doc["elements"] if e.get("stroke", {}).get("style") == "dashed"} & {"holeL0", "holeR0", "deep0"})
+        k.round_solid("Q1", "x", [("tin", 7, 14)], {}, "S", "S.")
+        self.assertIn("ℓ", [e.get("value") for e in drawn[0].doc["elements"]])       # a plain l looks like the number 1
+        ids = lambda b: {e["id"] for e in b.doc["elements"]}
+        self.assertIn("cen0", ids(drawn[6]))                                         # the centre of a thick bowl
+        afloat = k.round_solid("Q1", "x", [("sphere", 21)], {"depth": "5 cm"}, "S", "S.", paint=5, water=1)
+        self.assertTrue({"waterL", "waterR"} <= ids(afloat) and not {"waterL", "waterR"} & ids(drawn[3]))
+        two = k.round_solid("Q1", "7 cm, 5 cm and 12 cm", [("dome", 7), ("gap", 3), ("cone", 5, 12)], {"r": "7 cm", "h2": "12 cm"}, "S", "S.")
+        self.assertNotIn("ratio", two.claims)                                        # the letter O belongs to one piece only
+        self.assertEqual(2, sum(i.startswith("OR") for i in ids(two)))               # yet each piece shows its radius
+        row = k.round_solid("Q1", "x", [("cup", 6, 14), ("beside", 4), ("cylinder", 4, 12)], {"r": "6 cm", "h": "14 cm", "r2": "4 cm", "h2": "12 cm"}, "S", "S.")
+        xs = {e["id"]: [q[0] for q in e["points"]] for e in row.doc["elements"] if e["id"] in ("rim0", "rim2")}
+        self.assertLess(max(xs["rim0"]), min(xs["rim2"]))                            # the pieces stand side by side
+        style = lambda b: {e["id"]: e.get("stroke", {}).get("style") for e in b.doc["elements"]}
+        height = lambda b, name, end: next(e for e in b.doc["elements"] if e["id"] == name)["points"][end][1]
+        mould = k.square_pyramid("Q1", "x", 10, 12, {"a": "10 cm", "l": "13 cm", "h": "h"}, "S", "S.", turned=True)
+        self.assertGreater(height(mould, "VA", 0), height(mould, "VA", 1))             # the apex is below the opening
+        self.assertTrue(all(style(mould)[e] != "dashed" for e in ("AB", "BC", "CD", "DA", "VC")) and style(mould)["VDout"] == "dashed")
+        self.assertRaises(ValueError, k.square_pyramid, "Q1", "x", 20, 5, {}, "S", "S.", turned=True)
+        packed = k.square_pyramid("Q1", "x", 10, 14, {}, "S", "S.", boxed=True)
+        self.assertEqual([style(packed)[f"wall{i}"] == "dashed" for i in range(4)], [False, False, False, True])
+        for turn in (150, 190, 216, 290):                                            # the text of a large sector stands inside it, not in the gap
+            cut = {e["id"]: e for e in k.paper_sector("Q1", "x", 30, turn, {"l": "30 cm"}, "S", "S.").doc["elements"]}
+            (cx, cy), (qx, qy), (lx, ly) = *cut["CQ"]["points"], cut["lab1"]["at"]
+            self.assertEqual(((qx - cx) * (ly - cy) - (qy - cy) * (lx - cx)) < 0, turn > 180)
+        jar = k.round_solid("Q1", "x", [("cylinder", 20, 26), ("beside", 8), ("sphere", 6)], {"r": "20 cm", "r2": "6 cm"}, "S", "S.", water=16)
+        self.assertTrue({"wfront0", "wback0"} <= ids(jar) and "shaded" not in jar.claims)
+        from vdd_variation import repeated_figures       # the same solid twice in one run: another view, never the same picture
+        for draw in (lambda q: k.round_solid(q, "x", [("sphere", 7)], {"r": "r"}, "S", "S."), lambda q: k.round_solid(q, "x", [("cone", 7, 9)], {"l": "l", "h": "h"}, "S", "S."),
+                     lambda q: k.square_pyramid(q, "x", 10, 12, {"h": "h"}, "S", "S."), lambda q: k.pyramid_net(q, "x", 10, 25, {"l": "l"}, "S", "S."),
+                     lambda q: k.paper_sector(q, "x", 30, 120, {"l": "l"}, "S", "S.")):
+            docs = [(f"Q{i}", draw(f"Q{i}").doc) for i in range(1, 5)]
+            self.assertEqual(repeated_figures(docs), [])
+            self.assertEqual(draw("Q1").doc, docs[0][1])
 
     def test_plane_figure_draws_arcs_and_keeps_angle_labels_at_home(self):
         import math

@@ -492,6 +492,8 @@ def check_worked_math(approach, approach_si):
                         ok = round_half_up(a, -exponent) == b
                     else:
                         ok = abs(a - b) <= 4 * max(math.ulp(a), math.ulp(b))
+                        if not ok and abs(a - b) < 1e-9:    # 7.7 - 7.3 = 0.4 is true, but not in binary
+                            ok = _worked_value(left, exact=True) == _worked_value(right, exact=True)
                 except (Refuse, ArithmeticError, SyntaxError, ValueError, TypeError, RecursionError):
                     yield field, "unchecked", link
                 else:
