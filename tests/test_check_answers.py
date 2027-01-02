@@ -4,6 +4,7 @@
 Synthetic content.yaml files only — the evaluator is the unit under test: the whitelist,
 the True verdict, and the `final`-number coverage warn.
 """
+import importlib.util
 import subprocess
 import sys
 import tempfile
@@ -78,6 +79,13 @@ class CheckAnswersTest(unittest.TestCase):
             self.assertIn("FAIL Q1.approach: false worked arithmetic", r.stdout)
             self.assertIn("UNCHECKED Q1.approach_si:", r.stdout)
             self.assertIn("worked arithmetic: 2 checked · 1 false · 1 unchecked", r.stdout)
+
+    def test_true_decimal_subtraction_is_not_called_false(self):
+        tool = importlib.util.spec_from_file_location("check_answers_decimals", TOOL)
+        module = importlib.util.module_from_spec(tool)
+        tool.loader.exec_module(module)
+        found = [status for _, status, _ in module.check_worked_math("$7.7 - 7.3 = 0.4$ and $7.7 - 7.3 = 0.41$", "")]
+        self.assertEqual(found, ["ok", "false"])
 
     def test_true_check_passes(self):
         with tempfile.TemporaryDirectory() as td:
