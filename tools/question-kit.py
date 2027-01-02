@@ -210,6 +210,12 @@ def cmd_audit(kit, _path, args):
                     bad += 1
                     shown[s['name'], i] += 1
                     if shown[s['name'], i] <= 2: print(f"FAIL {s['name']} scene {i} {p}: {msg}")
+        truths = [s["truth"](*p) for p in rng.sample(s["space"], min(500, len(s["space"])))]
+        for i in range(len(truths[0]) if truths else 0):
+            value, times = Counter(str(t[i]) for t in truths).most_common(1)[0]
+            if times > 0.62 * len(truths):
+                print(f"WARN {s['name']} part {i + 1}: the answer is {value[:40]} in {100 * times // len(truths)}% "
+                      "of the questions, so it can be guessed")
     print(f"audit: {n} questions built · {bad} problem(s)")
     return int(bool(bad))
 

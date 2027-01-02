@@ -115,6 +115,17 @@ class QuestionKitTest(unittest.TestCase):
         self.assertTrue(tool.main(["audit", str(write_kit(tmp_path / "bad", bug=1))]) == 1)
         self.assertTrue(draw(tool, tmp_path / "bad" / "kit.py", tmp_path / "r", 1) == 1)
 
+    def test_audit_warns_when_an_answer_can_be_guessed(self):
+        kit = write_kit(self.tmp)
+        text = kit.read_text(encoding="utf-8")
+        for truth, warned in (("True", True), ("a % 2 == 0", False)):
+            kit.write_text(text.replace("truth=lambda a, b: [len(range(a)) + len(range(b))]", f"truth=lambda a, b: [{truth}]"),
+                           encoding="utf-8")
+            out = StringIO()
+            with redirect_stdout(out):
+                self.tool.main(["audit", str(kit)])
+            self.assertEqual("can be guessed" in out.getvalue(), warned)
+
     def test_layout_splits_sentences_and_keeps_line_breaks(self):
         tool = self.tool
         self.assertTrue(tool.lay_out("One. Two. Three.", 2) == "One. Two.\n\nThree.")
