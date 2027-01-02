@@ -163,6 +163,8 @@ def problems(skill, p, q) -> list[str]:
             out.append(f"{where}: Sinhala in the English text")
         if any(SI.search(s) for s in re.findall(r"\$[^$]*\$", si)):
             out.append(f"{where}: Sinhala inside maths")
+        if re.search(r"[\x00-\x09\x0b-\x1f]", en + si):
+            out.append(f"{where}: control character (a lost backslash, as in \\times?)")
         if en.count("$") % 2 or si.count("$") % 2:
             out.append(f"{where}: unpaired $")
     fields = [{"id": where, "field": "question_text" if where == "stem" else f"sq:{where}".replace(".", ":"),
