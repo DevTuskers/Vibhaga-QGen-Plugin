@@ -137,6 +137,44 @@ class QuestionKitTest(unittest.TestCase):
             self.assertTrue(kit_figures.two_tiles("Q1", "Tiles are 24 cm by 18 cm.", 24, 18, "Tiles", "Two tiles.", stacked=stacked))
         self.assertTrue(kit_figures.division_ladder("Q2", "A division.", [2, "B"], [["N"], [9], [3]], [(18, 2, 9), (9, 3, 3)], "Division", "A ladder."))
 
+    def test_solid_figures_build(self):
+        import kit_figures as k
+        labels = lambda **kw: {n: str(v) for n, v in kw.items()}
+        drawn = [k.round_solid("Q1", "r 7 cm, h 24 cm", parts, labels(**names), "Solid", "A solid.", **more) for parts, names, more in (
+            ([("cone", 7, 24)], dict(r="7 cm", h="24 cm", l="l"), {}), ([("cone", 35, 12)], dict(d="70 cm", h="12 cm", l="37 cm"), {}),
+            ([("sphere", 14)], dict(r="14 cm"), {}), ([("sphere", 21)], dict(r="21 cm", depth="5 cm"), dict(paint=5)),
+            ([("dome", 9)], dict(d="18 cm"), {}), ([("bowl", 9)], dict(r="9 cm"), {}), ([("shell", 21, 17.5)], dict(r="21 cm", R="17.5 cm"), {}),
+            ([("bowl", 21), ("cone", 21, 20)], dict(r="21 cm", H="41 cm", l1="l"), {}),
+            ([("cylinder", 7, 10), ("cone", 7, 24)], dict(r="7 cm", h="10 cm", h1="24 cm"), {}),
+            ([("cylinder", 7, 20), ("dome", 7)], dict(r="7 cm", h="20 cm", H="27 cm"), {}),
+            ([("cup", 21, 28)], dict(r="21 cm", h="28 cm", depth="8 cm"), dict(water=8)),
+            ([("bowl", 14), ("gap", 12), ("dome", 14)], dict(r="14 cm"), {}))]
+        drawn += [k.square_pyramid("Q2", "a 10 cm, h 12 cm", 10, 12, labels(a="10 cm", h="12 cm", l="13 cm"), "Pyramid", "A pyramid."),
+                  k.square_pyramid("Q2", "a 16 cm", 16, 10, labels(a="16 cm", e="17 cm"), "Pyramid", "A pyramid."),
+                  k.pyramid_net("Q3", "a 10 cm", 10, 25, labels(a="10 cm", l="25 cm"), "Net", "A net."),
+                  k.pyramid_net("Q3", "a 20 cm", 20, 11, labels(a="20 cm", w="42 cm"), "Net", "A net.")]
+        drawn += [k.paper_sector("Q4", "30 cm", 30, t, labels(l="30 cm", angle=f"{t}°"), "Sector", "A sector.") for t in (60, 120, 216, 300)]
+        self.assertIn("ratio len VO / len OR = 3.4286", drawn[0].claims)
+        self.assertTrue(all("dashed" in json.dumps(d.doc) for d in drawn[:14]))      # hidden edges
+        for bad in (lambda: k.round_solid("Q1", "x", [("cone", 10, 2)], {}, "S", "S."), lambda: k.square_pyramid("Q1", "x", 10, 3, {}, "S", "S."),
+                    lambda: k.paper_sector("Q1", "x", 30, 45, {}, "S", "S.")):
+            self.assertRaises(ValueError, bad)
+        drilled = k.round_solid("Q1", "x", [("drilled", 10, 24, 6, 16)], {"r": "10 cm", "h": "24 cm", "R": "6 cm", "depth": "16 cm"}, "S", "S.")
+        self.assertEqual({"holeL0", "holeR0", "deep0"}, {e["id"] for e in drilled.doc["elements"] if e.get("stroke", {}).get("style") == "dashed"} & {"holeL0", "holeR0", "deep0"})
+        k.round_solid("Q1", "x", [("tin", 7, 14)], {}, "S", "S.")
+        self.assertIn("ℓ", [e.get("value") for e in drawn[0].doc["elements"]])       # a plain l looks like the number 1
+        ids = lambda b: {e["id"] for e in b.doc["elements"]}
+        self.assertIn("cen0", ids(drawn[6]))                                         # the centre of a thick bowl
+        afloat = k.round_solid("Q1", "x", [("sphere", 21)], {"depth": "5 cm"}, "S", "S.", paint=5, water=1)
+        self.assertTrue({"waterL", "waterR"} <= ids(afloat) and not {"waterL", "waterR"} & ids(drawn[3]))
+        from vdd_variation import repeated_figures       # the same solid twice in one run: another view, never the same picture
+        for draw in (lambda q: k.round_solid(q, "x", [("sphere", 7)], {"r": "r"}, "S", "S."), lambda q: k.round_solid(q, "x", [("cone", 7, 9)], {"l": "l", "h": "h"}, "S", "S."),
+                     lambda q: k.square_pyramid(q, "x", 10, 12, {"h": "h"}, "S", "S."), lambda q: k.pyramid_net(q, "x", 10, 25, {"l": "l"}, "S", "S."),
+                     lambda q: k.paper_sector(q, "x", 30, 120, {"l": "l"}, "S", "S.")):
+            docs = [(f"Q{i}", draw(f"Q{i}").doc) for i in range(1, 5)]
+            self.assertEqual(repeated_figures(docs), [])
+            self.assertEqual(draw("Q1").doc, docs[0][1])
+
 
 if __name__ == "__main__":
     unittest.main()
