@@ -10,6 +10,8 @@ this public repo). It lists small SKILLS; each skill has a number space, a finge
     question-kit.py sample KIT --out samples.md     three questions per scene, for the human review
     question-kit.py draw   KIT --n 50 --seed 1 --run DIR   write DIR/content.yaml + figures + drawn.json
     question-kit.py commit KIT --run DIR --batch SID       add a published draw to the kit's ledger
+    question-kit.py numbers KIT [--bank BANK.json] [--lesson L.md --near L.md …]
+                                                    write live.json and textbook.json beside the kit
 
 Fingerprint = a list of cores such as ["lcm", 12, 20]. The story is NOT in it, so the same numbers in a
 new story are still a repeat. `draw` refuses a core found in ledger.json (drawn before) and any core twice
@@ -305,10 +307,37 @@ def cmd_commit(kit, path, args):
     return 0
 
 
+def numbers_in(text):
+    """Whole numbers in a text, in order, each once. 1\\,200 is 1200; a decimal is not a whole number."""
+    text = re.sub(r"(?<=\d)(?:\\,|\{,\}|,)(?=\d{3}(?!\d))", "", text)
+    return list(dict.fromkeys(int(x) for x in re.findall(r"(?<![\d.])\d+(?![\d]|\.\d)", text)))
+
+
+def cmd_numbers(path, args):
+    """--bank: a JSON list with one string per bank question (stem and parts). --lesson: every short line counts.
+    --near: lessons on the same topic in other grades, where only the numbered exercise items count."""
+    def save(name, rows):
+        (path.parent / name).write_text("[\n" + ",\n".join(json.dumps(r) for r in rows) + "\n]\n", encoding="utf-8")
+        print(f"numbers: {len(rows)} rows in {name}")
+    if args.bank:
+        found = [numbers_in(t) for t in json.loads(Path(args.bank).read_text(encoding="utf-8"))]
+        save("live.json", [{"numbers": f} for f in found if f])
+    rows = []
+    for file, own in [(f, True) for f in args.lesson] + [(f, False) for f in args.near]:
+        for i, line in enumerate(Path(file).read_text(encoding="utf-8").split("\n"), 1):
+            exercise = re.match(r"\s*(-\s*)?\(", line)
+            found = [] if re.match(r"\s*(!\[|\[!\[|<a id|\*\*Source)", line) else numbers_in(line)
+            if found and (exercise or own) and len(found) <= (10 if exercise else 6):
+                rows.append({"src": f"{Path(file).parts[-3]} {Path(file).stem[:2]} {i}", "numbers": found})
+    if rows:
+        save("textbook.json", rows)
+    return 0
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
-    for name in ("count", "audit", "sample", "draw", "commit"):
+    for name in ("count", "audit", "sample", "draw", "commit", "numbers"):
         c = sub.add_parser(name)
         c.add_argument("kit", type=Path)
         c.add_argument("--seed", type=int, default=1)
@@ -318,7 +347,11 @@ def main(argv=None) -> int:
         if name in ("draw", "commit"): c.add_argument("--run", required=True)
         if name == "draw": c.add_argument("--n", type=int, required=True)
         if name == "commit": c.add_argument("--batch", required=True)
+        if name == "numbers":
+            c.add_argument("--bank"); c.add_argument("--lesson", nargs="*", default=[]); c.add_argument("--near", nargs="*", default=[])
     args = ap.parse_args(argv)
+    if args.cmd == "numbers":
+        return cmd_numbers(args.kit, args)
     return globals()[f"cmd_{args.cmd}"](load_kit(args.kit), args.kit, args)
 
 

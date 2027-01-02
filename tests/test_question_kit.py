@@ -95,6 +95,20 @@ class QuestionKitTest(unittest.TestCase):
         used = tool.Used(tmp_path)
         self.assertTrue(("sum", 11, 21) in used and ("sum", 11, 22) not in used)
 
+    def test_numbers_come_from_the_bank_and_the_lessons(self):
+        tool, tmp_path = self.tool, self.tmp
+        self.assertEqual(tool.numbers_in(r"$1\,200$ steps, 3,500 m, 2.5 and 12, 13, 12"), [1200, 3500, 12, 13])
+        lessons = tmp_path / "grade-09" / "lessons"
+        lessons.mkdir(parents=True)
+        (lessons / "01-Made-Up.md").write_text("![7](8.png)\nAdd 11 and 21.\n(1) 14 + 22\n", encoding="utf-8")
+        (tmp_path / "bank.json").write_text('["Add 12 and 23.", "No numbers"]')
+        kit, file = str(tmp_path / "kit.py"), str(lessons / "01-Made-Up.md")
+        self.assertEqual(tool.main(["numbers", kit, "--bank", str(tmp_path / "bank.json"), "--lesson", file]), 0)
+        self.assertEqual(json.loads((tmp_path / "live.json").read_text()), [{"numbers": [12, 23]}])
+        self.assertEqual([r["numbers"] for r in json.loads((tmp_path / "textbook.json").read_text())], [[11, 21], [1, 14, 22]])
+        tool.main(["numbers", kit, "--near", file])
+        self.assertEqual([r["numbers"] for r in json.loads((tmp_path / "textbook.json").read_text())], [[1, 14, 22]])
+
     def test_audit_catches_a_wrong_answer(self):
         tool, tmp_path = self.tool, self.tmp
         self.assertTrue(tool.main(["audit", str(write_kit(tmp_path))]) == 0)

@@ -30,7 +30,8 @@ stem you author. These rules hold in every session that loads the plugin.
    stops the build. Owner ruling: 2026-10-13. See
    [`author-question-text` §5](skills/author-question-text/SKILL.md#5-writing-the-stem) and
    [`author-question-answers` §4.1c](skills/author-question-answers/SKILL.md#-41c-lay-the-approach-out-for-a-phone--one-step-per-paragraph).
-9. **Plans start from the task, then the story.** Choose what each question asks from the free squares of the lesson's
+9. **Plans start from the task, then the story.** A lesson with a [question kit](skills/question-kit/SKILL.md) draws from
+   the kit and skips this rule. Otherwise choose what each question asks from the free squares of the lesson's
    [`task-map`](skills/task-map/SKILL.md) (generate step 2a), then give it a spark: a sourced
    [creative signal](skills/creative-signals/SKILL.md), everyday life, a puzzle, a common mistake, pure maths or an earlier
    lesson. Only a sourced signal may state a real-world figure as fact (TRAPS T155). Every line keeps a short

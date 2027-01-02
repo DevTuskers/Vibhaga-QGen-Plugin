@@ -147,9 +147,9 @@ Optional generation history: [docs/MIGRATION.md](../../docs/migration/archive/hi
 10. **Production runs never repair tools.** On tool friction mid-run (a refusal you route around, a flag that is
     missing, a gate that skipped), write ONE line to `wt/<topic>/FRICTION.md` — `symptom · workaround · suspected
     fix` — and continue with the workaround. Tool fixes land in a separate tooling session and their own PR.
-11. **No question families or parameterised blueprints.** Generation is per-question only, through the
-    Quick run. The database may still carry family/`blueprint_id` columns from earlier runs — the plugin
-    no longer reads or writes them (owner direction 2026-12-03).
+11. **A lesson with a kit uses [`question-kit`](../question-kit/SKILL.md)** (Docs decision 0057). This skill is for lessons
+    without one and for work that numbers cannot vary: one question at a time, no reusable patterns. The plugin does not
+    read or write the old family/`blueprint_id` columns.
 ## 1. Stable facts — and how to re-verify them
 
 | Fact | Where to re-verify |

@@ -1,8 +1,8 @@
 ---
 name: question-kit
 description: >-
-  Generate questions for a lesson from its question kit, or write the kit for a lesson that has none.
-  PILOT: use only when the owner asks for a kit. Every other run uses `generate`.
+  Generate questions for a lesson that has a question kit, or write the kit for a lesson that has none.
+  Lessons without a kit, proofs and constructions use `generate`.
 ---
 
 # Question kits
@@ -26,7 +26,7 @@ python3 $T draw $K --n 50 --seed <new number> --run <run>
 python3 tools/run-gates.py build <run> --medium english --grade <N> --card L<NN>=<NN> --rubric by-band
 ```
 
-1. Add questions published since the last draw to `live.json` first.
+1. If the bank has new questions for the lesson, write `live.json` again first (see *Write a kit*, step 1).
 2. Fix a gate failure **in the kit**, never in `content.yaml`, then draw again.
 3. Look at the contact sheet and read the batch once in both languages.
 4. Publish as in `generate`: **flagged for review**, then the SQL proofs and `embeddings-refresh`. In a cloud session, the
@@ -40,18 +40,23 @@ Use a new seed for every batch: the seed is part of the question IDs.
 Read the lesson's Essentials note and In-Depth guide, its scope card (`not_taught` is a hard limit) and the corpus
 lesson. Copy the shape of the Grade 7 Lesson 4 kit.
 
-1. Turn the note's can-do list, methods, stories and common mistakes into 25–40 skills.
-2. Give each skill a **fingerprint** (`core`): the operation and its numbers, without the story. Skills that do the
+1. Collect the numbers already used: `question-kit.py numbers $K --bank <bank.json> --lesson <corpus lesson> --near <the
+   same topic in the grades below and above>`. `bank.json` is a list with one string per bank question of the lesson:
+   `question_text_english` and every `sub_questions.text_english`, read with SQL.
+2. Turn the note's can-do list, methods, stories and common mistakes into 25–40 skills.
+3. Give each skill a **fingerprint** (`core`): the operation and its numbers, without the story. Skills that do the
    same arithmetic share it, such as `["lcm", 12, 20]` for both a bus story and a bare LCM.
-3. Write `truth` by brute force. It must not use the method in the explanation, so that one wrong idea cannot
+4. Write `truth` by brute force. It must not use the method in the explanation, so that one wrong idea cannot
    pass twice.
-4. Write at least two scenes per skill: whole sentences in each language, a different situation, and differently
+5. Write at least two scenes per skill: whole sentences in each language, a different situation, and differently
    worded parts. Never build a Sinhala sentence from word fragments.
-5. Easy: 1–3 parts, all `R`. Medium: 2–4 parts with an `M`. Hard: `R`, `M`, `H`.
-6. Use `only=` so that a story gets realistic numbers.
-7. Add pictures where the lesson uses them (`tools/kit_figures.py` or a template).
-8. Run `audit`, then draw every wording at once (`--n` = scenes) and pass all gates with two seeds.
-9. Have a critic who did not write the kit read `sample` in both languages. One flaw repeats in every draw.
-10. Give the owner the `sample` file. A kit is approved by the owner, not by an agent.
+   The explanation of a story first says why the story needs that operation. The story itself states every condition
+   the answer depends on, and no number choice makes a part empty (a single answer to "give all", a count of 1).
+6. Easy: 1–3 parts, all `R`. Medium: 2–4 parts with an `M`. Hard: `R`, `M`, `H`.
+7. Use `only=` so that a story gets realistic numbers.
+8. Add pictures where the lesson uses them (`tools/kit_figures.py` or a template).
+9. Run `audit`, then draw every wording at once (`--n` = scenes) and pass all gates with two seeds.
+10. Have a critic who did not write the kit read `sample` in both languages. One flaw repeats in every draw.
+11. Give the owner the `sample` file. A kit is approved by the owner, not by an agent.
 
 Proofs, constructions and other work that numbers cannot vary stay with `generate`.
