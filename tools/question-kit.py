@@ -243,9 +243,23 @@ def cmd_sample(kit, path, args):
     return 0
 
 
+def trace(q, p):
+    """(numbers asked, numbers answered, numbers it is built from), to see whether two questions help each other."""
+    big = lambda t: {int(x) for x in re.findall(r"\d+", t.replace("\\,", "")) if len(x) < 16 and int(x) >= 10}
+    return (big(" ".join([q["stem"], *(x["text"] or "" for x in q["leaves"])])),
+            big(" ".join(x["final"] for x in q["leaves"])),
+            {x for x in p if isinstance(x, int) and not isinstance(x, bool) and x > 1})
+
+
+def clash(a, b):
+    """How much of question a stands in question b: shared answers, an answer printed in the other, the same numbers."""
+    return 2 * len(a[1] & b[1]) + len(a[1] & b[0]) + len(a[0] & b[1]) + 3 * (len(a[2] & b[2]) >= 2)
+
+
 def choose(kit, taken, n, seed):
-    """Every skill once before any skill twice, no core twice, never the same wording twice."""
-    rng, picked = random.Random(seed), []
+    """Every skill once before any skill twice, no core twice, never the same wording twice. Of 40 random number
+    choices, the one that shares least with the questions already in the batch."""
+    rng, picked, traces = random.Random(seed), [], []
     for _round in range(MAX_PER_SKILL):
         skills = list(kit.skills.values())
         rng.shuffle(skills)
@@ -259,7 +273,14 @@ def choose(kit, taken, n, seed):
                 only = s["scenes"][i][1]
                 space = [p for p in usable(s, taken) if only is None or only(*p)]
                 if space:
-                    p = rng.choice(space)
+                    fn, found = s["scenes"][i][0], []
+                    for p in rng.sample(space, min(40, len(space))):
+                        mine = trace(fn(*p), p)
+                        found.append((sum(clash(mine, t) for t in traces), len(found), p, mine))
+                        if not found[-1][0]:
+                            break
+                    _, _, p, mine = min(found, key=lambda f: f[:2])
+                    traces.append(mine)
                     taken.cores.update(cores_of(s, p))
                     picked.append((s, i, p))
                     break

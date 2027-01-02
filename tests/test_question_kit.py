@@ -69,6 +69,14 @@ class QuestionKitTest(unittest.TestCase):
         self.assertTrue([r["mechanic"] for r in rows[:3]] != [r["mechanic"] for r in rows[:1]] * 3)
         self.assertTrue(draw(tool, kit, tmp_path / "r2", 1, n=7) == 1)   # the cap is two per skill
 
+    def test_questions_of_a_batch_share_as_little_as_possible(self):
+        one, two = self.tool.trace, self.tool.clash
+        q = lambda stem, final: {"stem": stem, "leaves": [{"text": "", "final": final}]}
+        bowl = one(q("$9$ and $16$", "$486$"), (9, 16))
+        self.assertEqual(two(bowl, one(q("$9$ and $16$", "$486$"), (9, 16))), 5)     # same answer, same numbers
+        self.assertEqual(two(bowl, one(q("$486$ cups", "$12$"), (486, 3))), 1)       # its answer is printed there
+        self.assertEqual(two(bowl, one(q("$5$ and $17$", "$22$"), (5, 17))), 0)
+
     def test_same_seed_gives_same_questions(self):
         tool, tmp_path = self.tool, self.tmp
         kit = write_kit(tmp_path)
