@@ -167,6 +167,12 @@ class QuestionKitTest(unittest.TestCase):
         self.assertIn("cen0", ids(drawn[6]))                                         # the centre of a thick bowl
         afloat = k.round_solid("Q1", "x", [("sphere", 21)], {"depth": "5 cm"}, "S", "S.", paint=5, water=1)
         self.assertTrue({"waterL", "waterR"} <= ids(afloat) and not {"waterL", "waterR"} & ids(drawn[3]))
+        two = k.round_solid("Q1", "7 cm, 5 cm and 12 cm", [("dome", 7), ("gap", 3), ("cone", 5, 12)], {"r": "7 cm", "h2": "12 cm"}, "S", "S.")
+        self.assertNotIn("ratio", two.claims)                                        # the letter O belongs to one piece only
+        self.assertEqual(2, sum(i.startswith("OR") for i in ids(two)))               # yet each piece shows its radius
+        row = k.round_solid("Q1", "x", [("cup", 6, 14), ("beside", 4), ("cylinder", 4, 12)], {"r": "6 cm", "h": "14 cm", "r2": "4 cm", "h2": "12 cm"}, "S", "S.")
+        xs = {e["id"]: [q[0] for q in e["points"]] for e in row.doc["elements"] if e["id"] in ("rim0", "rim2")}
+        self.assertLess(max(xs["rim0"]), min(xs["rim2"]))                            # the pieces stand side by side
         from vdd_variation import repeated_figures       # the same solid twice in one run: another view, never the same picture
         for draw in (lambda q: k.round_solid(q, "x", [("sphere", 7)], {"r": "r"}, "S", "S."), lambda q: k.round_solid(q, "x", [("cone", 7, 9)], {"l": "l", "h": "h"}, "S", "S."),
                      lambda q: k.square_pyramid(q, "x", 10, 12, {"h": "h"}, "S", "S."), lambda q: k.pyramid_net(q, "x", 10, 25, {"l": "l"}, "S", "S."),

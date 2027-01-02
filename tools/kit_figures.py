@@ -103,12 +103,17 @@ class _Solid:
         self.el.append(vc.line(a, b, id=name, dashed=dashed, width=width))
 
     def named(self, name, a, b, **kw):
-        """A line between two named points, such as VO. The claim set can measure it."""
-        if name in self.segments:
-            return
-        self.an[name[0]], self.an[name[1]] = a, b
-        self.segments.append(name)
-        self.line(name, a, b, **kw)
+        """A line between two named points, such as VO. The claim set can measure it. When a letter already stands at another
+        place (two pieces with a radius each), the line is drawn without a name. Returns whether the names fit."""
+        ends = dict(zip(name, (a, b)))
+        if any(math.dist(self.an.get(c, at), at) > .5 for c, at in ends.items()):
+            self.line(f"{name}{len(self.el)}", a, b, **kw)
+            return False
+        if name not in self.segments:
+            self.an.update(ends)
+            self.segments.append(name)
+            self.line(name, a, b, **kw)
+        return True
 
     def ellipse(self, name, c, rx, a0, a1, dashed=False, flat=None):
         flat = self.flat if flat is None else flat
@@ -173,12 +178,13 @@ class _Solid:
                         c = (m[0] + sign * nx * d, m[1] + sign * ny * d)
                         if self._free(box(*c), taken):
                             return c, m
+        from vdd_templates import _seg_rect_dist
         for t in ts:                                # a thin pointer from the line to free space outside
             m = vc.lerp(a, b, t)
             for far in range(10, 330, 5):
                 end = (m[0] + ux * far, m[1] + uy * far)
                 c = (end[0] + ux * (push + self.gap + 2), end[1] + uy * (push + self.gap + 2))
-                if self._free(box(*c), taken) and self._outside(m, (ux, uy), far):
+                if self._free(box(*c), taken) and self._outside(m, (ux, uy), far) and all(_seg_rect_dist(m, end, q) >= self.gap for q in taken):
                     k = len(self.el)
                     self.line(f"ptr{k}", m, end, width=1)
                     self.el.append(vc.dot(m, 2.6, id=f"dot{k}"))
@@ -199,8 +205,8 @@ class _Solid:
     def built(self, *args, **kw):
         """Place the labels and finish. A wide figure is shown smaller, so it gets more space round its labels."""
         if self.move:                               # the same drawing mirrored: points and directions change together
-            go, flip = self.move, lambda e: {k: ([go(p) for p in v] if k == "points" else go(v) if k in ("at", "center", "vertex", "from", "to") else v) for k, v in e.items()}
-            self.el, self.an = [flip(e) for e in self.el], {n: go(p) for n, p in self.an.items()}
+            go = self.move
+            self.el, self.an = [_moved(e, go) for e in self.el], {n: go(p) for n, p in self.an.items()}
             self.wait = [(t, go(a), go(b), go(way), beside, ts) for t, a, b, way, beside, ts in self.wait]
         el, an, claims = self.el, self.an, self.claims
         for gap in (GAP, GAP + 3, GAP + 6):
@@ -235,6 +241,11 @@ class _Solid:
             self.claims.append((f"ratio len {p} / len {q} = {u / v:.4f}", "stem", "the two lengths"))
 
 
+def _moved(e, go):
+    """A drawn element with every point sent through `go`."""
+    return {k: ([go(p) for p in v] if k == "points" else go(v) if k in ("at", "center", "vertex", "from", "to") else v) for k, v in e.items()}
+
+
 MIRROR = lambda p: (-p[0], p[1])
 SWAP = lambda p: (p[1], p[0])
 
@@ -245,7 +256,8 @@ def round_solid(fid, stem, parts, labels, title, desc, paint=None, water=None):
     parts: ("cone", r, h) point up · ("cup", r, h) cone with the point down, open on top · ("cylinder", r, h) ·
            ("dome", r) and ("bowl", r) half spheres, flat side down or up · ("sphere", r) ·
            ("drilled", r, h, inner, depth) cylinder with a cone-shaped hole from the top · ("tin", r, h) cylinder with the ball
-           that just fits into it (h = 2r) · ("shell", r, inner) bowl with a thick wall · ("gap", size) to draw two pieces apart
+           that just fits into it (h = 2r) · ("shell", r, inner) bowl with a thick wall · ("gap", size) to draw two pieces apart,
+           one above the other · ("beside", size) the same, but the next piece stands on the right, on the same floor
     labels: {name: text} with r, d, h, l (add the number of the part, from 0, when it is not the only or first
            one: "h1"), R (inner radius of a shell or hole), H = total height, depth = `paint`, `water` or a drilled hole.
     paint: coloured top part of a sphere or dome, measured down from the top · water: depth of water in a cup; with a painted
@@ -257,23 +269,45 @@ def round_solid(fid, stem, parts, labels, title, desc, paint=None, water=None):
 
 def _round_solid(fid, stem, parts, labels, title, desc, paint, water, flat, move, arm):
     f = _Solid(flat, move)
-    tall = {"dome": lambda p: p[1], "bowl": lambda p: p[1], "shell": lambda p: p[1], "sphere": lambda p: 2 * p[1], "gap": lambda p: p[1]}
+    tall = {"dome": lambda p: p[1], "bowl": lambda p: p[1], "shell": lambda p: p[1], "sphere": lambda p: 2 * p[1], "gap": lambda p: p[1], "beside": lambda p: 0}
     heights = [tall[p[0]](p) if p[0] in tall else p[2] for p in parts]
-    wide = max(p[1] for p in parts if p[0] != "gap")
-    k = min(105 / wide, 235 / sum(heights))
+    wide = max(p[1] for p in parts if p[0] not in ("gap", "beside"))
+    groups = [[]]                                       # the pieces that stand side by side, as lists of part numbers
+    for i, p in enumerate(parts):
+        groups.append([]) if p[0] == "beside" else groups[-1].append(i)
+    breadth = [2 * max(parts[i][1] for i in g if parts[i][0] != "gap") for g in groups]
+    spaces = [p[1] for p in parts if p[0] == "beside"]
+    k = min(105 / wide, 235 / max(sum(heights[i] for i in g) for g in groups), 260 / (sum(breadth) + sum(spaces)) if spaces else 999)
     names = {"cone": "a cone", "cup": "an open cone with its point down", "cylinder": "a cylinder", "drilled": "a cylinder with a cone-shaped hole",
              "tin": "a cylinder with a ball that just fits", "dome": "a half sphere",
              "bowl": "a half sphere with its flat side up", "sphere": "a sphere", "shell": "an open half sphere with a thick wall",
-             "gap": "a space between two pieces"}
+             "gap": "a space between two pieces", "beside": "a space to the next piece on the right"}
     get = lambda n, i: labels.get(f"{n}{i}", labels.get(n) if i == first else None)
-    first = next(i for i, p in enumerate(parts) if p[0] != "gap")
+    first = next(i for i, p in enumerate(parts) if p[0] not in ("gap", "beside"))
     if any(p[0] in ("cone", "cup") and p[2] < .3 * p[1] for p in parts):
         raise ValueError("round_solid: a cone is too flat to draw (height below 0.3 of the radius)")
-    y, bars = 0.0, []
+    y, bars, done, start = 0.0, [], 0, (0, 0, 0)
+
+    def move_piece():
+        """Put the finished piece at its place in the row. Its height label must look outward, so some pieces are mirrored."""
+        x = k * (sum(breadth[:done]) + sum(spaces[:done]) + breadth[done] / 2)
+        out = 1 if done == len(groups) - 1 else -1
+        turn = out * (1 if parts[groups[done][0]][0] in ("cylinder", "drilled") else -1)
+        go = lambda p: (turn * p[0] + x, p[1])
+        f.el[start[0]:] = [_moved(e, go) for e in f.el[start[0]:]]
+        f.an.update({n: go(f.an[n]) for n in list(f.an)[start[1]:]})
+        f.wait[start[2]:] = [(t, go(a), go(b), (turn * way[0], way[1]), *more) for t, a, b, way, *more in f.wait[start[2]:]]
+
     for i, (p, high) in enumerate(zip(parts, heights)):
         what, r, h = p[0], p[1] * k, high * k
-        below = parts[i - 1][0] if i else None
-        above = parts[i + 1][0] if i + 1 < len(parts) else None
+        if what == "beside":
+            for text, a, b, off in bars:
+                f.bar(text, a, b, off)
+            move_piece()
+            y, bars, done, start = 0.0, [], done + 1, (len(f.el), len(f.an), len(f.wait))
+            continue
+        below = parts[i - 1][0] if i and parts[i - 1][0] != "beside" else None
+        above = parts[i + 1][0] if i + 1 < len(parts) and parts[i + 1][0] != "beside" else None
         open_top, free_floor = above in (None, "gap"), below in (None, "gap")
         r_txt, d_txt, h_txt, l_txt = (get(n, i) for n in "rdhl")
         top, o = y - h, (0.0, y)
@@ -292,10 +326,10 @@ def _round_solid(fid, stem, parts, labels, title, desc, paint, water, flat, move
             f.label(l_txt, V, t, (1, -.4))
             if h_txt is not None or (r_txt is not None and l_txt is not None):
                 axis, foot = ("VP", "PS") if below == "cylinder" else ("VO", "OR")
-                f.named(axis, V, o, dashed=True)
-                f.named(foot, o, (r, y), dashed=True)
+                own = [f.named(axis, V, o, dashed=True), f.named(foot, o, (r, y), dashed=True)]
                 f.right(o, V, (r, y))
-                f.ratio(stem, axis, foot, p[2], p[1])
+                if all(own):
+                    f.ratio(stem, axis, foot, p[2], p[1])
             elif r_txt is not None:
                 f.named("OR", o, (r, y), dashed=True)
             f.label(h_txt, V, o, (-1, 0))
@@ -407,7 +441,9 @@ def _round_solid(fid, stem, parts, labels, title, desc, paint, water, flat, move
         bars.append((labels["H"], (-wide * k, 0.0), (-wide * k, y), -18))
     for text, a, b, off in bars:
         f.bar(text, a, b, off)
-    shown = " with ".join(names[p[0]] + (f" (radius {p[1]:g})" if p[0] != "gap" else "") for p in parts)
+    if spaces:
+        move_piece()
+    shown = " with ".join(names[p[0]] + (f" (radius {p[1]:g})" if p[0] not in ("gap", "beside") else "") for p in parts)
     return f.built("round_solid", fid, stem, shown, title, desc)
 
 
